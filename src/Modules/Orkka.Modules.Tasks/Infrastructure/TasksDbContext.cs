@@ -48,6 +48,11 @@ public sealed class TasksDbContext : ModuleDbContext
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        foreach (var e in ChangeTracker.Entries<TaskEntity>())
+            if (e.State is EntityState.Modified or EntityState.Added && e.Entity.FirstReviewAt == null
+                && e.Entity.Status is Contracts.TaskStatus.WaitingCodeReview or Contracts.TaskStatus.WaitingQaReview)
+                e.Entity.FirstReviewAt = DateTimeOffset.UtcNow;
+
         // Capture before save (entry states reset after), publish only after the save succeeds
         // so a failed transaction never produces phantom notifications. Bulk ExecuteUpdate calls
         // bypass the change tracker and must publish manually (see MarkTasksOutOfTokensAsync).

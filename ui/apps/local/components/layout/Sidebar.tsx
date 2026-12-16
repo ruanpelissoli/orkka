@@ -100,7 +100,13 @@ function Sidebar({ className, footer }: SidebarProps) {
             )}
 
             <div className="space-y-1">
-              {projectNav.map(renderNavItem)}
+              {projectNav.filter((i) => collapsed || ["overview", "board", "tasks", "settings"].includes(i.key)).map(renderNavItem)}
+              {!collapsed && (
+                <details className="px-1 text-sm text-gray-400">
+                  <summary className="cursor-pointer px-2 py-2 hover:text-white">Project tools</summary>
+                  {projectNav.filter((i) => !["overview", "board", "tasks", "settings"].includes(i.key)).map(renderNavItem)}
+                </details>
+              )}
             </div>
 
             <div className="my-4 border-t border-white/[0.04]" />

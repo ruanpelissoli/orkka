@@ -58,7 +58,9 @@ public sealed partial class TasksApi
             // cleared by CloseInteractiveSessionAsync the moment a session ends, so a finished
             // session's task re-enters this queue like any other — only a LIVE session is
             // excluded here.
-            .Where(t => !t.IsInteractive)
+            .Where(t => !t.IsInteractive && !t.OwnershipLost && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
+                && (!t.TrialPlan || t.CurrentLane == Lane.Ready || t.CurrentLane == Lane.Planning))
             // Roadmap order first, matching ListAutopilotCandidatesAsync: milestone position
             // is the sequence the user asked for, and it must survive into pickup — priority
             // used to sort first here, so one Critical backlog task pre-empted every task of
@@ -69,6 +71,8 @@ public sealed partial class TasksApi
             // Ranked, never the raw enum: Priority is stored as a string, so ordering by the
             // property sorts alphabetically and puts Critical LAST.
             .ThenByDescending(Features.Tasks.TaskOrderingQueries.PriorityRank)
+            .ThenByDescending(t => _db.TaskDependencies.Count(d => d.DependsOnTaskId == t.Id
+                && !d.Task.IsArchived && d.Task.Status != TaskStatus.Completed))
             .ThenBy(t => t.QueuePosition)
             .ThenBy(t => t.CreatedAt)
             .Select(t => new QueuedTaskInfo(
@@ -261,7 +265,9 @@ public sealed partial class TasksApi
             // Leaving it in would make the exclusion pointless for single-repo projects, which
             // are most of them. The two branches can conflict at merge like any other pair, and
             // MergeResolution already handles that.
-            .Where(t => !t.IsInteractive)
+            .Where(t => !t.IsInteractive && !t.OwnershipLost && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
+                && (!t.TrialPlan || t.CurrentLane == Lane.Ready || t.CurrentLane == Lane.Planning))
             .Select(t => new ActiveTaskInfo(
                 t.Id, t.RepoId, t.CurrentLane, t.SkipPlanning, t.AutopilotSessionId != null))
             .ToListAsync(ct);
@@ -311,7 +317,9 @@ public sealed partial class TasksApi
                     || t.MergeResolutionStrategy != null
                     || t.CompletedAt != null)
                 && t.PrUrl != null
-                && !t.IsMerged
+                && !t.IsMerged && t.PublishedPrUrl == null
+                && !t.OwnershipLost && !t.LocalOnly && !t.TrialPlan && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
                 && t.RepoId != null
                 && !t.IsArchived
                 // A PR closed without merging is never going to merge. Watching it forever
@@ -339,7 +347,9 @@ public sealed partial class TasksApi
                 && t.CompletedAt == null
                 && t.MergeResolutionStrategy == null
                 && t.PrUrl != null
-                && !t.IsMerged
+                && !t.IsMerged && t.PublishedPrUrl == null
+                && !t.OwnershipLost && !t.LocalOnly && !t.TrialPlan && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
                 && t.RepoId != null
                 && !t.IsArchived
                 && t.PrClosedAt == null
@@ -543,7 +553,10 @@ public sealed partial class TasksApi
         // Use optimistic concurrency — only update if still InQueue
         var now = DateTimeOffset.UtcNow;
         var rows = await _db.Tasks
-            .Where(t => t.Id == taskId && t.Status == TaskStatus.InQueue && t.ResetRequestedAt == null)
+            .Where(t => t.Id == taskId && t.Status == TaskStatus.InQueue && t.ResetRequestedAt == null
+                && !t.IsArchived && !t.OwnershipLost && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
+                && (!t.TrialPlan || t.CurrentLane == Lane.Ready || t.CurrentLane == Lane.Planning))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.Status, TaskStatus.Active)
                 .SetProperty(t => t.HasAgentWorking, true)
@@ -1772,6 +1785,11 @@ public sealed partial class TasksApi
         if (task is null || task.PublishedPrUrl == url) return;
 
         task.PublishedPrUrl = url;
+        task.ForgeCheckedAt = null;
+        task.IsMerged = false;
+        task.CurrentLane = Lane.Done;
+        task.Status = TaskStatus.Completed;
+        task.CompletedAt ??= DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync(ct);
 
         await taskNotifier.SendTaskUpdatedAsync(task.ProjectId, new TaskUpdatedEvent(
@@ -2322,7 +2340,8 @@ public sealed partial class TasksApi
 
         var fromLane = task.CurrentLane;
         var hadMergeFailure = task.MergeFailureReason is not null;
-        task.IsMerged = true;
+        task.IsMerged = task.PublishedPrUrl == null || task.IntegratedAt != null;
+        if (task.IsMerged) task.IntegratedAt ??= DateTimeOffset.UtcNow;
         task.MergeFailureReason = null;
         // The kind goes with the reason: a task that landed on its second attempt was left
         // carrying EnvironmentBlocked from the first (prod, 2026-09-16, StoreFront #18).
@@ -2342,6 +2361,13 @@ public sealed partial class TasksApi
             task.CompletedAt ??= DateTimeOffset.UtcNow;
         }
         await _db.SaveChangesAsync(ct);
+
+        if (!task.IsMerged)
+        {
+            await taskNotifier.SendTaskUpdatedAsync(task.ProjectId, new TaskUpdatedEvent(
+                task.Id, null, null, task.Status.ToString(), task.CurrentLane.ToString(), null, DateTimeOffset.UtcNow));
+            return;
+        }
 
         // Did this move the repo's DEFAULT branch, or only the milestone's integration branch?
         // Derived from whether the milestone is Branch-mode AND has a branch, because that is
@@ -2420,6 +2446,7 @@ public sealed partial class TasksApi
         task.Status = TaskStatus.Completed;
         task.CompletedAt ??= DateTimeOffset.UtcNow;
         task.IsMerged = true;
+        task.IntegratedAt = DateTimeOffset.UtcNow;
         task.BranchName = null;
         await _db.SaveChangesAsync(ct);
 
@@ -2474,6 +2501,16 @@ public sealed partial class TasksApi
                 .SetProperty(t => t.PrUrl, (string?)null)
                 .SetProperty(t => t.PrClosedAt, (DateTimeOffset?)null)
                 .SetProperty(t => t.IsMerged, false)
+                .SetProperty(t => t.PublishedPrUrl, (string?)null)
+                .SetProperty(t => t.IntegratedAt, (DateTimeOffset?)null)
+                .SetProperty(t => t.ForgeCheckedAt, (DateTimeOffset?)null)
+                .SetProperty(t => t.ForgeCheckFailed, false)
+                .SetProperty(t => t.ForgeFeedback, (string?)null)
+                .SetProperty(t => t.ForgeHead, (string?)null)
+                .SetProperty(t => t.FollowUpBase, (string?)null)
+                .SetProperty(t => t.AddressedFeedback, (string?)null)
+                .SetProperty(t => t.VerificationJson, (string?)null)
+                .SetProperty(t => t.FirstReviewAt, (DateTimeOffset?)null)
                 .SetProperty(t => t.MergeFailureReason, (string?)null)
                 .SetProperty(t => t.MergeConflictsJson, (string?)null)
                 .SetProperty(t => t.MergeResolutionStrategy, (string?)null)
@@ -2566,7 +2603,7 @@ public sealed partial class TasksApi
         t.CheckCycleCount, t.MilestoneId, t.BaseBranch, t.BaseSyncCycleCount,
         t.SpendApprovedUsd, autopilotAnswersEveryQuestion, t.GroupId,
         t.ExternalKey, t.ExternalUrl, t.ExternalEpic, t.WorkingSubpath,
-        t.StoryOrder, t.ReviewBaseSha);
+        t.StoryOrder, t.ReviewBaseSha, t.WorkMode, t.TrialPlan, t.LocalOnly, t.FollowUpBase);
 
     private static ExecutionSnapshot ToSnapshot(TaskExecution e) => new(
         e.Id, e.TaskId, e.OrgId, e.AgentId, e.Lane, e.Status, e.AgentLog,

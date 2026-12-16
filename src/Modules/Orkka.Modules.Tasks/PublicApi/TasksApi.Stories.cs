@@ -207,6 +207,8 @@ public sealed partial class TasksApi
                     ExternalUrl = sub.Url,
                     ExternalEpic = epic,
                     WorkingSubpath = sub.Subpath,
+                    WorkMode = sub.WorkMode,
+                    HoldExternal = sub.HoldExternal,
                     CreatedByUserId = ownerUserId,
                     RunnerUserId = ownerUserId,
                 };
@@ -320,7 +322,7 @@ public sealed partial class TasksApi
                 CurrentLane = t.CurrentLane,
                 Status = t.Status,
                 IsArchived = t.IsArchived,
-                IsMerged = t.IsMerged,
+                IsMerged = t.IsMerged || t.PublishedPrUrl != null,
                 Planning = t.StartedAt != null || t.HasAgentWorking
                     || (t.CurrentLane != Lane.Drafting && t.CurrentLane != Lane.Ready),
                 Developing = t.CurrentLane == Lane.Developing || t.CurrentLane == Lane.Testing
@@ -456,7 +458,7 @@ public sealed partial class TasksApi
             .OrderBy(t => t.StoryOrder).ThenBy(t => t.Number)
             .Select(t => new
             {
-                t.Id, t.Number, t.Title, t.StoryOrder, t.RepoId, t.Status, t.IsMerged, t.IsArchived, t.ReviewBaseSha,
+                t.Id, t.Number, t.Title, t.StoryOrder, t.RepoId, t.Status, IsMerged = t.IsMerged || t.PublishedPrUrl != null, t.IsArchived, t.ReviewBaseSha,
                 t.ExternalKey, t.ExternalUrl, RunnerUserId = t.RunnerUserId ?? t.CreatedByUserId,
             })
             .ToListAsync(ct);

@@ -66,6 +66,24 @@ public sealed class TaskEntity : TenantEntity
     /// <summary>The pull request the developer's runner opened on the forge when the reviewed
     /// work was published. <see cref="PrUrl"/> stays Orkka's own review record.</summary>
     public string? PublishedPrUrl { get; set; }
+    // Completion is the end of agent work. Integration is the independent forge/folder result.
+    public DateTimeOffset? IntegratedAt { get; set; }
+    public DateTimeOffset? ForgeCheckedAt { get; set; }
+    public bool ForgeCheckFailed { get; set; }
+    public string? ForgeFeedback { get; set; }
+    public string? ForgeHead { get; set; }
+    public string? FollowUpBase { get; set; }
+    public string? AddressedFeedback { get; set; }
+    public DateTimeOffset? FirstReviewAt { get; set; }
+    public string? VerificationJson { get; set; }
+
+    // Null preserves the project defaults for tasks created before delegated intake.
+    public string? WorkMode { get; set; }
+    public bool OwnershipLost { get; set; }
+    public bool LocalOnly { get; set; }
+    public bool HoldExternal { get; set; }
+    public string? PendingSpec { get; set; }
+    public bool TrialPlan { get; set; }
     public int? QueuePosition { get; set; }
     public string? Tags { get; set; }
     /// <summary>Stable id of the external thing that created this task (e.g.

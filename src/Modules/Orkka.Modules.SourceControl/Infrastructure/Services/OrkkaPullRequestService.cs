@@ -138,9 +138,11 @@ public sealed class OrkkaPullRequestService(
         var pr = await FindPrAsync(repoId, prNumber, ct);
         if (pr is null)
             return Result<GitHubPullRequest>.Failure($"Pull request #{prNumber} not found.");
-        if (pr.Merged)
+        if (pr.Merged || pr.ForgeUrl is not null)
             return Result<GitHubPullRequest>.Success(ToPr(pr));
 
+        if (pr.TaskId is { } linkedTask && await TasksApi.HasExternalWriteHoldAsync(linkedTask, ct))
+            return Result<GitHubPullRequest>.Failure("Publication paused until you resolve the ticket hold.");
         var repoSummary = await projectsApi.GetRepoAsync(pr.RepoId, ct);
         if (repoSummary is null)
             return Result<GitHubPullRequest>.Failure("The pull request's repository no longer exists.");
@@ -201,8 +203,8 @@ public sealed class OrkkaPullRequestService(
         pr.ForgeUrl = published.Value;
         pr.ForgeState = "open";
         pr.ForgeCheckedAt = DateTimeOffset.UtcNow;
-        pr.Merged = true;
-        pr.MergedAt = DateTimeOffset.UtcNow;
+        // The local review is complete. The team still owns the merge on the forge.
+        pr.ClosedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("[PR] Published PR #{Number} ({Branch}) as {Url}",
@@ -223,7 +225,7 @@ public sealed class OrkkaPullRequestService(
 
         // A merged PR reads as closed too, so callers can reach here after a merge.
         // Never rewrite that outcome.
-        if (pr.Merged)
+        if (pr.Merged || pr.ForgeUrl is not null)
             return Result.Success();
 
         pr.ClosedAt = DateTimeOffset.UtcNow;

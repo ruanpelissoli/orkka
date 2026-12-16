@@ -83,7 +83,7 @@
     "startError": "Impossible de démarrer l'autopilot.",
     "stopError": "Impossible d'arrêter l'autopilot.",
     "running": "Autopilot en cours",
-    "shipped": "Livrées",
+    "shipped": "Terminées",
     "inFlight": "En cours",
     "waitingOnYou": "En attente de vous",
     "leftToPickUp": "À prendre",
@@ -95,21 +95,21 @@
     "stop": "Arrêter l'autopilot",
     "stopNote": "Le travail déjà lancé va à son terme — l'arrêter gâcherait ce qu'il a déjà coûté.",
     "idleTitle": "Faire tourner le tableau sans surveillance",
-    "idleDescription": "Soumet les tâches prêtes dans l'ordre de la roadmap, en respectant les dépendances. Les plans sont approuvés automatiquement, le reviewer continue de tourner, et tout ce qu'il ne peut pas trancher attend dans votre boîte de réception.",
+    "idleDescription": "Lancer les tâches selon les dépendances. Les approbations et les vérifications obligatoires restent actives.",
     "lastRun": "Dernière session : {reason} · {shipped} livrées",
     "lastRunWaiting": "{count} en attente de vous",
-    "capLabel": "Plafond de dépense cloud",
-    "capHint": "Par session. Les tâches sur votre propre runner ne coûtent rien et ne sont pas plafonnées.",
+    "capLabel": "Plafond estimé par session",
+    "capHint": "Selon les tarifs publics et la consommation déclarée. Les tâches en cours peuvent dépasser le plafond.",
     "uncapped": "Exécuter sans plafond",
-    "answerEveryQuestion": "Répondre automatiquement à toutes les questions",
-    "answerEveryQuestionHint": "N'attend jamais votre réponse : la recommandation de l'agent est retenue, y compris pour la suppression de données, la facturation, les identifiants ou la production. Une tâche s'arrête toujours après cinq réponses automatiques.",
-    "answeringEveryQuestion": "Répond automatiquement à toutes les questions",
+    "answerEveryQuestion": "Répondre aux questions courantes",
+    "answerEveryQuestionHint": "Les décisions sensibles nécessitent votre accord. La tâche attend après cinq réponses automatiques.",
+    "answeringEveryQuestion": "Réponse aux questions courantes",
     "starting": "Démarrage…",
     "start": "Démarrer l'autopilot",
     "stopReasons": {
       "manual": "Arrêté",
       "drained": "Terminé — plus rien à prendre",
-      "capReached": "Plafond de dépense atteint",
+      "capReached": "Limite de session atteinte",
       "budgetBlocked": "Arrêté — limite de dépense atteinte",
       "consecutiveFailures": "Arrêté après des échecs répétés",
       "projectUnavailable": "Arrêté — projet indisponible"
@@ -122,7 +122,7 @@
     "sameRepoTitle": "Tâches en parallèle dans le même dépôt",
     "sameRepoDescription": "Désactivé, les tâches touchant le même dépôt s'exécutent une par une. Activé, plusieurs agents peuvent travailler sur le même dépôt dans des worktrees séparés — sans danger, mais les conflits de merge entre leurs branches deviennent plus probables.",
     "autoApproveTitle": "Approbation automatique de la revue de code",
-    "autoApproveDescription": "Activé, une revue approbatrice de votre agent Code Reviewer termine la tâche et fusionne automatiquement. Désactivé, chaque revue attend votre confirmation avant le merge.",
+    "autoApproveDescription": "Après validation par un agent, ouvrir une PR distante ou fusionner dans le dossier lié. Sinon attendre votre validation.",
     "autoApprovePlanTitle": "Approbation automatique du plan",
     "autoApprovePlanDescription": "Activé, le plan rédigé par votre agent développeur est approuvé tout seul et l'implémentation démarre aussitôt — le plan est toujours rédigé et suivi. Désactivé, chaque plan attend votre approbation avant le début du travail.",
     "qaTitle": "Colonne de tests QA",
@@ -787,7 +787,8 @@
     "skills": "Skills",
     "automation": "Automatisation",
     "memory": "Mémoire",
-    "workspaceBoard": "Tableau de l’espace de travail"
+    "workspaceBoard": "Tableau de l’espace de travail",
+    "pulls": "Pull requests"
   },
   "documents": {
     "title": "Documents",
@@ -1874,7 +1875,12 @@
       "runner_offline": "Runner hors ligne",
       "out_of_tokens": "Limite d'utilisation atteinte",
       "error": "Nécessite votre attention",
-      "unknown": "Nécessite votre attention"
+      "unknown": "Nécessite votre attention",
+      "ownership": "Réaffectation",
+      "scope_change": "Exigences modifiées",
+      "external_blocker": "Blocage externe",
+      "tracker_sync": "Échec de synchronisation",
+      "forge_feedback": "Retours sur la PR"
     }
   },
   "codeChanges": {
@@ -2600,6 +2606,14 @@
       "account": {
         "title": "Paramètres",
         "body": "Cette machine, vos trackers, clés MCP et préférences. Vous pouvez relancer cette visite depuis Préférences quand vous le souhaitez."
+      },
+      "pulls": {
+        "title": "Pull requests",
+        "body": "Suivez les pull requests, les retours de revue et les fusions confirmées."
+      },
+      "projects": {
+        "title": "Projets",
+        "body": "Créez un projet ou retrouvez sa configuration, ses dépôts et sa source de tickets."
       }
     }
   },
@@ -2705,7 +2719,8 @@
       "providerBlocked": "Le fournisseur d’IA du workspace ne peut pas fonctionner sur cette machine.",
       "providerSet": "L’équipe travaille avec {provider}.",
       "qaNeedsClaude": "La QA dans le navigateur a besoin de Claude, qui n’est pas connecté.",
-      "stepNotConfirmed": "{step} n’est pas encore confirmé."
+      "stepNotConfirmed": "{step} n’est pas encore confirmé.",
+      "containerCommand": "{repo} exige une commande native pour {kind} si les conteneurs sont désactivés."
     },
     "folder": {
       "noRepos": "Ce projet n’a pas encore de dépôt — ajoutez-en un sur la page Dépôts.",

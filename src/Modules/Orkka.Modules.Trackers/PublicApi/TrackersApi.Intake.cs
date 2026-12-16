@@ -6,6 +6,7 @@ using Orkka.Modules.Projects.Contracts;
 using Orkka.Modules.Tasks.Contracts;
 using Orkka.Modules.Trackers.Contracts;
 using Orkka.Modules.Trackers.Domain;
+using Orkka.Modules.Trackers.Features.ProjectConfig;
 
 /// <summary>
 /// Which tickets of one poll become new work — the ONE decision both the real poll
@@ -144,6 +145,7 @@ internal sealed partial class TrackersApi
             config.StoryMode != 0);
 
         var repos = await projectsApi.ListReposAsync(config.ProjectId, ct);
+        var settings = (await projectsApi.GetProjectSummaryAsync(config.ProjectId, ct))?.Settings;
         var assignee = string.IsNullOrWhiteSpace(connection.DisplayName) ? null : connection.DisplayName;
 
         var stories = new List<TrackerPreviewStory>(plan.Stories.Count);
@@ -152,7 +154,7 @@ internal sealed partial class TrackersApi
             var body = story.Story.Body;
             var members = new List<TrackerPreviewTicket>(story.Members.Count);
             foreach (var member in story.Members)
-                members.Add(await PreviewTicketAsync(config, repos, member, assignee, ct));
+                members.Add(await PreviewTicketAsync(config, settings, repos, member, assignee, ct));
             stories.Add(new TrackerPreviewStory(
                 PreviewOf(story.Story, assignee, null, "story", null, []),
                 (body is null ? null : TrackerBranchName.Render(config.BranchTemplate, MapType(body.Type), story.Story.Key, body.Title))
@@ -162,7 +164,7 @@ internal sealed partial class TrackersApi
 
         var tasks = new List<TrackerPreviewTicket>(plan.Tasks.Count);
         foreach (var ticket in plan.Tasks)
-            tasks.Add(await PreviewTicketAsync(config, repos, ticket, assignee, ct));
+            tasks.Add(await PreviewTicketAsync(config, settings, repos, ticket, assignee, ct));
 
         return new TrackerIntakePreview(
             tasks.Count + stories.Sum(s => s.Members.Length),
@@ -177,18 +179,29 @@ internal sealed partial class TrackersApi
     }
 
     private async Task<TrackerPreviewTicket> PreviewTicketAsync(
-        ProjectTrackerConfig config, IReadOnlyList<RepoSummary> repos, TrackerTicket ticket, string? assignee, CancellationToken ct)
+        ProjectTrackerConfig config, ProjectSettingsDto? settings, IReadOnlyList<RepoSummary> repos, TrackerTicket ticket, string? assignee, CancellationToken ct)
     {
         if (ticket.Body is not { } body)
             return PreviewOf(ticket, assignee, null, "none", null, []);
         // The real routing, minus the repo router: asking the developer's AI CLI about every
         // ticket of a preview would cost a model call each. The poll asks it at import.
         var route = await RouteAsync(config, repos, ticket, body, ct, askRouter: false);
+        var decision = Decide(config.AutoSubmit, settings, body);
+        var map = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
+        var writes = new[] { map.PickedUp, map.Planning, map.Developing, map.InReview, map.PrOpened, map.Merged }
+            .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
         var names = repos.ToDictionary(r => r.Id, r => r.Name);
         return PreviewOf(ticket, assignee,
             route.RepoId is { } repoId && names.TryGetValue(repoId, out var name) ? new RepoRef(repoId, name) : null,
             route.Source, route.Reason,
-            [.. route.SpansRepoIds.Where(names.ContainsKey).Select(id => names[id])]);
+            [.. route.SpansRepoIds.Where(names.ContainsKey).Select(id => names[id])]) with
+        {
+            Mode = decision.Mode,
+            Policy = decision.Explanation +
+                (writes.Count == 0 ? " · no tracker changes" : " · status updates: " + string.Join(", ", writes)) +
+                (decision.HoldExternal && ticket.BlockedByKeys?.Length > 0
+                ? " · wait for blockers" : "")
+        };
     }
 
     private sealed record RepoRef(Ulid Id, string Name);

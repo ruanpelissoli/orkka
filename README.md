@@ -134,6 +134,25 @@ flowchart LR
 
 ---
 
+## Windows on a managed laptop
+
+Use an approved clone of Orkka in its own directory alongside your work repositories. You can use your company's mirror. Check the prerequisites below and review [the security datasheet](SECURITY-REVIEW.md) with IT.
+
+```powershell
+cd C:\Projects\orkka
+.\orkka.cmd start --no-docker
+```
+
+There is no `init` step, global package install, admin step, Docker requirement or persistent environment setup. The first build restores npm and NuGet dependencies using your configured sources. Subsequent starts reuse build outputs. Keep the terminal open and press Ctrl+C to stop. The default address is http://127.0.0.1:6750.
+
+1. Choose **New project** and point it at your work folder. Review the repository, target branch and setup, check and build commands. Use native commands. If a project requires a container, ask the project maintainers for an approved native workflow.
+2. In **Settings → Trackers**, connect **Jira Cloud** with your site, work email and an approved API token. Select that connection as the project's ticket source. Start with tickets assigned to you and leave automatic pickup and status changes off while testing.
+3. Select your approved AI CLI and review its account and data policy. In the pickup preview, use **Try one ticket** for a routed ticket. This asks the provider for a plan and stops before implementation. The trial does not update Jira.
+4. Review the preview before enabling continuous pickup. In the project's pipeline settings, use **Ticket automation** for rules and limits. With auto-start on, the first exact match wins. With rules present, unmatched tickets wait for manual start. **Plan for approval** requires a person before development and publication. **Work to PR** lets agent review authorize publication. Remote merging stays with the team.
+5. Follow active work on **Board**, resolve decisions in **Inbox**, and check external reviews in **Pull requests**. The foreground app must be running to poll. A published PR keeps dependent work waiting until a confirmed merge.
+
+`%USERPROFILE%\.orkka\data\orkka.db` is the local SQLite database. Treat it, the logs, and task folders as company data. Tracker tokens use the OS credential store by default on Windows. Jira, the forge and networked AI services require network access and may receive ticket or repository content. Approve those integrations separately.
+
 ## 🚀 Quick start
 
 You need:
@@ -149,7 +168,7 @@ You need:
 ```sh
 git clone https://github.com/ruanpelissoli/orkka.git
 cd orkka
-./orkka start          # Windows: orkka start (cmd)  or  .\orkka start (PowerShell)
+./orkka start          # Windows: .\orkka.cmd start --no-docker
 ```
 
 The first start installs the UI's npm packages, builds everything, and opens <http://127.0.0.1:6750> with a one-time sign-in link.
@@ -175,7 +194,7 @@ Then click **New project**, pick a folder, and follow the setup to Start.
 
 Orkka was built to pass a corporate security review. The short version:
 
-- **Nothing is installed.** There's no PATH, registry, service, autostart or global git config change; before/after snapshots of a start and stop come out identical.
+- **Run from the clone.** Orkka does not register a service, change your persistent PATH or edit your global Git configuration. Build tools use their normal caches and the runner filters secrets in its own process.
 - **One listener**, on `127.0.0.1` only. Browser sessions come from one-time launch codes. The host allowlist, CSRF and origin checks are always on.
 - **No credentials held.** Orkka stores no git, forge, tracker or AI credential. Tracker tokens live in the OS keychain, and the runner's own token expires and rotates.
 - **Agents are fenced in on your machine:**
@@ -198,7 +217,7 @@ Everything Orkka keeps is in `~/.orkka` (`%USERPROFILE%\.orkka` on Windows), or 
 
 | Path | What |
 |---|---|
-| `data/orkka.db` | The database (SQLite): tickets' text, tasks, plans, agent messages, settings. No source code, no credentials |
+| `data/orkka.db` | The database (SQLite): tickets' text, tasks, plans, agent messages, settings. Messages and plans may include code snippets. Keep this file private |
 | `data/blobs/`, `data/sessions.json` | Attachments; hashes of browser sessions |
 | `repos/` | The git clones your agents work in (a mirror + one clone per task) |
 | `workspaces/<name>/` | One folder per job: runner profile, tracker settings, cached ticket attachments |

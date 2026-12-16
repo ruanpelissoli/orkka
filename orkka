@@ -40,7 +40,7 @@ fi
 #    so `./orkka status` and friends answer at once. Then run it in this process.
 #    The build leaves no MSBuild or compiler server running (no node reuse, no shared compilation).
 if [ "${1:-}" = start ] || [ ! -f "$APP" ]; then
-  dotnet build src/Orkka -c Release --nologo -v q -clp:ErrorsOnly -nodeReuse:false -p:UseSharedCompilation=false \
+  dotnet build src/Orkka -c Release -m:2 --nologo -v q -clp:ErrorsOnly -nodeReuse:false -p:UseSharedCompilation=false \
     || die "The build failed. If Orkka is already running, stop it first: ./orkka stop"
 fi
 exec dotnet "$APP" "$@"

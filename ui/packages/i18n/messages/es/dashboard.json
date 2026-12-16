@@ -83,7 +83,7 @@
     "startError": "No se pudo iniciar el autopilot.",
     "stopError": "No se pudo detener el autopilot.",
     "running": "Autopilot en marcha",
-    "shipped": "Entregadas",
+    "shipped": "Completadas",
     "inFlight": "En curso",
     "waitingOnYou": "Esperándote",
     "leftToPickUp": "Por tomar",
@@ -95,21 +95,21 @@
     "stop": "Detener autopilot",
     "stopNote": "El trabajo ya en marcha se termina: detenerlo desperdiciaría lo que ya ha costado.",
     "idleTitle": "Deja el tablero trabajando solo",
-    "idleDescription": "Envía las tareas listas en el orden del roadmap, respetando dependencias. Los planes se aprueban automáticamente, el revisor sigue actuando y lo que no pueda decidir espera en tu bandeja de entrada.",
+    "idleDescription": "Inicia tareas según las dependencias. Se mantienen las aprobaciones y verificaciones obligatorias.",
     "lastRun": "Última sesión: {reason} · {shipped} entregadas",
     "lastRunWaiting": "{count} esperándote",
-    "capLabel": "Tope de gasto en la nube",
-    "capHint": "Por sesión. Las tareas en tu propio runner no cuestan nada y no tienen tope.",
+    "capLabel": "Límite estimado por sesión",
+    "capHint": "Se usan precios de lista y consumo informado. Las tareas activas pueden superar el límite.",
     "uncapped": "Ejecutar sin tope",
-    "answerEveryQuestion": "Responder todas las preguntas automáticamente",
-    "answerEveryQuestionHint": "Nunca te espera en una pregunta: se acepta la recomendación del agente, incluso sobre borrado de datos, facturación, credenciales o producción. Una tarea sigue deteniéndose tras cinco respuestas automáticas.",
-    "answeringEveryQuestion": "Respondiendo todas las preguntas automáticamente",
+    "answerEveryQuestion": "Responder preguntas rutinarias",
+    "answerEveryQuestionHint": "Las decisiones sensibles requieren tu atención. La tarea se pausa tras cinco respuestas automáticas.",
+    "answeringEveryQuestion": "Respondiendo preguntas rutinarias",
     "starting": "Iniciando…",
     "start": "Iniciar autopilot",
     "stopReasons": {
       "manual": "Detenido",
       "drained": "Terminado — no quedaba nada por tomar",
-      "capReached": "Alcanzó el tope de gasto",
+      "capReached": "Límite de sesión alcanzado",
       "budgetBlocked": "Detenido — límite de gasto alcanzado",
       "consecutiveFailures": "Detenido tras fallos repetidos",
       "projectUnavailable": "Detenido — proyecto no disponible"
@@ -122,7 +122,7 @@
     "sameRepoTitle": "Tareas en paralelo en el mismo repositorio",
     "sameRepoDescription": "Apagado, las tareas que tocan el mismo repositorio corren de una en una. Encendido, varios agentes pueden trabajar el mismo repositorio en worktrees separados: es seguro, pero los conflictos de merge entre sus ramas se vuelven más probables.",
     "autoApproveTitle": "Aprobación automática de la revisión de código",
-    "autoApproveDescription": "Encendido, una revisión aprobatoria de tu agente Revisor de Código completa la tarea y hace el merge automáticamente. Apagado, cada revisión espera tu confirmación antes del merge.",
+    "autoApproveDescription": "Tras la aprobación del agente, abre un PR remoto o integra en la carpeta vinculada. Si se desactiva, espera tu revisión.",
     "autoApprovePlanTitle": "Aprobación automática del plan",
     "autoApprovePlanDescription": "Encendido, el plan que escribe tu agente desarrollador se aprueba solo y la implementación empieza de inmediato — el plan se sigue escribiendo y respetando. Apagado, cada plan espera tu aprobación antes de empezar.",
     "qaTitle": "Carril de pruebas QA",
@@ -787,7 +787,8 @@
     "skills": "Skills",
     "automation": "Automatización",
     "memory": "Memoria",
-    "workspaceBoard": "Tablero del espacio de trabajo"
+    "workspaceBoard": "Tablero del espacio de trabajo",
+    "pulls": "Pull requests"
   },
   "documents": {
     "title": "Documentos",
@@ -1874,7 +1875,12 @@
       "runner_offline": "Runner desconectado",
       "out_of_tokens": "Límite de uso alcanzado",
       "error": "Necesita atención",
-      "unknown": "Necesita atención"
+      "unknown": "Necesita atención",
+      "ownership": "Reasignada",
+      "scope_change": "Cambios de requisitos",
+      "external_blocker": "Bloqueo externo",
+      "tracker_sync": "Error de sincronización",
+      "forge_feedback": "Comentarios del PR"
     }
   },
   "codeChanges": {
@@ -2600,6 +2606,14 @@
       "account": {
         "title": "Configuración",
         "body": "Esta máquina, tus trackers, claves MCP y preferencias. Desde Preferencias puedes repetir este recorrido cuando quieras."
+      },
+      "pulls": {
+        "title": "Pull requests",
+        "body": "Consulta los pull requests, comentarios y fusiones confirmadas de tus proyectos."
+      },
+      "projects": {
+        "title": "Proyectos",
+        "body": "Crea un proyecto o vuelve a su configuración, repositorios y fuente de tareas."
       }
     }
   },
@@ -2705,7 +2719,8 @@
       "providerBlocked": "El proveedor de IA del workspace no puede ejecutarse en esta máquina.",
       "providerSet": "El equipo trabaja con {provider}.",
       "qaNeedsClaude": "El QA en el navegador necesita Claude, que no tiene sesión iniciada.",
-      "stepNotConfirmed": "{step} todavía no está confirmado."
+      "stepNotConfirmed": "{step} todavía no está confirmado.",
+      "containerCommand": "{repo} necesita un comando nativo de {kind} al desactivar contenedores."
     },
     "folder": {
       "noRepos": "Este proyecto todavía no tiene repositorio — añade uno en la página Repositorios.",

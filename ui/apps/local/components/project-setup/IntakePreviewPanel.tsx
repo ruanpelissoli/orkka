@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "use-intl";
 import { Badge, Button, GlassCard } from "@/components/ui";
 import { useClientApi } from "@/hooks/use-client-api";
@@ -27,6 +28,24 @@ export function IntakePreviewPanel({
 }) {
   const t = useTranslations("dashboard.projectSetup.preview");
   const withToken = useClientApi();
+  const router = useRouter();
+  const [trying, setTrying] = useState(false);
+  const [trialError, setTrialError] = useState("");
+
+  async function tryTicket(key: string) {
+    setTrying(true);
+    setTrialError("");
+    try {
+      const result = await withToken((token) => api.trackers.tryTicket(projectId, key, token));
+      if (!result.ok || !result.trialNumber) throw new Error(result.error || "Refresh the preview and try again.");
+      router.push("/p/" + projectId + "/tasks/" + result.trialNumber);
+    } catch (e) {
+      setTrialError(extractErrorMessage(e, "Could not start this plan."));
+    } finally {
+      setTrying(false);
+    }
+  }
+
   const [state, setState] = useState<State>({ kind: "idle" });
 
   async function run() {
@@ -63,7 +82,25 @@ export function IntakePreviewPanel({
             {state.error ? t("failed", { error: state.error }) : t("failedGeneric")}
           </p>
         )}
-        {state.kind === "done" && <PreviewResult preview={state.preview} />}
+        {state.kind === "done" && (
+          <>
+            {state.preview.tasks.some((row) => row.repoId && row.spansRepos.length < 2) && (
+              <div className="mb-4 rounded-lg border border-cyan-400/20 bg-cyan-400/5 p-3">
+                <h4 className="font-medium text-cyan-100">Try one ticket</h4>
+                <p className="my-2 text-xs text-gray-300">Run a plan with your AI provider. Stops before coding. No tracker updates or PR.</p>
+                <select className="w-full rounded-lg bg-gray-900 p-2 text-sm text-gray-200" aria-label="Ticket to plan"
+                  disabled={trying} value="" onChange={(e) => { if (e.target.value) void tryTicket(e.target.value); }}>
+                  <option value="">{trying ? "Preparing…" : "Choose a ticket to start planning…"}</option>
+                  {state.preview.tasks.filter((row) => row.repoId && row.spansRepos.length < 2).map((row) => (
+                    <option key={row.key} value={row.key}>{row.key} · {row.title}</option>
+                  ))}
+                </select>
+                {trialError && <p role="alert" className="mt-2 text-xs text-red-300">{trialError}</p>}
+              </div>
+            )}
+            <PreviewResult preview={state.preview} />
+          </>
+        )}
       </div>
     </GlassCard>
   );
@@ -135,6 +172,7 @@ function TicketTable({ tickets, testId }: { tickets: IntakePreviewTicket[]; test
             <th className="px-3 py-2 font-medium">{t("colStatus")}</th>
             <th className="px-3 py-2 font-medium">{t("colAssignee")}</th>
             <th className="px-3 py-2 font-medium">{t("colRepo")}</th>
+            <th className="px-3 py-2 font-medium">Work allowed</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[0.06]">
@@ -170,6 +208,7 @@ function TicketTable({ tickets, testId }: { tickets: IntakePreviewTicket[]; test
                   </Badge>
                 )}
               </td>
+              <td className="min-w-48 px-3 py-2 text-cyan-100">{ticket.policy ?? "—"}</td>
             </tr>
           ))}
         </tbody>

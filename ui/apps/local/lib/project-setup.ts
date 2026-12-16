@@ -122,6 +122,12 @@ export function folderChecks(input: Pick<SetupInputs, "repos" | "commands">): Se
     for (const repo of input.commands.repos) {
       for (const command of repo.commands) {
         const id = `folder.command.${repo.repoId}.${command.kind}`;
+        if (command.approvalId === "containers-disabled" ||
+          command.command && /(?:^|[\s;&|/\\])(docker|podman)(-compose)?(\.exe)?(?:\s|$)/i.test(command.command)) {
+          checks.push({ id: id + ".container", step: "folder", level: command.allowed ? "warn" : "error",
+            label: "containerCommand", params: { repo: repo.name, kind: command.kind }, detail: command.command });
+          if (!command.allowed) continue;
+        }
         if (command.allowed) {
           checks.push({
             id,

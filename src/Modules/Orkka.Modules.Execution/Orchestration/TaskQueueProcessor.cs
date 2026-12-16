@@ -495,6 +495,10 @@ public sealed class TaskQueueProcessor(
             if (project is null) continue;
 
             var projectTasks = projectGroup.ToList();
+            if (project.Settings is { } limits && (limits.MaxPendingPlans != null || limits.MaxPendingReviews != null)
+                && !await tasksApi.HasReviewCapacityAsync(projectId, limits.MaxPendingPlans, limits.MaxPendingReviews, ct))
+                projectTasks.RemoveAll(q => q.CurrentLane == Lane.Ready);
+            if (projectTasks.Count == 0) continue;
             IEnumerable<QueuedTaskInfo> eligibleTasks = projectTasks;
 
             // Slot accounting is per-replica, not transactional: with N replicas polling the
@@ -1799,7 +1803,7 @@ public sealed class TaskQueueProcessor(
                     _autoResolveAttempts.TryRemove(task.Id, out _);
                     logger.LogInformation(
                         "PR for task {TaskId} already landed — marked as merged", task.Id);
-                    await AuditMergedAsync(task);
+                    if (task.PrUrl != null && (await tasksApi.GetTaskSnapshotAsync(task.Id, ct))?.IsMerged == true) await AuditMergedAsync(task);
                     await CleanupWorktreeAsync(tasksApi, task, ct);
                     if (task.GroupId is { } externallyMergedGroupId)
                         await tasksApi.RefreshGroupMergeStatusAsync(externallyMergedGroupId, ct);
@@ -1867,7 +1871,7 @@ public sealed class TaskQueueProcessor(
                         : "Published PR for task {TaskId}: {ForgeUrl}", task.Id, mergeResult.Value.ForgeUrl);
                     mergedThisCycle.Add(task.Id);
                     MarkPollProductive();
-                    await AuditMergedAsync(task);
+                    if (task.PrUrl != null && (await tasksApi.GetTaskSnapshotAsync(task.Id, ct))?.IsMerged == true) await AuditMergedAsync(task);
                     await CleanupWorktreeAsync(tasksApi, task, ct);
                     if (task.GroupId is { } mergedGroupId)
                         await tasksApi.RefreshGroupMergeStatusAsync(mergedGroupId, ct);

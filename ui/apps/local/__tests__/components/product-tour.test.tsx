@@ -172,7 +172,7 @@ describe("product tour", () => {
     });
 
     it("keeps going once the route leaves the project", async () => {
-      // The last three steps are Inbox, Notifications and Account, which are cross-project:
+      // The final steps are cross-project.
       // `currentProject` is null there, and a tour derived from it would end early.
       const user = userEvent.setup();
       const { rerender } = renderTour(unseen);

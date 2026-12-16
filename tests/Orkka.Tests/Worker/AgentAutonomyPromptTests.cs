@@ -53,13 +53,12 @@ public sealed class AgentAutonomyPromptTests
             MakeTask(session, answerAllQuestions), MakeProject(), repo: null, MakeAgent(),
             memories: "", contextFilesSection: null, conversationSection: null).System;
 
-    private const string AnswerEveryQuestionMarker = "answers every question automatically";
+    private const string AnswerEveryQuestionMarker = "Ask a human about destructive actions, credentials, billing and production.";
 
     [Fact]
-    public void AnswerAllQuestionsSession_TellsTheAgentItsRecommendationIsTheDecision()
+    public void AutomaticAnswers_StillRequireAHumanForSensitiveDecisions()
     {
-        // With the session answering every question, "recommended" is no longer a hint for a
-        // human — it is what the task will do. Both phases that can ask must hear that.
+        // Both phases must keep sensitive decisions with a person.
         DevelopingSystem(Ulid.NewUlid(), answerAllQuestions: true).Should().Contain(AnswerEveryQuestionMarker);
         PlanningSystem(Ulid.NewUlid(), answerAllQuestions: true).Should().Contain(AnswerEveryQuestionMarker);
     }

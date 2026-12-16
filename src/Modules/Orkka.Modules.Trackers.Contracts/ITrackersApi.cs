@@ -182,7 +182,7 @@ public sealed record TrackerPreviewTicket(
     string Route,
     string? Reason,
     // The ticket's level in the tracker: "above" (epic, feature), "story", "subTask", "unknown".
-    string Level = "unknown");
+    string Level = "unknown", string? Mode = null, string? Policy = null);
 
 /// <param name="Branch">The one branch the Story's members are worked on.</param>
 public sealed record TrackerPreviewStory(TrackerPreviewTicket Story, string Branch, TrackerPreviewTicket[] Members);

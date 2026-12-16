@@ -8,6 +8,14 @@ own .NET SDK, as **one process** that listens on **127.0.0.1 only**. It installs
 nothing outside the clone and `~/.orkka`, has no server, no account and no telemetry, and talks only
 to services the developer already uses (their tracker, their git remotes, their AI CLI's vendor).
 
+## Managed Windows startup
+
+Run `.\orkka.cmd start --no-docker` from a reviewed checkout. No installer or initialization command is needed. The batch file scopes its variables with SETLOCAL. Orkka uses the existing Git executable. It does not add a Git distribution to PATH or trust all Git directories. The runner filters sensitive variables in its own process and passes temporary Git options to child processes. These operations do not persist changes to your user or machine environment. The retired installer may have left settings behind. Coordinate any cleanup on a managed machine with IT.
+
+The container option applies to this run. It skips Orkka's Docker probe and rejects recognized direct Docker and Podman commands. It cannot enforce restrictions inside arbitrary scripts, tools or AI CLIs. Review project commands, including transitive scripts, before enabling automation. Normal company monitoring and software policy still apply.
+
+The local app polls configured trackers and checks published pull requests through the matching signed-in CLI. No inbound webhook or separate database service is required. Dry-run previews read tracker data. A one-ticket trial also runs the selected planner and stores a local task. A working agent can run commands, send content to a provider, push a branch and open a PR. Linked folders may receive local merges. Enable tracker write-back only for approved transitions.
+
 ## 1. What you are running
 
 | | |
@@ -46,15 +54,15 @@ Only two places: **the clone** (build output under `src/*/bin|obj`, `ui/node_mod
 One exception: for a repository linked from a local folder (e.g. `C:\Code\app`), task folders are
 created next to it (`C:\Code\app-worktrees\task-…`).
 
-**Never touched:**
+**Changes Orkka does not make during setup**
 
 - PATH or any other persistent environment variable (`HKCU\Environment` / `HKLM` included);
-- the registry in general, Run/RunOnce keys, autostart entries;
+- Run/RunOnce keys or autostart entries;
 - shell rc/profile files (`.bashrc`, `.zshrc`, `.profile`) and the PowerShell `$PROFILE`;
 - services, daemons, scheduled tasks, cron, launchd/systemd units;
 - global or system git config, and the developer's repositories' config (git settings are passed
   per process via `git -c` / `GIT_CONFIG_*`);
-- firewall rules (nothing listens beyond 127.0.0.1, so no firewall prompt appears);
+- firewall rules (the Orkka API listens on loopback);
 - PowerShell execution policy (never bypassed; a script the policy blocks stays blocked).
 
 `./orkka doctor` reports leftovers of the retired `orkka-local` installer (a PATH entry it added,

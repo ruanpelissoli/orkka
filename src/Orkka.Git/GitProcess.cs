@@ -166,6 +166,7 @@ public sealed class GitProcess(ILogger<GitProcess> logger)
         // process forever, and a failed command is the answer we want instead.
         env["GIT_TERMINAL_PROMPT"] = "0";
         env["GCM_INTERACTIVE"] = "never";
+        env["GIT_LFS_SKIP_SMUDGE"] = "1";
         env["GIT_ASKPASS"] = "";
         env["SSH_ASKPASS"] = "";
 

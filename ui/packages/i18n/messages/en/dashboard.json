@@ -83,7 +83,7 @@
     "startError": "Could not start autopilot.",
     "stopError": "Could not stop autopilot.",
     "running": "Autopilot is running",
-    "shipped": "Shipped",
+    "shipped": "Completed",
     "inFlight": "In flight",
     "waitingOnYou": "Waiting on you",
     "leftToPickUp": "Left to pick up",
@@ -95,21 +95,21 @@
     "stop": "Stop autopilot",
     "stopNote": "Work already running finishes — stopping it would waste what it has cost.",
     "idleTitle": "Run the board unattended",
-    "idleDescription": "Submits ready tasks in roadmap order, respecting dependencies. Plans are approved automatically, the reviewer still runs, and anything it cannot decide waits in your inbox.",
-    "lastRun": "Last run: {reason} · {shipped} shipped",
+    "idleDescription": "Start eligible work in dependency order. Required approvals and verification still apply.",
+    "lastRun": "Last run · {reason} · {shipped} completed",
     "lastRunWaiting": "{count} waiting on you",
-    "capLabel": "Cloud spend cap",
-    "capHint": "Per session. Tasks on your own runner cost nothing and are not capped.",
+    "capLabel": "Estimated session spend limit",
+    "capHint": "Based on reported usage at list prices. Running tasks can exceed the limit.",
     "uncapped": "Run with no cap",
-    "answerEveryQuestion": "Answer every question automatically",
-    "answerEveryQuestionHint": "Never waits for you on a question: the agent's recommendation is taken, even on deleting data, billing, credentials or production. A task still stops after five automatic answers.",
-    "answeringEveryQuestion": "Answering every question automatically",
+    "answerEveryQuestion": "Answer routine questions",
+    "answerEveryQuestionHint": "Sensitive decisions still need you. After five automatic answers the task pauses.",
+    "answeringEveryQuestion": "Answering routine questions",
     "starting": "Starting…",
     "start": "Start autopilot",
     "stopReasons": {
       "manual": "Stopped",
       "drained": "Finished — nothing left to pick up",
-      "capReached": "Reached the spend cap",
+      "capReached": "Session limit reached",
       "budgetBlocked": "Stopped — spend limit reached",
       "consecutiveFailures": "Stopped after repeated failures",
       "projectUnavailable": "Stopped — project unavailable"
@@ -122,7 +122,7 @@
     "sameRepoTitle": "Parallel tasks in the same repo",
     "sameRepoDescription": "When off, tasks touching the same repository run one at a time. Turning it on lets several agents work the same repo in separate worktrees — safe to run, but merge conflicts between their branches become likelier.",
     "autoApproveTitle": "Automatic code review approval",
-    "autoApproveDescription": "When on, an approving review from your Code Reviewer agent completes the task and merges automatically. When off, every review waits for your confirmation before merge.",
+    "autoApproveDescription": "After agent approval, publish a pull request for a remote repository or merge into a linked folder. Otherwise wait for your review.",
     "autoApprovePlanTitle": "Automatic plan approval",
     "autoApprovePlanDescription": "When on, the plan your dev agent writes is approved on its own and implementation starts right away — the plan is still written and followed. When off, every plan waits for your approval before work starts.",
     "qaTitle": "QA testing lane",
@@ -787,7 +787,8 @@
     "skills": "Skills",
     "automation": "Automation",
     "memory": "Memory",
-    "workspaceBoard": "Workspace board"
+    "workspaceBoard": "Workspace board",
+    "pulls": "Pull requests"
   },
   "documents": {
     "title": "Documents",
@@ -1874,7 +1875,12 @@
       "runner_offline": "Runner offline",
       "out_of_tokens": "Usage limit reached",
       "error": "Needs attention",
-      "unknown": "Needs attention"
+      "unknown": "Needs attention",
+      "ownership": "Reassigned",
+      "scope_change": "Requirements changed",
+      "external_blocker": "External blocker",
+      "tracker_sync": "Tracker sync failed",
+      "forge_feedback": "PR feedback"
     }
   },
   "codeChanges": {
@@ -2600,6 +2606,14 @@
       "account": {
         "title": "Settings",
         "body": "This machine, your trackers, MCP keys and preferences. You can replay this tour from Preferences whenever you like."
+      },
+      "pulls": {
+        "title": "Pull requests",
+        "body": "Track published pull requests, review feedback and confirmed merges across your projects."
+      },
+      "projects": {
+        "title": "Projects",
+        "body": "Create a project or return to its setup, repositories and ticket source."
       }
     }
   },
@@ -2705,7 +2719,8 @@
       "providerBlocked": "The workspace’s AI provider cannot run on this machine.",
       "providerSet": "The team runs on {provider}.",
       "qaNeedsClaude": "Browser QA needs Claude, which is not signed in.",
-      "stepNotConfirmed": "{step} is not confirmed yet."
+      "stepNotConfirmed": "{step} is not confirmed yet.",
+      "containerCommand": "{repo} needs a native {kind} command when containers are disabled."
     },
     "folder": {
       "noRepos": "This project has no repository yet — add one on the Repos page.",

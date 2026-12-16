@@ -66,8 +66,9 @@ namespace Orkka.Cli
             Everything runs in one process that listens on 127.0.0.1 only; there is no account and no cloud.
             (Windows: `orkka <command>` in cmd, `.\orkka <command>` in PowerShell.)
 
-              ./orkka start [--port N] [--no-browser]
+              ./orkka start [--port N] [--no-browser] [--no-docker]
                                    build and start Orkka (default port 6750) and open it in your browser.
+                                   --no-docker skips container detection and refuses direct container commands.
                                    Runs in the foreground; Ctrl+C stops it
               ./orkka open [--print]
                                    sign a browser in again (a fresh one-time link); --print only prints it

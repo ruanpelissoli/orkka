@@ -48,7 +48,7 @@ function InboxList({
     (event: KeyboardEvent) => {
       // Never steal keys from a field the user is typing in.
       const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName))) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;

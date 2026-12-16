@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { GlassCard } from "@/components/ui";
 import { useInbox } from "@/hooks/use-inbox";
 import { cn } from "@/lib/utils";
 import { InboxList } from "./InboxList";
-import { inboxItemHref } from "./inbox-routes";
+import { DecisionPanel } from "./DecisionPanel";
 import type { InboxItem } from "@/lib/types";
 
 interface InboxPageClientProps {
@@ -18,7 +18,7 @@ interface InboxPageClientProps {
  */
 function InboxPageClient({ projectId }: InboxPageClientProps) {
   const t = useTranslations("dashboard.inbox");
-  const router = useRouter();
+  const [selected, setSelected] = useState<string | null>(null);
 
   const [scope, setScope] = useState<"all" | "mine">("all");
   const [kind, setKind] = useState<string | null>(null);
@@ -30,11 +30,13 @@ function InboxPageClient({ projectId }: InboxPageClientProps) {
   });
 
   const handleSelect = (item: InboxItem) => {
-    router.push(inboxItemHref(item));
+    setSelected(item.taskId);
   };
 
+  const active = items.find((item) => item.taskId === selected) ?? items[0];
+
   return (
-    <div className="mx-auto max-w-4xl p-4 lg:p-8">
+    <div className="mx-auto max-w-7xl p-4 lg:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">{t("title")}</h1>
@@ -63,6 +65,7 @@ function InboxPageClient({ projectId }: InboxPageClientProps) {
         </div>
       </div>
 
+      <div className={cn("grid items-start gap-5", active && "lg:grid-cols-2")}>
       <GlassCard padding="none">
         <InboxList
           items={items}
@@ -75,6 +78,23 @@ function InboxPageClient({ projectId }: InboxPageClientProps) {
           onRefresh={() => void refetch()}
         />
       </GlassCard>
+      {active ? (
+        <DecisionPanel
+          key={active.taskId + active.kind + active.waitingSince}
+          item={active}
+          onDone={async () => {
+            const index = items.indexOf(active);
+            await refetch();
+            setSelected(items[index + 1]?.taskId ?? null);
+          }}
+        />
+      ) : !isLoading && !error && (
+        <div className="flex justify-center gap-5 text-sm text-cyan-300">
+          <Link href={projectId ? "/p/" + projectId + "/board" : "/board"}>Open board</Link>
+          {!projectId && <Link href="/projects/new">Set up a project</Link>}
+        </div>
+      )}
+      </div>
     </div>
   );
 }

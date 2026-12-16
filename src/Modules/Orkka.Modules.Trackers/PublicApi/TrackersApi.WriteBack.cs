@@ -43,8 +43,7 @@ internal sealed partial class TrackersApi
             return ([], []);
 
         var links = await db.TicketLinks.IgnoreQueryFilters()
-            // Every tracked ticket, whoever it is assigned to now: work that carries on after a
-            // reassignment still moves its ticket.
+            // A confirmed handoff suspends writes even if a local agent finishes later.
             .Where(l => configs.Keys.Contains(l.ConfigId) && l.TrackingEndedAt == null && l.SyncedPhase != TrackerPhase.Merged)
             .ToListAsync(ct);
         if (links.Count == 0)
@@ -70,6 +69,9 @@ internal sealed partial class TrackersApi
             if (group is not null && !group.Merged && StoryLinkGone(link, group))
                 continue;
 
+            if ((!link.AssignedToOwner && !link.Pinned) ||
+                states.TryGetValue(link.TaskId, out var taskState) && taskState.HoldWrites)
+                continue;
             var config = configs[link.ConfigId];
             var map = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
             var desired = group is not null ? Desired(group, link) : Desired(state!, link);
@@ -118,7 +120,7 @@ internal sealed partial class TrackersApi
 
             // "Merged" for a remote repository is the forge's to say: the developer's team merges
             // the pull request there. Ask their CLI now and then, only while it matters.
-            if (state!.PublishedPrUrl is { } prUrl
+            if (!state!.Monitored && state.PublishedPrUrl is { } prUrl
                 && !string.IsNullOrWhiteSpace(map.Merged)
                 && link.PrState is not ("merged" or "closed")
                 && (link.PrCheckedAt is not { } checkedAt || checkedAt < now - PrCheckInterval))
@@ -223,7 +225,7 @@ internal sealed partial class TrackersApi
     /// published, or landed in a folder (a folder landing counts as merged too). Then Orkka's
     /// review lane, the build, the first agent run — and a task that exists is picked up.</summary>
     internal static TrackerPhase Desired(TrackerTaskState state, TicketLink link)
-        => state.LandedInFolder || link.PrState == "merged" ? TrackerPhase.Merged
+        => state.LandedInFolder || state.ForgeMerged || link.PrState == "merged" ? TrackerPhase.Merged
             : state.PublishedPrUrl is not null ? TrackerPhase.PrOpened
             : state.InReview ? TrackerPhase.InReview
             : state.Developing ? TrackerPhase.Developing

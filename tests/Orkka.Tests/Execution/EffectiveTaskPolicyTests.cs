@@ -125,15 +125,15 @@ public sealed class EffectiveTaskPolicyTests
     }
 
     [Fact]
-    public void AutopilotTask_IgnoresProjectSettingsEntirely()
+    public void AutopilotTask_PreservesRequiredChecks()
     {
         // The whole point of the per-task stamp: autopilot overrides without writing to the
         // project row, so the user's configuration survives the session untouched.
         var policy = EffectiveTaskPolicy.For(
             Task(Ulid.NewUlid()), Settings(qa: true, manualVerification: true));
 
-        policy.RunQaLane.Should().BeFalse("QA is the most token-expensive phase there is");
-        policy.ParkForManualVerification.Should().BeFalse("it is a human gate by definition");
+        policy.RunQaLane.Should().BeTrue();
+        policy.ParkForManualVerification.Should().BeTrue();
     }
 
     [Fact]

@@ -141,6 +141,8 @@ public sealed class AgentBashGuard(
     private static IReadOnlyList<string[]> BuildPrefixRules()
     {
         var rules = new List<string[]>();
+        if (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled)
+            rules.AddRange(Orkka.SharedKernel.Utilities.ContainerPolicy.Programs.Select(p => new[] { p }));
         rules.AddRange(BlockedPrograms.OrderBy(p => p, StringComparer.Ordinal).Select(p => new[] { p }));
         rules.AddRange(BlockedPhrases
             .Where(p => !p.StartsWith('[') && !p.StartsWith("./", StringComparison.Ordinal))
@@ -291,7 +293,8 @@ public sealed class AgentBashGuard(
         if (segments.Any(IsCredentialSweepOutsideWorktree))
             return true;
 
-        return ShellCommandParser.ExtractPrograms(lower).Any(BlockedPrograms.Contains);
+        return (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled && Orkka.SharedKernel.Utilities.ContainerPolicy.UsesContainer(lower))
+            || ShellCommandParser.ExtractPrograms(lower).Any(BlockedPrograms.Contains);
     }
 
     /// <summary>

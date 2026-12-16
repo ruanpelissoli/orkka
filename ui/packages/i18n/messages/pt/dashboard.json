@@ -83,7 +83,7 @@
     "startError": "Não foi possível iniciar o autopilot.",
     "stopError": "Não foi possível parar o autopilot.",
     "running": "Autopilot em execução",
-    "shipped": "Entregues",
+    "shipped": "Concluídas",
     "inFlight": "Em andamento",
     "waitingOnYou": "Esperando você",
     "leftToPickUp": "A pegar",
@@ -95,21 +95,21 @@
     "stop": "Parar autopilot",
     "stopNote": "O trabalho já em execução termina — parar agora desperdiçaria o que já custou.",
     "idleTitle": "Deixe o board trabalhar sozinho",
-    "idleDescription": "Envia as tarefas prontas na ordem do roadmap, respeitando dependências. Os planos são aprovados automaticamente, o revisor continua atuando e o que ele não conseguir decidir espera na sua caixa de entrada.",
+    "idleDescription": "Inicie tarefas elegíveis na ordem de dependência. Aprovações e verificações obrigatórias são mantidas.",
     "lastRun": "Última sessão: {reason} · {shipped} entregues",
     "lastRunWaiting": "{count} esperando você",
-    "capLabel": "Teto de gasto na nuvem",
-    "capHint": "Por sessão. Tarefas no seu próprio runner não custam nada e não têm teto.",
+    "capLabel": "Limite de gasto estimado por sessão",
+    "capHint": "Usa preços de tabela e consumo informado. Tarefas em andamento podem ultrapassar o limite.",
     "uncapped": "Rodar sem teto",
-    "answerEveryQuestion": "Responder todas as perguntas automaticamente",
-    "answerEveryQuestionHint": "Nunca espera por você numa pergunta: a recomendação do agente é aceita, inclusive sobre exclusão de dados, cobrança, credenciais ou produção. Uma tarefa ainda para após cinco respostas automáticas.",
-    "answeringEveryQuestion": "Respondendo todas as perguntas automaticamente",
+    "answerEveryQuestion": "Responder perguntas rotineiras",
+    "answerEveryQuestionHint": "Decisões sensíveis precisam de você. A tarefa pausa após cinco respostas automáticas.",
+    "answeringEveryQuestion": "Respondendo perguntas rotineiras",
     "starting": "Iniciando…",
     "start": "Iniciar autopilot",
     "stopReasons": {
       "manual": "Parado",
       "drained": "Concluído — não sobrou nada para pegar",
-      "capReached": "Atingiu o teto de gasto",
+      "capReached": "Limite da sessão atingido",
       "budgetBlocked": "Parado — limite de gasto atingido",
       "consecutiveFailures": "Parado após falhas repetidas",
       "projectUnavailable": "Parado — projeto indisponível"
@@ -122,7 +122,7 @@
     "sameRepoTitle": "Tarefas em paralelo no mesmo repositório",
     "sameRepoDescription": "Desligado, tarefas que mexem no mesmo repositório rodam uma por vez. Ligado, vários agentes podem trabalhar no mesmo repositório em worktrees separados — seguro de rodar, mas conflitos de merge entre as branches ficam mais prováveis.",
     "autoApproveTitle": "Aprovação automática da revisão de código",
-    "autoApproveDescription": "Ligado, uma revisão aprovando do seu agente Revisor de Código conclui a tarefa e faz o merge automaticamente. Desligado, toda revisão espera sua confirmação antes do merge.",
+    "autoApproveDescription": "Após aprovação do agente, abra um PR remoto ou integre na pasta vinculada. Se desativado, aguarde sua revisão.",
     "autoApprovePlanTitle": "Aprovação automática do plano",
     "autoApprovePlanDescription": "Ligado, o plano que seu agente desenvolvedor escreve é aprovado sozinho e a implementação começa na hora — o plano continua sendo escrito e seguido. Desligado, cada plano espera sua aprovação antes de começar.",
     "qaTitle": "Raia de testes de QA",
@@ -787,7 +787,8 @@
     "skills": "Skills",
     "automation": "Automação",
     "memory": "Memória",
-    "workspaceBoard": "Quadro do workspace"
+    "workspaceBoard": "Quadro do workspace",
+    "pulls": "Pull requests"
   },
   "documents": {
     "title": "Documentos",
@@ -1874,7 +1875,12 @@
       "runner_offline": "Runner offline",
       "out_of_tokens": "Limite de uso atingido",
       "error": "Precisa de atenção",
-      "unknown": "Precisa de atenção"
+      "unknown": "Precisa de atenção",
+      "ownership": "Reatribuída",
+      "scope_change": "Requisitos alterados",
+      "external_blocker": "Bloqueio externo",
+      "tracker_sync": "Falha na sincronização",
+      "forge_feedback": "Feedback do PR"
     }
   },
   "codeChanges": {
@@ -2600,6 +2606,14 @@
       "account": {
         "title": "Configurações",
         "body": "Esta máquina, seus trackers, chaves MCP e preferências. Você pode repetir este tour em Preferências quando quiser."
+      },
+      "pulls": {
+        "title": "Pull requests",
+        "body": "Acompanhe pull requests, comentários de revisão e integrações confirmadas dos seus projetos."
+      },
+      "projects": {
+        "title": "Projetos",
+        "body": "Crie um projeto ou volte à configuração, aos repositórios e à fonte de tarefas."
       }
     }
   },
@@ -2705,7 +2719,8 @@
       "providerBlocked": "O provedor de IA do workspace não pode rodar nesta máquina.",
       "providerSet": "A equipe roda em {provider}.",
       "qaNeedsClaude": "O QA no navegador precisa do Claude, que não está conectado.",
-      "stepNotConfirmed": "{step} ainda não foi confirmado."
+      "stepNotConfirmed": "{step} ainda não foi confirmado.",
+      "containerCommand": "{repo} precisa de um comando nativo para {kind} quando os contêineres estão desativados."
     },
     "folder": {
       "noRepos": "Este projeto ainda não tem repositório — adicione um na página Repositórios.",

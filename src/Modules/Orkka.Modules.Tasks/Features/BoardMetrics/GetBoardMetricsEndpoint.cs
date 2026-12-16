@@ -1,4 +1,4 @@
-﻿namespace Orkka.Modules.Tasks.Features.BoardMetrics;
+namespace Orkka.Modules.Tasks.Features.BoardMetrics;
 
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
@@ -83,17 +83,16 @@ public sealed class GetBoardMetricsEndpoint(
         var currentRuns = executions.Where(r => r.StartedAt >= from).ToList();
         var previousRuns = executions.Where(r => r.StartedAt < from).ToList();
 
-        // Shipped is anchored on the task's own completion, not on an execution: the merge is the
-        // outcome, and there is no MergedAt column to anchor on instead.
+        // A shared PR counts once. Historical folder landings may only have CompletedAt.
         var shipped = await db.Tasks.AsNoTracking()
             .Where(t => t.OrgId == currentUser.OrgId
                         && t.ProjectId == projectId
                         && t.IsMerged
-                        && t.CompletedAt != null
-                        && t.CompletedAt >= previousFrom
-                        && t.CompletedAt < to)
-            .Select(t => new { t.Id, CompletedAt = t.CompletedAt!.Value })
+                        && (t.IntegratedAt ?? t.CompletedAt) >= previousFrom
+                        && (t.IntegratedAt ?? t.CompletedAt) < to)
+            .Select(t => new { t.Id, t.PublishedPrUrl, CompletedAt = (t.IntegratedAt ?? t.CompletedAt)!.Value })
             .ToListAsync(ct);
+        shipped = shipped.DistinctBy(t => t.PublishedPrUrl ?? t.Id.ToString()).ToList();
 
         var currentShipped = shipped.Where(t => t.CompletedAt >= from).Select(t => t.Id).ToList();
         var previousShipped = shipped.Where(t => t.CompletedAt < from).Select(t => t.Id).ToList();

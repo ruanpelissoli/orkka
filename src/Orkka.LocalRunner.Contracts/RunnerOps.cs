@@ -147,7 +147,7 @@ public sealed record RunWorktreeCommandRequest(
 /// <param name="Approval">Set when the command did not run because the developer has not
 /// approved it on the machine — the host tells them how.</param>
 public sealed record RunWorktreeCommandResult(
-    int ExitCode, string? Output, double DurationSeconds, string? Error, CommandApproval? Approval = null);
+    int ExitCode, string? Output, double DurationSeconds, string? Error, CommandApproval? Approval = null, string? HeadSha = null);
 
 /// <summary>Runs the repo's setup command in a task worktree so the app can actually start
 /// (dependencies, env). Same vouching rule as <see cref="RunWorktreeCommandRequest"/>.</summary>
@@ -435,8 +435,9 @@ public enum CommandKind
 public sealed record CommandApproval(string Id, string Repo, string Command, CommandKind Kind, string Machine)
 {
     /// <summary>What the developer is told, wherever the refusal surfaces.</summary>
-    public string Message =>
-        $"{Machine} did not run this {Kind.ToString().ToLowerInvariant()} command because it is not in the "
+    public string Message => Id == "containers-disabled"
+        ? "Container commands are disabled for this run. Choose a native command."
+        : $"{Machine} did not run this {Kind.ToString().ToLowerInvariant()} command because it is not in the "
         + $"repository's orkka.json on its default branch and has not been approved on that machine: "
         + $"`{Command}`. To allow it, run `./orkka commands approve {Id}` there — or commit it to orkka.json.";
 }

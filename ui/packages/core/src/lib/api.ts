@@ -370,7 +370,26 @@ function auditQueryString(query: object): string {
   return qs ? `?${qs}` : "";
 }
 
+export interface Delivery {
+  merged: number;
+  firstPass: number;
+  followUps: number;
+  minutesToReview: number | null;
+  pulls: {
+    id: string; projectId: string; number: number; title: string; url: string; members: number;
+    state: string; forgeFeedback: string | null; forgeCheckFailed: boolean;
+    forgeCheckedAt: string | null; integratedAt: string | null;
+  }[];
+}
+
 export const api = {
+  delivery: {
+    list: (token: string) => fetchApi<Delivery>("/api/delivery", token),
+    decide: (taskId: string, action: string, expected: string | null, token: string) =>
+      fetchApi<void>('/api/tasks/' + taskId + '/decision', token, {
+        method: "POST", body: JSON.stringify({ action, expected }),
+      }),
+  },
   projects: {
     list: (token: string) => fetchApi<Project[]>("/api/projects", token, { ttlMs: 30_000 }),
     get: (id: string, token: string) =>
@@ -1654,6 +1673,9 @@ export const api = {
       fetchApi<void>(`/api/projects/${projectId}/tracker`, token, { method: "DELETE" }),
     /** The saved source's dry run: what the next poll would pull, by the poll's own rules.
      * Creates nothing; 404 when the project has no ticket source. */
+    tryTicket: (projectId: string, key: string, token: string) =>
+      fetchApi<IntakePreviewResponse>('/api/projects/' + projectId + '/tracker/preview?tryKey=' +
+        encodeURIComponent(key), token, { method: "POST" }),
     previewIntake: (projectId: string, token: string) =>
       fetchApi<IntakePreviewResponse>(`/api/projects/${projectId}/tracker/preview`, token, { method: "POST" }),
     /** Read a ticket (key, id or link) and its sub-tasks through the project's ticket source,

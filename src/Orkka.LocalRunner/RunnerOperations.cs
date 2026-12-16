@@ -1,4 +1,4 @@
-﻿namespace Orkka.LocalRunner;
+namespace Orkka.LocalRunner;
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -784,7 +784,8 @@ public sealed class RunnerOperations(
 
         var payload = result.IsSuccess
             ? new RunWorktreeCommandResult(
-                result.Value!.ExitCode, result.Value.Output, result.Value.DurationSeconds, null)
+                result.Value!.ExitCode, result.Value.Output, result.Value.DurationSeconds, null,
+                HeadSha: (await RunGitAsync(git.GetWorktreePath(orgId, repoId, taskId), "rev-parse HEAD")).Value?.Trim())
             : new RunWorktreeCommandResult(-1, null, 0, result.Error);
 
         return RunnerOpResult.Ok(System.Text.Json.JsonSerializer.Serialize(payload));
@@ -1588,7 +1589,7 @@ public sealed class RunnerOperations(
         if (string.IsNullOrEmpty(origin))
             return RunnerOpResult.Fail("Repository cache not prepared yet.");
 
-        return await forgeCli.GetStateAsync(origin, forge, req.CliAccount, req.PullRequestUrl, CancellationToken.None);
+        return await forgeCli.InspectAsync(origin, forge, req.CliAccount, req.PullRequestUrl, CancellationToken.None);
     }
 
     public async Task<RunnerOpResult> PublishRepoToGitHubAsync(PublishRepoToGitHubRequest req)

@@ -5,6 +5,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { api } from "@/lib/api";
 import { useClientApi } from "@/hooks/use-client-api";
 import { formatUsd } from "@/lib/utils";
+import { TicketRules } from "./TicketRules";
 import type { Project, ProjectSettings } from "@/lib/types";
 
 type AutomationField =
@@ -203,6 +204,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
 
   return (
     <div className="space-y-5">
+      <TicketRules settings={settings} disabled={!canManage || saving} save={(next) => saveSettings(next, settings)} />
       {/* Concurrency */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">

@@ -1,8 +1,8 @@
 @echo off
 rem orkka.cmd - run Orkka from this clone (Windows; the same steps as ./orkka). Readable on
 rem purpose: it checks your tools, builds the UI when its sources changed, builds the .NET app,
-rem then runs it. It installs nothing and writes only inside this folder and Orkka's data
-rem folder (%USERPROFILE%\.orkka, or %ORKKA_HOME%). Plain cmd, so no PowerShell policy prompt.
+rem then runs it. The build uses the normal npm and NuGet caches. Orkka stores its own data
+rem in %USERPROFILE%\.orkka (or %ORKKA_HOME%). All batch variables end with this process.
 setlocal EnableExtensions
 cd /d "%~dp0"
 set "UI_DIST=ui\apps\local\dist"
@@ -53,7 +53,7 @@ set "BUILD="
 if /i "%~1"=="start" set "BUILD=1"
 if not exist "%APP%" set "BUILD=1"
 if not defined BUILD goto run
-dotnet build src\Orkka -c Release --nologo -v q -clp:ErrorsOnly -nodeReuse:false -p:UseSharedCompilation=false || (echo The build failed. If Orkka is already running, stop it first: orkka stop & exit /b 1)
+dotnet build src\Orkka -c Release -m:2 --nologo -v q -clp:ErrorsOnly -nodeReuse:false -p:UseSharedCompilation=false || (echo The build failed. If Orkka is already running, stop it first: orkka stop & exit /b 1)
 :run
 dotnet "%APP%" %*
 exit /b %ERRORLEVEL%

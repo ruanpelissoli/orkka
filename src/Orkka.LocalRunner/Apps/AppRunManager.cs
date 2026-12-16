@@ -194,6 +194,8 @@ public sealed class AppRunManager(ILogger<AppRunManager> logger) : IDisposable
         // Docker-backed targets fail fast and plainly. `docker compose up` against a stopped
         // daemon prints a pipe error that means nothing to most people; this is the one
         // failure that gets a sentence the user can act on before any process starts.
+        if (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled && NeedsDocker(target))
+            return Fail($"'{target.Label}' requires Docker, disabled for this run.");
         if (NeedsDocker(target) && !DockerProbe.IsDaemonRunning())
             return Fail(
                 $"'{target.Label}' needs Docker, but the Docker daemon is not running — start Docker Desktop and run again.");

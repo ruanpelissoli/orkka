@@ -122,7 +122,13 @@ public sealed record ProjectSettingsDto(
     bool TaskSpendLimitEnabled = false,
     // US dollars of estimated list-price spend a task may reach before it asks. Ignored while
     // the limit is off. Literal for the same reason as the runtime minutes.
-    decimal TaskSpendLimitUsd = 5m)
+    decimal TaskSpendLimitUsd = 5m,
+    TicketRule[]? TicketRules = null,
+    bool ScheduledIntake = false,
+    bool HoldExternalBlockers = false,
+    int? MaxSessionTickets = null,
+    int? MaxPendingPlans = null,
+    int? MaxPendingReviews = null)
 {
     /// <summary>The value the UI proposes when the spend limit is first switched on.</summary>
     public const decimal DefaultTaskSpendLimitUsd = 5m;
@@ -189,3 +195,6 @@ public sealed record ProjectSettingsDto(
                 TaskRuntimeLimitMinutes, MinTaskRuntimeLimitMinutes, MaxTaskRuntimeLimitMinutes))
             : null;
 }
+
+/// <summary>First match wins. A nonempty list defaults unmatched tickets to import-only.</summary>
+public sealed record TicketRule(string Field, string Value, string Mode);

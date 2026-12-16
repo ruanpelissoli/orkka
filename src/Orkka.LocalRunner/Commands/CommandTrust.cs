@@ -48,6 +48,9 @@ public sealed class CommandTrust(
         if (normalized.Length == 0)
             return Verdict.Allow;
 
+        if (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled && Orkka.SharedKernel.Utilities.ContainerPolicy.UsesContainer(normalized))
+            return new Verdict(false, new CommandApproval("containers-disabled", repoDir, normalized, kind,
+                Environment.MachineName));
         var repoKey = await RepoKeyAsync(repoDir, ct);
         if ((await DeclaredCommandsAsync(repoDir, ct)).Contains(normalized))
             return new Verdict(true, null, Declared);

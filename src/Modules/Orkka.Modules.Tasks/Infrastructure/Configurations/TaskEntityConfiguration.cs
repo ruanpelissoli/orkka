@@ -10,6 +10,7 @@ public sealed class TaskEntityConfiguration : IEntityTypeConfiguration<TaskEntit
     public void Configure(EntityTypeBuilder<TaskEntity> builder)
     {
         builder.ToTable("tasks");
+        builder.HasIndex(t => new { t.IsMerged, t.ForgeCheckedAt }).HasFilter("\"PublishedPrUrl\" IS NOT NULL");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Title).HasMaxLength(500).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(10000);

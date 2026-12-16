@@ -47,8 +47,8 @@ describe("getProjectNav", () => {
 });
 
 describe("getGlobalNav", () => {
-  it("leads with the workspace board, then inbox, notifications and account", () => {
-    expect(getGlobalNav(t).map((i) => i.key)).toEqual(["workspaceBoard", "inbox", "notifications", "account"]);
+  it("leads with decisions, board, pull requests and projects", () => {
+    expect(getGlobalNav(t).map((i) => i.key)).toEqual(["inbox", "workspaceBoard", "pulls", "projects", "notifications", "account"]);
   });
 
   it("links the workspace board to /board, active only on that page", () => {

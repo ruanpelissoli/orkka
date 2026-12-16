@@ -72,16 +72,17 @@ describe("route table", () => {
     ["/en/settings/trackers", "/:locale/settings/trackers"],
     ["/en/settings/usage", "/:locale/settings/usage"],
     ["/en/settings/workspace", "/:locale/settings/workspace"],
+    ["/en/pulls", "/:locale/pulls"],
     ["/en/no/such/page", "/:locale/*"],
     ["/en/p/01ABC/nope", "/:locale/*"],
   ])("%s resolves to %s", (path, pattern) => {
     expect(patternOf(path)).toBe(pattern);
   });
 
-  it("sends / to the workspace board in the preferred locale", async () => {
+  it("sends / to the workspace inbox in the preferred locale", async () => {
     document.cookie = "NEXT_LOCALE=fr; path=/";
     const router = start("/");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/fr/board"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/fr/inbox"));
   });
 
   it("redirects an unprefixed deep link client-side, keeping its query", async () => {

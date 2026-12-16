@@ -55,6 +55,16 @@ public sealed class UpdateProjectValidator : Validator<UpdateProjectRequest>
         // Only checked when the limit is actually switched on: the minutes field keeps its
         // last value while the toggle is off, and rejecting a whole settings save over a
         // number nothing reads would be the wrong trade.
+        RuleFor(x => x.Settings).Must(s => s == null || (
+            s.MaxSessionTickets is null or >= 1 and <= 1000 &&
+            s.MaxPendingPlans is null or >= 1 and <= 1000 &&
+            s.MaxPendingReviews is null or >= 1 and <= 1000 &&
+            (s.TicketRules == null || s.TicketRules.Length <= 50 && s.TicketRules.All(r =>
+                r != null && r.Field is "label" or "component" or "area" or "type" or "priority"
+                && !string.IsNullOrWhiteSpace(r.Value) && r.Value.Length <= 100
+                && r.Mode is "import" or "plan" or "work"))))
+            .WithMessage("Use limits from 1 to 1000 and up to 50 valid ticket rules.");
+
         RuleFor(x => x.Settings!.TaskRuntimeLimitMinutes)
             .InclusiveBetween(
                 ProjectSettingsDto.MinTaskRuntimeLimitMinutes,

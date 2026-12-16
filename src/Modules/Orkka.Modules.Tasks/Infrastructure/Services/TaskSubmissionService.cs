@@ -86,6 +86,8 @@ public sealed class TaskSubmissionService(
             .Where(t => t.Id == taskId
                 && t.CurrentLane == Lane.Drafting
                 && t.Status == TaskStatus.Draft
+                && t.WorkMode != "import" && !t.TrialPlan && !t.OwnershipLost && !t.LocalOnly && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
                 && !t.IsArchived
                 && t.RepoId != null
                 && t.ResetRequestedAt == null)

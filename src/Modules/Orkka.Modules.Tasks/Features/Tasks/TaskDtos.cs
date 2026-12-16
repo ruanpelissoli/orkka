@@ -121,7 +121,11 @@ public sealed record TaskResponse(
     // Why the ticket's status could not be moved in its tracker; null when all is well.
     string? ExternalSyncError = null,
     // A Story member's place in its story (GroupId is the story); the Story panel has the rest.
-    int? StoryOrder = null);
+    int? StoryOrder = null,
+    bool TrialPlan = false, bool OwnershipLost = false, string? PendingSpec = null,
+    bool LocalOnly = false, string? ExternalBlockedBy = null, string? ForgeFeedback = null,
+    string? VerificationJson = null, string? ForgeHead = null, string? WorkMode = null,
+    string? FollowUpBase = null);
 
 public sealed record TaskSummaryResponse(
     Ulid Id,
@@ -182,7 +186,9 @@ public sealed record TaskSummaryResponse(
     BoardProjectRef? Project = null,
     // Tickets that block this one in the tracker but are not worked here ("SHOP-9, SHOP-12") —
     // a note on the card, never waited for.
-    string? ExternalBlockedBy = null);
+    string? ExternalBlockedBy = null,
+    string? PublishedPrUrl = null, bool IsMerged = false, string? WorkMode = null,
+    bool Held = false, bool TrialPlan = false);
 
 /// <summary>
 /// The project a board card belongs to. <see cref="HasTesting"/> says whether that project has

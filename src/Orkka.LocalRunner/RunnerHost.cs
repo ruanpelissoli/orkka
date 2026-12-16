@@ -71,22 +71,8 @@ public static class RunnerProcess
                 Environment.SetEnvironmentVariable(name, null);
         }
 
-        // Git must NEVER go interactive under the runner: on Windows a credential helper or an
-        // LFS smudge filter can pop an (easily missed) modal or wait on stdin, hanging worktree
-        // checkouts forever. Pointer files instead of LFS blobs are an acceptable trade for
-        // agent context. These inherit into every git the runner (or an agent) spawns.
-        Environment.SetEnvironmentVariable("GIT_TERMINAL_PROMPT", "0");
-        Environment.SetEnvironmentVariable("GCM_INTERACTIVE", "never");
-        Environment.SetEnvironmentVariable("GIT_LFS_SKIP_SMUDGE", "1");
-
-        // Which git everything downstream will use, and the settings it must run with (long paths
-        // on Windows among them). Deliberately after the scrub above: the shell path this may set
-        // for Claude Code on Windows is configuration, not a session marker, and has to survive it.
-        //
-        // Advisory ONLY. This must never decide that a working runner cannot run: resolving an
-        // executable is the operating system's job. So a "missing" verdict prints a hint and
-        // carries on, and git stays exactly as resolvable as it was before.
-        if (BundledGit.Activate() == GitAvailability.Missing)
+        // GitProcess configures each git child. No private Git, PATH edits or global git settings.
+        if (!SystemGit.IsAvailable())
         {
             notice?.Invoke(
                 "Heads up: Orkka could not find git on this machine. If repository operations fail, "

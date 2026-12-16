@@ -83,7 +83,7 @@
     "startError": "Autopilot konnte nicht gestartet werden.",
     "stopError": "Autopilot konnte nicht gestoppt werden.",
     "running": "Autopilot läuft",
-    "shipped": "Ausgeliefert",
+    "shipped": "Abgeschlossen",
     "inFlight": "In Arbeit",
     "waitingOnYou": "Warten auf dich",
     "leftToPickUp": "Noch offen",
@@ -95,21 +95,21 @@
     "stop": "Autopilot stoppen",
     "stopNote": "Bereits laufende Arbeit wird abgeschlossen — sie abzubrechen würde verschwenden, was sie schon gekostet hat.",
     "idleTitle": "Das Board unbeaufsichtigt laufen lassen",
-    "idleDescription": "Reicht bereite Aufgaben in Roadmap-Reihenfolge ein und beachtet Abhängigkeiten. Pläne werden automatisch genehmigt, der Reviewer läuft weiterhin, und alles, was er nicht entscheiden kann, wartet in deinem Posteingang.",
+    "idleDescription": "Startet passende Aufgaben nach Abhängigkeiten. Erforderliche Freigaben und Prüfungen bleiben aktiv.",
     "lastRun": "Letzte Session: {reason} · {shipped} ausgeliefert",
     "lastRunWaiting": "{count} warten auf dich",
-    "capLabel": "Cloud-Ausgabenlimit",
-    "capHint": "Pro Session. Aufgaben auf deinem eigenen Runner kosten nichts und haben kein Limit.",
+    "capLabel": "Geschätztes Sitzungslimit",
+    "capHint": "Listenpreise und gemeldete Nutzung. Laufende Aufgaben können das Limit überschreiten.",
     "uncapped": "Ohne Limit ausführen",
-    "answerEveryQuestion": "Jede Frage automatisch beantworten",
-    "answerEveryQuestionHint": "Wartet bei keiner Frage auf dich: Die Empfehlung des Agenten wird übernommen, auch bei Datenlöschung, Abrechnung, Zugangsdaten oder Produktion. Eine Aufgabe stoppt trotzdem nach fünf automatischen Antworten.",
-    "answeringEveryQuestion": "Beantwortet jede Frage automatisch",
+    "answerEveryQuestion": "Routinefragen beantworten",
+    "answerEveryQuestionHint": "Sensible Entscheidungen erfordern deine Zustimmung. Nach fünf automatischen Antworten pausiert die Aufgabe.",
+    "answeringEveryQuestion": "Routinefragen werden beantwortet",
     "starting": "Wird gestartet…",
     "start": "Autopilot starten",
     "stopReasons": {
       "manual": "Gestoppt",
       "drained": "Fertig — nichts mehr aufzunehmen",
-      "capReached": "Ausgabenlimit erreicht",
+      "capReached": "Sitzungslimit erreicht",
       "budgetBlocked": "Gestoppt — Ausgabenlimit erreicht",
       "consecutiveFailures": "Gestoppt nach wiederholten Fehlschlägen",
       "projectUnavailable": "Gestoppt — Projekt nicht verfügbar"
@@ -122,7 +122,7 @@
     "sameRepoTitle": "Parallele Aufgaben im selben Repository",
     "sameRepoDescription": "Aus: Aufgaben, die dasselbe Repository berühren, laufen nacheinander. An: mehrere Agenten können im selben Repository in getrennten Worktrees arbeiten — gefahrlos, aber Merge-Konflikte zwischen ihren Branches werden wahrscheinlicher.",
     "autoApproveTitle": "Automatische Freigabe der Code-Review",
-    "autoApproveDescription": "An: eine zustimmende Review deines Code-Reviewer-Agenten schließt die Aufgabe ab und merged automatisch. Aus: jede Review wartet vor dem Merge auf deine Bestätigung.",
+    "autoApproveDescription": "Nach Freigabe durch den Agenten einen Pull Request öffnen oder lokal zusammenführen. Sonst auf deine Prüfung warten.",
     "autoApprovePlanTitle": "Automatische Planfreigabe",
     "autoApprovePlanDescription": "An: der Plan deines Entwickler-Agenten wird von selbst freigegeben und die Umsetzung startet sofort — der Plan wird weiterhin geschrieben und befolgt. Aus: jeder Plan wartet vor Arbeitsbeginn auf deine Freigabe.",
     "qaTitle": "QA-Testspalte",
@@ -787,7 +787,8 @@
     "skills": "Skills",
     "automation": "Automatisierung",
     "memory": "Gedächtnis",
-    "workspaceBoard": "Workspace-Board"
+    "workspaceBoard": "Workspace-Board",
+    "pulls": "Pull Requests"
   },
   "documents": {
     "title": "Dokumente",
@@ -1874,7 +1875,12 @@
       "runner_offline": "Runner offline",
       "out_of_tokens": "Nutzungslimit erreicht",
       "error": "Braucht Aufmerksamkeit",
-      "unknown": "Braucht Aufmerksamkeit"
+      "unknown": "Braucht Aufmerksamkeit",
+      "ownership": "Neu zugewiesen",
+      "scope_change": "Anforderungen geändert",
+      "external_blocker": "Externe Blockade",
+      "tracker_sync": "Synchronisierung fehlgeschlagen",
+      "forge_feedback": "PR-Feedback"
     }
   },
   "codeChanges": {
@@ -2600,6 +2606,14 @@
       "account": {
         "title": "Einstellungen",
         "body": "Dieser Rechner, deine Tracker, MCP-Schlüssel und Einstellungen. Diese Tour kannst du dort jederzeit erneut starten."
+      },
+      "pulls": {
+        "title": "Pull Requests",
+        "body": "Verfolge Pull Requests, Rückmeldungen und bestätigte Zusammenführungen deiner Projekte."
+      },
+      "projects": {
+        "title": "Projekte",
+        "body": "Erstelle ein Projekt oder öffne seine Einstellungen, Repositories und Ticketquelle."
       }
     }
   },
@@ -2705,7 +2719,8 @@
       "providerBlocked": "Der KI-Anbieter des Workspaces kann auf diesem Rechner nicht laufen.",
       "providerSet": "Das Team läuft auf {provider}.",
       "qaNeedsClaude": "Browser-QA braucht Claude, das nicht angemeldet ist.",
-      "stepNotConfirmed": "{step} ist noch nicht bestätigt."
+      "stepNotConfirmed": "{step} ist noch nicht bestätigt.",
+      "containerCommand": "{repo} benötigt ohne Container einen nativen Befehl für {kind}."
     },
     "folder": {
       "noRepos": "Dieses Projekt hat noch kein Repository — füge eines auf der Seite Repositories hinzu.",

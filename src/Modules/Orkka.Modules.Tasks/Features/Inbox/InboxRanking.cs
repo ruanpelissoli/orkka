@@ -48,6 +48,9 @@ internal static class InboxRanking
     /// </summary>
     private static int KindWeight(string kind) => kind switch
     {
+        "ownership" or "scope_change" => 115,
+        "external_blocker" or "forge_feedback" => 80,
+        "tracker_sync" => 65,
         InboxItemKind.OutOfTokens => 120,
         InboxItemKind.Question => 100,
         InboxItemKind.PlanApproval => 90,

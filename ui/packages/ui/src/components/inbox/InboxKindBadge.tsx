@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
  */
 const KIND_COLORS: Record<string, string> = {
   plan_approval: "#a78bfa",
+  ownership: "#fb923c",
+  scope_change: "#fbbf24",
+  external_blocker: "#f59e0b",
+  forge_feedback: "#22d3ee",
+  tracker_sync: "#fb7185",
   question: "#f59e0b",
   code_review: "#06b6d4",
   qa_review: "#fbbf24",

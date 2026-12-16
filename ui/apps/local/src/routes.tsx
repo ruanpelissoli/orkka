@@ -124,6 +124,7 @@ const dashboardRoutes: RouteObject[] = [
     path: "board",
     element: page(() => import("@/app/[locale]/(dashboard)/board/page"), <BoardSkeleton />),
   },
+  { path: "pulls", element: page(() => import("@/app/[locale]/(dashboard)/pulls/page")) },
   { path: "inbox", element: page(() => import("@/app/[locale]/(dashboard)/inbox/page")) },
   {
     path: "notifications",

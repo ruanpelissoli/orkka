@@ -14,6 +14,7 @@ import type { TaskPlan, TaskForecast } from "@/lib/types";
 interface PlanViewerProps {
   plan: TaskPlan;
   taskId: string;
+  trial?: boolean;
   taskLane?: string;
   taskStatus?: string;
 }
@@ -25,7 +26,7 @@ const STATUS_BADGE: Record<string, { variant: "warning" | "success" | "error" | 
   Rejected: { variant: "error" },
 };
 
-function PlanViewer({ plan, taskId, taskLane, taskStatus }: PlanViewerProps) {
+function PlanViewer({ plan, taskId, taskLane, taskStatus, trial }: PlanViewerProps) {
   const t = useTranslations("dashboard.planViewer");
   const tCommon = useTranslations("common");
   const labels = useLabels();
@@ -38,7 +39,7 @@ function PlanViewer({ plan, taskId, taskLane, taskStatus }: PlanViewerProps) {
   const [rejecting, setRejecting] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  const awaitingReview = plan.status === "WaitingPlanApproval" || taskLane === LANE_KEYS.PLAN_READY || taskStatus === "WaitingPlanApproval";
+  const awaitingReview = !trial && (plan.status === "WaitingPlanApproval" || taskLane === LANE_KEYS.PLAN_READY || taskStatus === "WaitingPlanApproval");
   const showActions = awaitingReview;
 
   const effectiveStatus = awaitingReview && plan.status === "Draft" ? "WaitingPlanApproval" : plan.status;

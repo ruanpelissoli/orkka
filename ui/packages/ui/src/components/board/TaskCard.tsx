@@ -259,6 +259,10 @@ function TaskCard({ task, onTaskClick, dragDisabled, milestoneName, atRest, show
               <ExternalTicketBadge externalKey={task.externalKey} externalUrl={task.externalUrl} />
             )}
             {/* The tracker status move failed for good — the ticket no longer matches the work. */}
+            {task.trialPlan && <span className="text-xs text-violet-300">Plan trial</span>}
+            {task.held && <span className="text-xs text-amber-300">On hold · see Inbox</span>}
+            {task.workMode === "import" && task.currentLane === "Drafting" && <span className="text-xs text-gray-300">Manual start</span>}
+            {task.publishedPrUrl && <span className="text-xs text-cyan-300">{task.isMerged ? "Merged" : "PR published"}</span>}
             {task.externalSyncError && (
               <span
                 className="inline-flex items-center text-amber-400"

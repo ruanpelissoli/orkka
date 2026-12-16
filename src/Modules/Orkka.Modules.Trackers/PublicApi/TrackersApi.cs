@@ -306,7 +306,10 @@ internal sealed partial class TrackersApi(
             .ToDictionary(s => s.TaskId, s => s.Started);
         var tracker = TrackerName(connection.Kind);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var router = new ImportContext(config, connection, null);
+        var router = new ImportContext(config, connection, null)
+        {
+            Settings = (await projectsApi.GetProjectSummaryAsync(config.ProjectId, ct))?.Settings,
+        };
         var created = 0;
 
         // What is new work in this report — the same decision the setup page's dry run shows
@@ -483,6 +486,7 @@ internal sealed partial class TrackersApi(
     /// first import.</summary>
     private sealed class ImportContext(ProjectTrackerConfig config, TrackerConnection connection, IReadOnlyList<RepoSummary>? repos)
     {
+        public ProjectSettingsDto? Settings { get; init; }
         public ProjectTrackerConfig Config { get; } = config;
         public TrackerConnection Connection { get; } = connection;
         public IReadOnlyList<RepoSummary>? Repos { get; set; } = repos;
@@ -515,6 +519,7 @@ internal sealed partial class TrackersApi(
             ? $"{epicRule.EpicKey} {epicTitle}"
             : ticket.EpicKey;
 
+        var decision = Decide(config.AutoSubmit, context.Settings, body);
         var result = await tasksApi.CreateTrackerTaskAsync(new TrackerTaskSpec(
             config.OrgId, config.ProjectId, route.RepoId, config.OwnerUserId,
             ExternalRef(connection, ticket.Key), ticket.Key, ticket.Url,
@@ -523,7 +528,7 @@ internal sealed partial class TrackersApi(
             [.. body.Labels.Take(10)],
             epicLabel,
             route.Subpath,
-            route.SpansRepoIds.Count >= 2 ? route.SpansRepoIds : null), ct);
+            route.SpansRepoIds.Count >= 2 ? route.SpansRepoIds : null, decision.Mode, decision.HoldExternal), ct);
 
         var link = new TicketLink
         {
@@ -563,9 +568,9 @@ internal sealed partial class TrackersApi(
             {
                 // Nobody could tell where it goes: the developer picks, and the answer continues it.
                 await tasksApi.AskTrackerRepoAsync(result.TaskId, [.. repos.Select(r => r.Name)],
-                    route.Reason ?? "", config.AutoSubmit, ct);
+                    route.Reason ?? "", decision.Submit, ct);
             }
-            else if (config.AutoSubmit)
+            else if (decision.Submit)
             {
                 var submitted = await tasksApi.SubmitTaskAsync(config.OrgId, result.TaskId, locale: null, ct);
                 if (!submitted.Ok)

@@ -95,7 +95,9 @@ internal static class Mappers
             entity.ExternalUrl,
             entity.ExternalEpic,
             entity.ExternalSyncError,
-            entity.StoryOrder);
+            entity.StoryOrder, entity.TrialPlan, entity.OwnershipLost, entity.PendingSpec,
+            entity.LocalOnly, entity.ExternalBlockedBy, entity.ForgeFeedback, entity.VerificationJson,
+            entity.ForgeHead, entity.WorkMode, entity.FollowUpBase);
     }
 
     public static TaskSummaryResponse ToSummary(
@@ -134,7 +136,10 @@ internal static class Mappers
             entity.ExternalUrl,
             entity.ExternalEpic,
             entity.ExternalSyncError,
-            entity.StoryOrder);
+            entity.StoryOrder, ExternalBlockedBy: entity.ExternalBlockedBy, PublishedPrUrl: entity.PublishedPrUrl,
+            IsMerged: entity.IsMerged, WorkMode: entity.WorkMode,
+            Held: entity.OwnershipLost || entity.PendingSpec != null || entity.HoldExternal && entity.ExternalBlockedBy != null,
+            TrialPlan: entity.TrialPlan);
     }
 
     /// <summary>
@@ -182,7 +187,7 @@ internal static class Mappers
             row.StoryKey,
             row.StoryCount,
             project,
-            row.ExternalBlockedBy);
+            row.ExternalBlockedBy, row.PublishedPrUrl, row.IsMerged, row.WorkMode, row.Held, row.TrialPlan);
     }
 
     /// <summary>

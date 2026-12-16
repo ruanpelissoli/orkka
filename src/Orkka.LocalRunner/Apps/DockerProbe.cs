@@ -16,6 +16,7 @@ internal static class DockerProbe
 
     public static bool IsDaemonRunning()
     {
+        if (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled) return false;
         lock (Gate)
         {
             if (_last is { } cached && DateTimeOffset.UtcNow - cached.At < CacheFor)

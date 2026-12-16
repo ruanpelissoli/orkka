@@ -502,7 +502,7 @@ function TaskDetailLive({
 
         {/* Plan */}
         {plan && (
-          <PlanViewer plan={plan} taskId={localTask.id} taskLane={localTask.currentLane} taskStatus={localTask.status} />
+          <PlanViewer trial={localTask.trialPlan} plan={plan} taskId={localTask.id} taskLane={localTask.currentLane} taskStatus={localTask.status} />
         )}
 
         {banners}

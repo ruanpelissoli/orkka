@@ -282,6 +282,66 @@ public sealed class ForgeCli(ILogger<ForgeCli> logger)
         }
     }
 
+    public async Task<RunnerOpResult> InspectAsync(
+        string originUrl, ForgeKind forge, string? cliAccount, string url, CancellationToken ct)
+    {
+        var repo = RepoUrl.ParseRef(originUrl, forge);
+        if (repo is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
+            return RunnerOpResult.Fail("Cannot verify the pull request URL.");
+        var result = forge switch
+        {
+            ForgeKind.GitHub => await RunAsync("gh", ["pr", "view", url, "--json",
+                "state,mergedAt,headRefOid,reviewDecision,reviews,statusCheckRollup"],
+                await GitHubEnvironmentAsync(repo, cliAccount, ct), ct),
+            ForgeKind.AzureDevOps => await RunAsync("az", ["repos", "pr", "show", "--id",
+                uri.AbsolutePath.TrimEnd('/').Split('/')[^1], "--organization", AzureOrganizationUrl(repo),
+                "--output", "json"], null, ct),
+            ForgeKind.GitLab => await RunAsync("glab", ["mr", "view", url, "--repo", repo.Slug,
+                "--output", "json"], null, ct),
+            _ => RunnerOpResult.Fail("Unsupported forge.")
+        };
+        if (!result.Success) return result;
+        try
+        {
+            return RunnerOpResult.Ok(JsonSerializer.Serialize(ParseObservation(result.Value ?? "{}")));
+        }
+        catch (JsonException) { return RunnerOpResult.Fail("The forge returned an unreadable result."); }
+    }
+
+    internal static ForgeObservation ParseObservation(string json)
+    {
+        static JsonElement Get(JsonElement obj, string key) =>
+            obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(key, out var v) ? v : default;
+        static string? Text(JsonElement obj, string key) =>
+            Get(obj, key) is { ValueKind: JsonValueKind.String } v ? v.GetString() : null;
+        static IEnumerable<JsonElement> Items(JsonElement obj, string key) =>
+            Get(obj, key) is { ValueKind: JsonValueKind.Array } v ? v.EnumerateArray() : [];
+        using var doc = JsonDocument.Parse(json);
+        var data = doc.RootElement;
+        var state = NormalizeState(Text(data, "state") ?? Text(data, "status"));
+        var date = Text(data, "mergedAt") ?? Text(data, "merged_at") ?? Text(data, "closedDate");
+        var head = Text(data, "headRefOid") ?? Text(data, "sha") ?? Text(Get(data, "lastMergeSourceCommit"), "commitId");
+        var notes = new List<string>();
+        if (Text(data, "reviewDecision") == "CHANGES_REQUESTED")
+        {
+            var review = Items(data, "reviews").LastOrDefault(r => Text(r, "state") == "CHANGES_REQUESTED");
+            notes.Add("Changes requested. " + Text(review, "body"));
+        }
+        if (Items(data, "reviewers").Any(r => Get(r, "vote") is { ValueKind: JsonValueKind.Number } v && v.GetDouble() < 0)
+            || Text(data, "detailed_merge_status") == "requested_changes")
+            notes.Add("Changes requested by a reviewer.");
+        foreach (var check in Items(data, "statusCheckRollup"))
+            if ((Text(check, "conclusion") ?? Text(check, "state")) is "FAILURE" or "ERROR" or "TIMED_OUT" or "ACTION_REQUIRED")
+                notes.Add("Failed check · " + (Text(check, "name") ?? Text(check, "context")));
+        if (Text(Get(data, "head_pipeline"), "status") == "failed" || Text(data, "mergeStatus") == "failure")
+            notes.Add("The forge reports a failed pipeline or merge check.");
+        var feedback = string.Join("\n", notes);
+        return new(state, state == "merged" && DateTimeOffset.TryParse(date, out var at) ? at : null,
+            head is { Length: 40 or 64 } && head.All(Uri.IsHexDigit) ? head : null,
+            feedback.Length == 0 ? null : feedback[..Math.Min(feedback.Length, 2000)]);
+    }
+
     internal static string NormalizeState(string? raw) => raw?.Trim().ToLowerInvariant() switch
     {
         "merged" or "completed" => "merged",

@@ -698,7 +698,7 @@ public sealed class RunnerGitWorkspaceManager(
         return payload.Error is not null
             ? Result<WorktreeCommandOutcome>.Failure(payload.Error)
             : Result<WorktreeCommandOutcome>.Success(
-                new WorktreeCommandOutcome(payload.ExitCode, payload.Output, payload.DurationSeconds));
+                new WorktreeCommandOutcome(payload.ExitCode, payload.Output, payload.DurationSeconds, HeadSha: payload.HeadSha));
     }
 
     public async Task<Result<MergeVerification>> VerifyMergeAsync(

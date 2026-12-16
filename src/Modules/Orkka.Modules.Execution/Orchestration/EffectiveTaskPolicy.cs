@@ -6,15 +6,7 @@ using Orkka.Modules.Tasks.Contracts;
 /// <summary>
 /// Which human gates apply to one task's run.
 ///
-/// The pipeline has five places it stops and waits for a person: the PM's clarifying question,
-/// plan approval, the QA lane, manual verification, and confirming an agent's code-review
-/// approval. Normally each is answered by the project's settings. A task autopilot submitted
-/// answers all five without a human, because a session that parks on the first ambiguous task
-/// is not hands-free — it is a slower way to arrive at the same inbox.
-///
-/// Resolved in one place, and read-only: this type never writes anything. Autopilot's override
-/// lives entirely on <see cref="TaskSnapshot.AutopilotSessionId"/>, so a project's configured
-/// behaviour is untouched and a hand-submitted task keeps it exactly.
+/// Ticket restrictions and required project checks apply to scheduled and direct work.
 /// </summary>
 public readonly record struct EffectiveTaskPolicy(
     bool IsAutopilot,
@@ -23,11 +15,9 @@ public readonly record struct EffectiveTaskPolicy(
     /// dev agent still works from it. Skipping planning outright produces worse code on
     /// anything non-trivial, and autopilot is exactly when nobody is watching for that.</summary>
     bool AutoApprovePlan,
-    /// <summary>Run the QA lane. Off under autopilot: browser-driving runs are the most
-    /// token-expensive phase there is, and a session's cap is better spent shipping tasks.</summary>
+    /// <summary>Run required QA, including during scheduled work.</summary>
     bool RunQaLane,
-    /// <summary>Park in Testing for the requester to try the change by hand. Never under
-    /// autopilot — it is a human gate by definition.</summary>
+    /// <summary>Wait for manual verification when configured.</summary>
     bool ParkForManualVerification,
     /// <summary>Complete and merge on the reviewer agent's approval, with no human confirming.
     ///
@@ -45,13 +35,7 @@ public readonly record struct EffectiveTaskPolicy(
     /// TaskOrchestrator.TryAutoAnswerQuestionsAsync (every question must carry a
     /// recommendation, sensitive topics park, and a per-task cap stops loops).</summary>
     bool AutoAnswerQuestions,
-    /// <summary>Drop every guardrail on <see cref="AutoAnswerQuestions"/> except the loop cap:
-    /// a question without a recommendation takes its first option, a guarded topic is answered
-    /// like any other, and a developer's free-text question is answered with "proceed on your
-    /// best assumption". Chosen per autopilot session when it starts
-    /// (<see cref="TaskSnapshot.AutopilotAnswersEveryQuestion"/>) — a run the owner wants
-    /// genuinely uninterrupted, at the price of the agent's judgement standing on anything short
-    /// of a loop.</summary>
+    /// <summary>Permit answers without recommendations for routine questions. Sensitive topics still park.</summary>
     bool AnswerEveryQuestion)
 {
     /// <summary>Every gate as the project configured it.</summary>
@@ -66,9 +50,7 @@ public readonly record struct EffectiveTaskPolicy(
             AutoAnswerQuestions: false,
             AnswerEveryQuestion: false);
 
-    /// <summary>Hands-free: no gate waits for anybody. Whether a question can still park the
-    /// task is the one thing the person starting the session gets a say in, via
-    /// <paramref name="answerEveryQuestion"/>.</summary>
+    /// <summary>Automation defaults before applying project checks and ticket restrictions.</summary>
     public static EffectiveTaskPolicy Autopilot(bool answerEveryQuestion)
         => new(
             IsAutopilot: true,
@@ -86,7 +68,16 @@ public readonly record struct EffectiveTaskPolicy(
     /// at each call site, and autopilot has no business overriding them in either direction.
     /// </summary>
     public static EffectiveTaskPolicy For(TaskSnapshot task, ProjectSettingsDto? settings)
-        => task.AutopilotSessionId is not null
-            ? Autopilot(answerEveryQuestion: task.AutopilotAnswersEveryQuestion)
-            : FromSettings(task, settings);
+    {
+        var defaults = FromSettings(task, settings);
+        if (task.TrialPlan || task.LocalOnly || task.WorkMode is "plan" or "import")
+            return defaults with { AutoApprovePlan = false, AutoApproveCodeReview = false };
+        if (task.WorkMode == "project") return defaults;
+        if (task.AutopilotSessionId == null && task.WorkMode != "work") return defaults;
+        return Autopilot(task.AutopilotAnswersEveryQuestion) with
+        {
+            RunQaLane = defaults.RunQaLane,
+            ParkForManualVerification = defaults.ParkForManualVerification,
+        };
+    }
 }

@@ -17,7 +17,7 @@ using Serilog;
 using Serilog.Events;
 
 /// <summary>
-/// <c>./orkka start [--port N] [--no-browser]</c> — runs Orkka in THIS process, in the
+/// <c>./orkka start [--port N] [--no-browser] [--no-docker]</c> — runs Orkka in THIS process, in the
 /// foreground: the web host (API, background engine, hubs, the built UI) on 127.0.0.1:port only,
 /// and the runner, which dials that host's <c>/hubs/runner</c> over loopback with its
 /// <c>orkr_</c> tokens exactly as a second machine's runner would. Ctrl+C (or <c>./orkka stop</c>)
@@ -30,7 +30,7 @@ public static class StartCommand
 
     private static readonly TimeSpan BootstrapInterval = TimeSpan.FromSeconds(30);
 
-    public sealed record Options(int Port, bool OpenBrowser);
+    public sealed record Options(int Port, bool OpenBrowser, bool NoDocker = false);
 
     /// <summary>Parses <c>--port N</c> and <c>--no-browser</c>; null with a message on a bad value.</summary>
     public static Options? Parse(IReadOnlyList<string> args, out string? error)
@@ -38,11 +38,14 @@ public static class StartCommand
         error = null;
         var port = LocalSettings.DefaultPort;
         var openBrowser = true;
+        var noDocker = false;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
             if (arg.Equals(NoBrowserFlag, StringComparison.OrdinalIgnoreCase))
                 openBrowser = false;
+            else if (arg.Equals("--no-docker", StringComparison.OrdinalIgnoreCase))
+                noDocker = true;
             else if (arg.Equals(PortFlag, StringComparison.OrdinalIgnoreCase) || arg.StartsWith(PortFlag + "=", StringComparison.OrdinalIgnoreCase))
             {
                 var value = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : i + 1 < args.Count ? args[++i] : "";
@@ -54,11 +57,11 @@ public static class StartCommand
             }
             else
             {
-                error = $"Unknown option '{arg}' for start. Usage: ./orkka start [--port N] [--no-browser]";
+                error = $"Unknown option '{arg}' for start. Usage: ./orkka start [--port N] [--no-browser] [--no-docker]";
                 return null;
             }
         }
-        return new Options(port, openBrowser);
+        return new Options(port, openBrowser, noDocker);
     }
 
     public static async Task<int> RunAsync(IReadOnlyList<string> args, bool debug)
@@ -73,6 +76,10 @@ public static class StartCommand
         // Before anything reads the secret store or the scrub deletes it (it names a SECRET).
         WorkspaceSecretStores.CaptureOverride();
         ConsoleBanner.Print();
+        Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled = options.NoDocker;
+        Console.WriteLine($"Local data: {Path.Combine(home, "data", "orkka.db")} (SQLite)");
+        if (options.NoDocker)
+            Console.WriteLine("Container commands disabled for this run. Use native setup and check commands.");
 
         // ── One Orkka per Orkka home, one listener per port ─────────────────────────
         if (OrkkaInstance.ReadAlive(home) is { } running)

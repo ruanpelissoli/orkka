@@ -565,6 +565,9 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AddressedFeedback")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ApiSurface")
                         .HasColumnType("TEXT");
 
@@ -660,10 +663,34 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("FirstReviewAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FollowUpBase")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ForgeCheckFailed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ForgeCheckedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ForgeFeedback")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ForgeHead")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("HasAgentWorking")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HoldExternal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("IntegratedAt")
                         .HasColumnType("INTEGER");
 
                     b.Property<long?>("InteractiveAnsweredThroughAt")
@@ -693,6 +720,9 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                     b.Property<string>("LeaseOwner")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("LocalOnly")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("MergeConflictsJson")
                         .HasColumnType("TEXT");
@@ -727,6 +757,12 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("OrgId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("OwnershipLost")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PendingSpec")
                         .HasColumnType("TEXT");
 
                     b.Property<long?>("PrClosedAt")
@@ -839,6 +875,9 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                     b.Property<int>("TotalTokensUsed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("TrialPlan")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -846,6 +885,12 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
 
                     b.Property<long>("UpdatedAt")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("VerificationJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WorkMode")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("WorkingSubpath")
                         .HasMaxLength(500)
@@ -870,6 +915,9 @@ namespace Orkka.Modules.Tasks.Infrastructure.Migrations
                     b.HasIndex("CurrentLane", "IsMerged");
 
                     b.HasIndex("CurrentLane", "PrUrl");
+
+                    b.HasIndex("IsMerged", "ForgeCheckedAt")
+                        .HasFilter("\"PublishedPrUrl\" IS NOT NULL");
 
                     b.HasIndex("OrgId", "MilestoneId");
 

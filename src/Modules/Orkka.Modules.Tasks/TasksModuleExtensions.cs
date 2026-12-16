@@ -94,6 +94,7 @@ public static class TasksModuleExtensions
     public static IServiceCollection AddTasksModuleWorker(this IServiceCollection services)
     {
         services.AddHostedService<ForecastCalibrationProcessor>();
+        services.AddHostedService<Infrastructure.Services.ForgeMonitor>();
         services.AddTasksModuleAutoArchive();
         services.AddTasksModuleMilestonePlanning();
         return services;

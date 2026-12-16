@@ -76,7 +76,8 @@ public sealed record TrackerTaskSpec(
     IReadOnlyList<string> Tags,
     string? Epic = null,
     string? Subpath = null,
-    IReadOnlyList<Ulid>? SpansRepoIds = null);
+    IReadOnlyList<Ulid>? SpansRepoIds = null,
+    string? WorkMode = null, bool HoldExternal = false, bool TrialPlan = false);
 
 /// <summary>How far a tracker task has got — what its ticket's status is moved to follow.</summary>
 /// <param name="Started">An agent has picked it up (claimed, or past Ready) — the Planning step.</param>
@@ -89,7 +90,8 @@ public sealed record TrackerTaskSpec(
 /// <param name="RepoId">The task's repository now — set later than import when routing asked.</param>
 public sealed record TrackerTaskState(
     Ulid TaskId, bool Started, string? PublishedPrUrl, bool LandedInFolder, bool IsArchived, Ulid? RepoId = null,
-    bool Developing = false, bool InReview = false, Ulid? GroupId = null);
+    bool Developing = false, bool InReview = false, Ulid? GroupId = null,
+    bool HoldWrites = false, bool ForgeMerged = false, bool Monitored = false);
 
 /// <summary>What happened to a task whose ticket left the source.</summary>
 public enum TrackerTaskRetirement
@@ -132,6 +134,10 @@ public sealed record TaskExecutionSummary(
 /// </summary>
 public interface ITasksApi
 {
+    Task<bool> HasReviewCapacityAsync(Ulid project, int? plans, int? reviews, CancellationToken ct);
+    Task<bool> HasExternalWriteHoldAsync(Ulid taskId, CancellationToken ct);
+    Task SaveVerificationAsync(Ulid taskId, string resultJson, CancellationToken ct);
+
     /// <summary>Number of tasks per project (archived included). Missing keys mean zero tasks.</summary>
     Task<IReadOnlyDictionary<Ulid, int>> GetTaskCountsAsync(
         IReadOnlyCollection<Ulid> projectIds, CancellationToken ct = default);

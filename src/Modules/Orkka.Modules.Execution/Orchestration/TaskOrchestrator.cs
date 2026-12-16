@@ -1,4 +1,4 @@
-﻿namespace Orkka.Modules.Execution.Orchestration;
+namespace Orkka.Modules.Execution.Orchestration;
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -522,15 +522,12 @@ public sealed partial class TaskOrchestrator(
             : "";
 
     /// <summary>
-    /// Appended to <see cref="AutonomyInstruction"/> when the autopilot session answers every
-    /// question itself. The agent needs to know two things: that asking never reaches a
-    /// person, and that its own "recommended" pick IS the answer — so the recommendation is
-    /// the decision, not a suggestion, and it had better be one the agent would defend.
+    /// Routine answers are delegated, sensitive decisions always reach the developer.
     /// </summary>
     private const string AnswerEveryQuestionNotice = """
 
-        This Autopilot session answers every question automatically, so asking never reaches a
-        person. If you do ask, the reply is your own "recommended" option — the first option
+        Ask a human about destructive actions, credentials, billing and production.
+        Routine questions can use your recommended option or the first option
         when you name none, and "proceed on your best assumption" for an open question or a
         <question> tag. Treat the recommendation as the decision: name the choice you would
         defend, and do not ask the same thing twice.
@@ -1368,7 +1365,7 @@ public sealed partial class TaskOrchestrator(
             {
                 var onDisk = await route.Git.GetWorkingTreeDiffAsync(
                     task.OrgId, repo.Id, taskId, baseBranch, maxChars: 200, ct: ct);
-                if (onDisk.IsSuccess && !string.IsNullOrWhiteSpace(onDisk.Value))
+                if (onDisk.IsSuccess && !string.IsNullOrWhiteSpace(onDisk.Value) && !await IsHeldAsync(taskId, ct))
                 {
                     var committed = await route.Git.CommitAndPushAsync(
                         route.Git.GetWorktreePath(task.OrgId, repo.Id, taskId),
@@ -1478,19 +1475,20 @@ public sealed partial class TaskOrchestrator(
         // Here for the same reason as the empty-diff check above — the last point where a re-run
         // is cheap, before a PR exists and a reviewer is paid for. Until this existed the prompt's
         // "Definition of Done" was the only enforcement, and an agent's own word that the tests
-        // pass is not evidence. Fails OPEN when the check cannot run; CLOSED on a non-zero exit.
+        // pass is not evidence. Missing approval or an unavailable check requires a human.
         if (repo is not null && !string.IsNullOrEmpty(task.BranchName))
         {
-            var (checkFailure, checkCommand) = await RunDevelopingCheckAsync(task, repo, route, taskId, ct);
+            var (checkFailure, checkCommand, needsHuman) = await RunDevelopingCheckAsync(task, repo, route, taskId, ct);
             if (checkFailure is not null)
             {
                 await PersistAgentMessageAsync(tasksApi, taskId, agent, checkFailure, MessageType.QaReport, "system", ct);
 
-                var check = await tasksApi.ApplyCheckFailureAsync(taskId, _maxCheckCycles, ct);
+                var check = await tasksApi.ApplyCheckFailureAsync(taskId, needsHuman ? 1 : _maxCheckCycles, ct);
                 if (check is not null)
                 {
                     await PersistAgentMessageAsync(tasksApi, taskId, agent,
-                        check.EscalatedToHuman
+                        needsHuman ? "Resolve the check configuration, then reply here to retry development."
+                        : check.EscalatedToHuman
                             ? $"`{checkCommand}` still fails after {_maxCheckCycles} development passes. "
                               + "A human needs to look at this — reply here with direction and the "
                               + "developer will run again with your message in its context."
@@ -3199,8 +3197,8 @@ public sealed partial class TaskOrchestrator(
     ///
     /// When the session was started to answer every question, the first two of those stop
     /// parking: a question without a recommendation takes its first option (or, with no
-    /// options, an order to proceed on the agent's own assumption), and a guarded topic is
-    /// answered like any other. Only the auto-answer cap remains — it is what ends a loop.
+    /// options, an order to proceed on the agent's own assumption), while guarded topics
+    /// and the auto-answer cap always require a human.
     /// </summary>
     private async Task<bool> TryAutoAnswerQuestionsAsync(
         ITasksApi tasksApi, TaskSnapshot task, ProjectSummary? project, AgentSummary? agent,
@@ -3221,19 +3219,9 @@ public sealed partial class TaskOrchestrator(
                 return false;
             }
 
-            if (questions.Any(TouchesGuardedTopic))
-            {
-                logger.LogInformation(
-                    "Task {TaskId}: question touches a guarded topic — parking for a human", task.Id);
-                return false;
-            }
         }
-        else if (questions.Any(TouchesGuardedTopic))
-        {
-            logger.LogInformation(
-                "Task {TaskId}: question touches a guarded topic — answering anyway, the session answers every question",
-                task.Id);
-        }
+        if (questions.Any(TouchesGuardedTopic))
+            return false;
 
         var alreadyAnswered = await tasksApi.CountAutoAnsweredMessagesAsync(task.Id, ct);
         if (alreadyAnswered >= MaxAutoAnswersPerTask)
@@ -3297,7 +3285,8 @@ public sealed partial class TaskOrchestrator(
         ITasksApi tasksApi, TaskSnapshot task, ProjectSummary? project, AgentSummary? agent,
         string question, CancellationToken ct)
     {
-        if (!EffectiveTaskPolicy.For(task, project?.Settings).AnswerEveryQuestion) return false;
+        if (!EffectiveTaskPolicy.For(task, project?.Settings).AnswerEveryQuestion ||
+            GuardedQuestionMarkers.Any(m => question.Contains(m, StringComparison.OrdinalIgnoreCase))) return false;
 
         var alreadyAnswered = await tasksApi.CountAutoAnsweredMessagesAsync(task.Id, ct);
         if (alreadyAnswered >= MaxAutoAnswersPerTask)
@@ -3423,7 +3412,7 @@ public sealed partial class TaskOrchestrator(
     private static Task<Result<string>> TaskDiffAsync(
         ExecutionRoute route, TaskSnapshot task, Ulid repoId, string baseBranch,
         int maxChars = 60_000, CancellationToken ct = default)
-        => task.ReviewBaseSha is { } baseSha
+        => (task.FollowUpBase ?? task.ReviewBaseSha) is { } baseSha
             ? route.Git.GetDiffSinceAsync(task.OrgId, repoId, task.Id, baseBranch, baseSha, maxChars, task.BranchName, ct)
             : route.Git.GetDiffAsync(task.OrgId, repoId, task.Id, baseBranch, maxChars, task.BranchName, ct);
 
@@ -4644,11 +4633,21 @@ public sealed partial class TaskOrchestrator(
     /// lane that advances on a failed push is how a task lands in Code Review with no PR while
     /// the sweep hammers the forge with un-creatable PRs (422 head: invalid).
     /// </summary>
+    private async Task<bool> IsHeldAsync(Ulid taskId, CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ITasksApi>().HasExternalWriteHoldAsync(taskId, ct);
+    }
+
     private async Task<string?> EnsureBranchPushedAfterRunAsync(
         ExecutionRoute route, TaskSnapshot task, RepoSummary? repo, CancellationToken ct)
     {
         if (repo is null || string.IsNullOrEmpty(task.BranchName))
             return null;
+
+        if (task.LocalOnly) return null;
+        if (await IsHeldAsync(task.Id, ct))
+            return "The ticket changed. Resolve its hold in the inbox before pushing.";
 
         var result = await route.Git.EnsurePushedAsync(
             task.OrgId, repo.Id, task.Id, task.BranchName, ct);
@@ -6138,7 +6137,7 @@ public sealed partial class TaskOrchestrator(
             {
                 // Structurally finished. Whether it COMPILES is a separate question, and the
                 // one that decides if this merge is safe to land.
-                var build = await RunMergeBuildCheckAsync(task, repo, route, taskId, baseBranch, ct);
+                var (build, needsApproval) = await RunMergeBuildCheckAsync(task, repo, route, taskId, baseBranch, ct);
                 if (build is null)
                 {
                     if (pass > 1)
@@ -6146,6 +6145,12 @@ public sealed partial class TaskOrchestrator(
                     return true;
                 }
 
+                if (needsApproval)
+                {
+                    await MergeFailureNotifications.NotifyMergeFailureAsync(tasksApi, taskNotifier, taskId,
+                        build, ct, MergeFailureKind.EnvironmentBlocked);
+                    return false;
+                }
                 feedback = build;
                 remainingForAgent = null;
                 lastFault = "merged the branches but left the build failing";
@@ -6178,15 +6183,9 @@ public sealed partial class TaskOrchestrator(
     private const int MergeBuildTimeoutSeconds = 600;
 
     /// <summary>
-    /// Runs the repo's build command against a structurally-finished merge. Returns null when
-    /// the merge is good to push — which includes every case where the check could not run at
-    /// all (no command configured, an old runner, a timeout). A build check that cannot execute
-    /// must not become a merge that cannot land: it is a stronger signal when present, never a
-    /// new precondition.
-    ///
-    /// Non-null is the compiler's own output, formatted as the resolver's next brief.
+    /// A configured build must run before a resolved conflict is published.
     /// </summary>
-    private async Task<string?> RunMergeBuildCheckAsync(
+    private async Task<(string? Failure, bool NeedsHuman)> RunMergeBuildCheckAsync(
         TaskSnapshot task, RepoSummary repo, ExecutionRoute route, Ulid taskId,
         string baseBranch, CancellationToken ct)
     {
@@ -6194,7 +6193,7 @@ public sealed partial class TaskOrchestrator(
             ? repo.BuildCommand
             : (await ReadManifestCommandsAsync(task, repo, route, ct)).Build;
         if (string.IsNullOrWhiteSpace(buildCommand))
-            return null;
+            return (null, false);
 
         var result = await route.Git.RunWorktreeCommandAsync(
             task.OrgId, repo.Id, taskId, buildCommand, RepoCommandKind.Build, MergeBuildTimeoutSeconds, ct);
@@ -6202,29 +6201,29 @@ public sealed partial class TaskOrchestrator(
         if (result.IsFailure)
         {
             logger.LogInformation(
-                "Task {TaskId}: merge build check could not run ({Error}) — accepting the verified merge",
+                "Task {TaskId}: merge build check could not run ({Error})",
                 taskId, result.Error);
-            return null;
+            return ("The required merge build could not run. " + result.Error, true);
         }
 
         if (result.Value!.ApprovalNeeded is { } buildApproval)
         {
             await NoteCommandAwaitingApprovalAsync(taskId, buildApproval, ct);
-            return null;
+            return (buildApproval, true);
         }
 
         if (result.Value!.Succeeded)
         {
             await SendProgressAsync(taskId, null,
                 $"Merged `{baseBranch}` and the build passed ({result.Value.DurationSeconds:0}s).");
-            return null;
+            return (null, false);
         }
 
         // The tail is where a compiler says what is broken; the head is banner noise.
         var output = result.Value.Output ?? "";
         var tail = output.Length <= 6_000 ? output : "…\n" + output[^6_000..];
 
-        return $"""
+        return ($"""
             The merge you produced does not build. `{buildCommand}` exited
             {result.Value.ExitCode}.
 
@@ -6239,53 +6238,61 @@ public sealed partial class TaskOrchestrator(
             ```
             {tail}
             ```
-            """;
+            """, false);
     }
 
     /// <summary>
-    /// Runs the repo's check command (lint/typecheck/tests) against what Developing produced.
-    /// Returns null when the task may advance — a passing check, or every case where the check
-    /// could not run at all (no command, old runner, timeout): like the merge build check, it is
-    /// a stronger signal when present, never a new precondition. Non-null is the failure brief
-    /// the dev agent reads on its next pass; a non-zero exit is the one case that fails CLOSED.
+    /// Required checks must run and pass. A configuration problem goes straight to the
+    /// developer because another agent pass cannot provide the missing approval.
     /// </summary>
-    private async Task<(string? Failure, string? Command)> RunDevelopingCheckAsync(
+    private async Task<(string? Failure, string? Command, bool NeedsHuman)> RunDevelopingCheckAsync(
         TaskSnapshot task, RepoSummary repo, ExecutionRoute route, Ulid taskId, CancellationToken ct)
     {
         var command = !string.IsNullOrWhiteSpace(repo.CheckCommand)
             ? repo.CheckCommand
             : (await ReadManifestCommandsAsync(task, repo, route, ct)).Check;
         if (string.IsNullOrWhiteSpace(command))
-            return (null, null);
+            return (null, null, false);
 
         await SendProgressAsync(taskId, null, $"Running checks: `{command}`");
 
         var result = await route.Git.RunWorktreeCommandAsync(
             task.OrgId, repo.Id, taskId, command, RepoCommandKind.Check, _checkTimeoutSeconds, ct);
 
+        using var evidenceScope = scopeFactory.CreateScope();
+        await evidenceScope.ServiceProvider.GetRequiredService<ITasksApi>().SaveVerificationAsync(taskId,
+            JsonSerializer.Serialize(new
+            {
+                command,
+                head = result.IsSuccess ? result.Value!.HeadSha : null,
+                status = result.IsFailure || result.Value!.ApprovalNeeded != null ? "unverified"
+                    : result.Value.Succeeded ? "passed" : "failed",
+                at = DateTimeOffset.UtcNow
+            }), ct);
+
         if (result.IsFailure)
         {
             logger.LogInformation(
-                "Task {TaskId}: check command could not run ({Error}) — advancing without it",
+                "Task {TaskId}: check command could not run ({Error})",
                 taskId, result.Error);
-            return (null, command);
+            return ("The required check could not run. " + result.Error, command, true);
         }
 
         if (result.Value!.ApprovalNeeded is { } checkApproval)
         {
             await NoteCommandAwaitingApprovalAsync(taskId, checkApproval
                 + " The checks did not run for this pass.", ct);
-            return (null, command);
+            return ("The required check needs approval. " + checkApproval, command, true);
         }
 
         if (result.Value!.Succeeded)
         {
             await SendProgressAsync(taskId, null,
                 $"Checks passed: `{command}` ({result.Value.DurationSeconds:0}s).");
-            return (null, command);
+            return (null, command, false);
         }
 
-        return (FormatCheckFailure(command, result.Value.ExitCode, result.Value.Output), command);
+        return (FormatCheckFailure(command, result.Value.ExitCode, result.Value.Output), command, false);
     }
 
     /// <summary>The brief a failed check becomes in the conversation. Tail, not head: the tail
@@ -6563,6 +6570,7 @@ public sealed partial class TaskOrchestrator(
             return;
         }
 
+        if (await IsHeldAsync(taskId, ct)) return;
         var pushResult = await route.Git.EnsurePushedAsync(
             task.OrgId, repo.Id, taskId, branchName, ct);
 

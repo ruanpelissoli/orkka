@@ -150,13 +150,13 @@ public sealed class TrackerWriteBackTests : IDisposable
     }
 
     [Fact]
-    public async Task AReassignedTicketWhoseWorkCarriesOn_StillMoves()
+    public async Task AReassignedTicket_PausesWrites()
     {
         _link.AssignedToOwner = false;
         await _db.SaveChangesAsync();
         _state = _state with { Started = true };
 
-        (await PlanAsync()).Transitions.Should().ContainSingle().Which.TargetStatus.Should().Be("In Progress");
+        (await PlanAsync()).Transitions.Should().BeEmpty();
     }
 
     [Fact]

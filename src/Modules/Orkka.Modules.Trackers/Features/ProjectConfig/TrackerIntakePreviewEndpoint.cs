@@ -6,6 +6,7 @@ using FastEndpoints;
 using Microsoft.Extensions.Logging;
 using Orkka.LocalRunner.Contracts;
 using Orkka.Modules.Projects.Contracts;
+using Orkka.Modules.Tasks.Contracts;
 using Orkka.Modules.Runners.Contracts;
 using Orkka.Modules.Trackers.Contracts;
 using Orkka.SharedKernel.Security;
@@ -14,7 +15,7 @@ using Orkka.SharedKernel.Security;
 /// Ok=false: the tracker refused the read (Error says why, in its words). Preview is null in
 /// both cases.</summary>
 public sealed record TrackerIntakePreviewResponse(
-    bool Supported, bool Ok, string? Error = null, TrackerIntakePreview? Preview = null);
+    bool Supported, bool Ok, string? Error = null, TrackerIntakePreview? Preview = null, Ulid? TrialTaskId = null, int? TrialNumber = null);
 
 /// <summary>
 /// "These N tickets would be pulled": the project's saved ticket source, read by its owner's
@@ -102,6 +103,32 @@ public sealed class TrackerIntakePreviewEndpoint(
         }
 
         var preview = await trackersApi.PreviewIntakeAsync(projectId, result.Tickets ?? [], ct);
+        // Re-read the live selection. Never accept a body, repo or assignee supplied by the browser.
+        if (Query<string>("tryKey", isRequired: false) is { Length: > 0 } key)
+        {
+            if (!await PermissionGuard.AuthorizeAsync(currentUser, this, Permission.TasksExecute)) return;
+            var selected = preview?.Tasks.FirstOrDefault(t => t.Key == key);
+            var ticket = result.Tickets?.FirstOrDefault(t => t.Key == key && t.AssignedToMe && t.InIntake);
+            if (selected?.RepoId is not { } repoId || selected.SpansRepos.Length > 1 || ticket?.Body is not { } body)
+            {
+                ThrowError("Refresh the preview and choose an assigned ticket with one known repository.", 409);
+                return;
+            }
+            var tasks = Resolve<ITasksApi>();
+            var trial = await tasks.CreateTrackerTaskAsync(new TrackerTaskSpec(
+                currentUser.OrgId, projectId, repoId, currentUser.UserId,
+                $"trial:{built.ConnectionId}:{key}", key, ticket.Url, $"[Trial · {key}] {body.Title}",
+                $"{body.Description}\n\n{body.AcceptanceCriteria}\n\n{body.ReproSteps}",
+                PublicApi.TrackersApi.MapType(body.Type), PublicApi.TrackersApi.MapPriority(body.Priority),
+                body.Labels, WorkMode: "plan", TrialPlan: true), ct);
+            if (trial.Created || (await tasks.GetTaskSnapshotAsync(trial.TaskId, ct))?.CurrentLane == Lane.Drafting)
+            {
+                var submitted = await tasks.SubmitTaskAsync(currentUser.OrgId, trial.TaskId, null, ct);
+                if (!submitted.Ok) { ThrowError(submitted.Message ?? "Cannot start the plan.", 409); return; }
+            }
+            await Send.OkAsync(new TrackerIntakePreviewResponse(true, true, TrialTaskId: trial.TaskId, TrialNumber: trial.Number), ct);
+            return;
+        }
         await Send.OkAsync(new TrackerIntakePreviewResponse(true, preview is not null, null, preview), ct);
     }
 }

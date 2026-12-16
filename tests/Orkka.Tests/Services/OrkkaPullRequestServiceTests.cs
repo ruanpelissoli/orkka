@@ -149,7 +149,8 @@ public sealed class OrkkaPullRequestServiceTests : IDisposable
         _gitOps.Published.Should().ContainSingle().Which.Should().Be((RemoteRepoId, Head, Base, ForgeKind.GitHub));
 
         var row = await _db.LocalPullRequests.IgnoreQueryFilters().SingleAsync();
-        row.Merged.Should().BeTrue("the work has left Orkka");
+        row.Merged.Should().BeFalse("only the forge can confirm a merge");
+        row.ClosedAt.Should().NotBeNull("local review is complete");
         row.ForgeUrl.Should().Be(_gitOps.PublishedUrl);
         row.ForgeState.Should().Be("open");
     }

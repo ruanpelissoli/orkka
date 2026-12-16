@@ -56,6 +56,8 @@ function getTourSteps(projectId: string): TourStep[] {
     { key: "settings", href: project("/settings"), anchor: "nav-settings" },
     { key: "workspaceBoard", href: "/board", anchor: "nav-workspaceBoard" },
     { key: "inbox", href: "/inbox", anchor: "nav-inbox" },
+    { key: "pulls", href: "/pulls", anchor: "nav-pulls" },
+    { key: "projects", href: "/projects", anchor: "nav-projects" },
     { key: "notifications", href: "/notifications", anchor: "nav-notifications" },
     { key: "account", href: "/settings", anchor: "nav-account" },
   ];

@@ -25,7 +25,7 @@ public sealed record StorySubTaskSpec(
     Priority Priority,
     IReadOnlyList<string> Tags,
     IReadOnlyList<Ulid> RepoIds,
-    string? Subpath = null);
+    string? Subpath = null, string? WorkMode = null, bool HoldExternal = false);
 
 /// <summary>A tracker Story assigned to the developer with at least one sub-task assigned to them
 /// that has not been started.</summary>

@@ -163,6 +163,8 @@ public sealed partial class TasksApi
                 && t.ProjectId == projectId
                 && t.CurrentLane == Lane.Drafting
                 && t.Status == TaskStatus.Draft
+                && t.WorkMode != "import" && !t.TrialPlan && !t.OwnershipLost && !t.LocalOnly && t.PendingSpec == null
+                && (!t.HoldExternal || t.ExternalBlockedBy == null)
                 && !t.IsArchived
                 // A task with no repo cannot be submitted at all — SubmitTask refuses it, and
                 // there is no repo picker on the task page to fix it afterwards.
@@ -185,6 +187,8 @@ public sealed partial class TasksApi
             .ThenBy(t => t.Milestone!.Position)
             // Ranked, never the raw enum — the column is a string and would sort Critical last.
             .ThenByDescending(Features.Tasks.TaskOrderingQueries.PriorityRank)
+            .ThenByDescending(t => _db.TaskDependencies.Count(d => d.DependsOnTaskId == t.Id
+                && !d.Task.IsArchived && d.Task.Status != TaskStatus.Completed))
             .ThenBy(t => t.Number)
             .Take(limit)
             .Select(t => new AutopilotCandidate(

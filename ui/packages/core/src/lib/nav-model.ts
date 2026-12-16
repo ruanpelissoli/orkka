@@ -73,11 +73,11 @@ function getProjectNav(projectId: string, t: NavTranslator): NavItem[] {
 }
 
 function getGlobalNav(t: NavTranslator): NavItem[] {
-  // The workspace board leads: every task of this workspace across its projects, the landing
-  // page. Shown inside a project too, one click from that project's own board.
   return [
-    { key: "workspaceBoard", label: t("sidebar.workspaceBoard"), href: "/board", icon: "board", exact: true },
     { key: "inbox", label: t("sidebar.inbox"), href: "/inbox", icon: "inbox" },
+    { key: "workspaceBoard", label: t("sidebar.workspaceBoard"), href: "/board", icon: "board", exact: true },
+    { key: "pulls", label: t("sidebar.pulls"), href: "/pulls", icon: "activity" },
+    { key: "projects", label: t("sidebar.projects"), href: "/projects", icon: "repos" },
     { key: "notifications", label: t("sidebar.notifications"), href: "/notifications", icon: "bell" },
     { key: "account", label: t("settingsNav.title"), href: "/settings", icon: "settings" },
   ];

@@ -12,6 +12,7 @@ using Orkka.Modules.Tasks.Infrastructure;
 using Orkka.Modules.Tasks.Infrastructure.Services;
 using Orkka.Modules.Tasks.PublicApi;
 using Orkka.SharedKernel.Utilities;
+using Microsoft.Extensions.DependencyInjection;
 using TaskStatus = Orkka.Modules.Tasks.Contracts.TaskStatus;
 
 /// <summary>
@@ -83,6 +84,66 @@ public sealed class PublishRecordsForgePrTests : IDisposable
         _db.Tasks.Add(task);
         await _db.SaveChangesAsync();
         return task;
+    }
+
+    [Fact]
+    public async Task Publishing_a_remote_PR_keeps_a_separate_ticket_blocked_until_the_forge_reports_merge()
+    {
+        var blocker = await SeedReviewedTaskAsync();
+        var dependent = new TaskEntity
+        {
+            Id = Ulid.NewUlid(),
+            OrgId = _orgId,
+            ProjectId = blocker.ProjectId,
+            RepoId = _repoId,
+            Number = 2,
+            Title = "[SHOP-12] Use the new API",
+            CurrentLane = Lane.Ready,
+            Status = TaskStatus.InQueue,
+        };
+        _db.Tasks.Add(dependent);
+        _db.TaskDependencies.Add(new TaskDependency
+        {
+            Id = Ulid.NewUlid(),
+            OrgId = _orgId,
+            TaskId = dependent.Id,
+            DependsOnTaskId = blocker.Id,
+            Source = DependencySource.Tracker,
+        });
+        await _db.SaveChangesAsync();
+
+        var api = Api();
+        (await api.GetTasksWithUnmetDependenciesAsync([dependent.Id])).Should().Contain(dependent.Id);
+        _pullRequests.Setup(p => p.MergeAsync(_repoId, 1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<GitHubPullRequest>.Success(
+                new GitHubPullRequest(1, 1, "orkka-local://pull/1", "closed", "abc123", ForgeUrl)));
+
+        var outcome = await Board().MergePullRequestAsync(_orgId, blocker.Id, CancellationToken.None);
+
+        outcome.Ok.Should().BeTrue();
+        (await api.GetTrackerTaskStatesAsync([blocker.Id])).Single().PublishedPrUrl.Should().Be(ForgeUrl);
+        (await api.GetTasksWithUnmetDependenciesAsync([dependent.Id])).Should().Contain(
+            dependent.Id, "publication alone does not put the blocker's changes on the target branch");
+
+        var git = new Mock<ILocalRepoGitOps>();
+        git.SetupSequence(g => g.GetPullRequestStateAsync(_orgId, _repoId, null, ForgeUrl,
+                It.IsAny<ForgeKind>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("closed").ReturnsAsync("open").ReturnsAsync("unknown").ReturnsAsync("merged");
+        await using var services = new ServiceCollection()
+            .AddSingleton(_db).AddSingleton<ITasksApi>(api).AddSingleton(_projects.Object)
+            .AddSingleton(git.Object).AddSingleton(Mock.Of<ITaskNotifier>()).BuildServiceProvider();
+        Task Poll() => ForgeMonitor.ObserveAsync(services, _orgId, _repoId, null, ForgeUrl, default);
+        await Poll();
+        blocker.PrClosedAt.Should().NotBeNull();
+        await Poll();
+        blocker.PrClosedAt.Should().BeNull();
+        await Poll();
+        blocker.ForgeCheckFailed.Should().BeTrue();
+        (await api.GetTasksWithUnmetDependenciesAsync([dependent.Id])).Should().Contain(dependent.Id);
+        await Poll();
+        blocker.IsMerged.Should().BeTrue();
+        blocker.IntegratedAt.Should().NotBeNull();
+        (await api.GetTasksWithUnmetDependenciesAsync([dependent.Id])).Should().BeEmpty();
     }
 
     [Fact]

@@ -76,6 +76,10 @@ public sealed class BoardOperations(
             return BoardOpOutcome.Conflict("Only plans in PendingReview status can be reviewed.");
 
         var task = plan.Task;
+        if (task.TrialPlan && approve)
+            return BoardOpOutcome.Conflict("This trial ends at the plan. Start the project to work the live ticket.");
+        if (task.OwnershipLost || task.PendingSpec != null)
+            return BoardOpOutcome.Conflict("Resolve the tracker change before reviewing this plan.");
 
         if (approve)
         {
@@ -498,6 +502,11 @@ public sealed class BoardOperations(
                 : BoardOpOutcome.NotFound("Task not found.");
 
         var task = context.Task;
+        if (task.OwnershipLost || task.LocalOnly || task.TrialPlan || task.PendingSpec != null ||
+            (task.HoldExternal && task.ExternalBlockedBy != null))
+            return BoardOpOutcome.Conflict("Resolve the ticket hold before publishing.");
+        if (task.PublishedPrUrl != null && (task.FollowUpBase == null || task.IsMerged))
+            return BoardOpOutcome.Conflict("This change already has a published pull request.");
         var fromLane = task.CurrentLane.ToString();
 
         var mergeResult = await pullRequests.MergeAsync(context.RepoId, context.PrNumber, ct);
@@ -563,13 +572,10 @@ public sealed class BoardOperations(
         task.CurrentLane = Lane.Done;
         task.Status = TaskStatus.Completed;
         task.CompletedAt = DateTimeOffset.UtcNow;
-        task.IsMerged = true;
-        // A remote's "merge" publishes the work as a forge pull request — record it in the same
-        // save as IsMerged. Without it the task read as merged with no forge PR, which the
-        // tracker write-back takes for a folder landing: the ticket jumped straight to the
-        // "Merged" status (Done) while its pull request had only just been opened.
-        if (mergeResult.Value!.ForgeUrl is { } forgeUrl)
-            task.PublishedPrUrl = forgeUrl;
+        task.PublishedPrUrl = mergeResult.Value!.ForgeUrl;
+        task.IsMerged = task.PublishedPrUrl is null;
+        task.IntegratedAt = task.IsMerged ? DateTimeOffset.UtcNow : null;
+        task.ForgeCheckedAt = null;
         var hadFailure = task.MergeFailureReason is not null;
         // Mirror MarkTaskMergedAsync: the merge landed, so EVERY piece of merge state comes
         // off — a surviving kind or armed strategy kept steering the merge page (and the
@@ -596,6 +602,8 @@ public sealed class BoardOperations(
         await taskNotifier.SendLaneChangedAsync(task.ProjectId, new LaneChangedEvent(
             taskId, task.Title, fromLane, Lane.Done.ToString(),
             TaskStatus.Completed.ToString(), DateTimeOffset.UtcNow));
+
+        if (!task.IsMerged) return BoardOpOutcome.Success(taskId);
 
         // Same derivation as MarkTaskMergedAsync: a milestone task's PR lands on the
         // integration branch, not the default — deploy-side consumers key on this, and the

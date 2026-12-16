@@ -34,7 +34,9 @@ public sealed class GetInboxEndpoint(
             .Where(t => t.OrgId == currentUser.OrgId && !t.IsArchived)
             // Merge trouble is not a Status — a conflicted or rejected merge leaves the task
             // sitting in Done while its branch is stuck, so it needs its own predicate.
-            .Where(t => ActionableStatuses.Contains(t.Status)
+            .Where(t => t.OwnershipLost || t.PendingSpec != null || t.ExternalSyncError != null
+                || (t.HoldExternal && t.ExternalBlockedBy != null) || t.ForgeFeedback != null && t.AddressedFeedback == null
+                || ActionableStatuses.Contains(t.Status)
                 || t.MergeFailureReason != null
                 || (t.MergeConflictsJson != null && t.MergeResolutionStrategy == null));
 
@@ -61,7 +63,12 @@ public sealed class GetInboxEndpoint(
                 t.CreatedByUserId,
                 t.UpdatedAt,
                 t.MergeConflictsJson != null && t.MergeResolutionStrategy == null,
-                t.MergeFailureReason != null))
+                t.MergeFailureReason != null,
+                t.OwnershipLost ? "ownership" : t.PendingSpec != null ? "scope_change" :
+                    t.HoldExternal && t.ExternalBlockedBy != null ? "external_blocker" :
+                    t.ForgeFeedback != null && t.AddressedFeedback == null ? "forge_feedback" :
+                    t.ExternalSyncError != null && !ActionableStatuses.Contains(t.Status) ? "tracker_sync" : null,
+                t.TrialPlan))
             .ToListAsync(ct);
 
         if (rows.Count == 0)
@@ -97,7 +104,7 @@ public sealed class GetInboxEndpoint(
             if (!projectById.TryGetValue(t.ProjectId, out var project))
                 continue;
 
-            var kind = InboxRanking.ClassifyKind(t.HasUnresolvedMergeConflict, t.HasMergeFailure, t.Status);
+            var kind = t.Decision ?? InboxRanking.ClassifyKind(t.HasUnresolvedMergeConflict, t.HasMergeFailure, t.Status);
             if (req.Kind is { Length: > 0 } wanted && !kind.Equals(wanted, StringComparison.OrdinalIgnoreCase))
                 continue;
 
@@ -151,7 +158,7 @@ public sealed class GetInboxEndpoint(
                 Preview: lastMessage?.Preview,
                 WaitingSince: s.WaitingSince,
                 BlockedDependents: s.BlockedDependents,
-                Score: s.Score);
+                Score: s.Score, Trial: t.Trial);
         });
 
         var counts = scored
@@ -177,7 +184,7 @@ public sealed class GetInboxEndpoint(
         string? CreatedByUserId,
         DateTimeOffset UpdatedAt,
         bool HasUnresolvedMergeConflict,
-        bool HasMergeFailure);
+        bool HasMergeFailure, string? Decision, bool Trial);
 
     private sealed record ScoredTask(
         InboxTaskRow Task,

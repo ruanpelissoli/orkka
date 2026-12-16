@@ -1,4 +1,4 @@
-﻿namespace Orkka.Modules.Execution.Orchestration;
+namespace Orkka.Modules.Execution.Orchestration;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,7 +75,7 @@ public sealed class AutopilotProcessor(
         logger.LogInformation("AutopilotProcessor stopped");
     }
 
-    private async Task SweepAsync(CancellationToken ct)
+    internal async Task SweepAsync(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var tasksApi = scope.ServiceProvider.GetRequiredService<ITasksApi>();
@@ -148,7 +148,7 @@ public sealed class AutopilotProcessor(
                 var progress = await tasksApi.GetAutopilotProgressAsync(session.Id, ct);
                 var spent = taskIds.Count == 0
                     ? 0m
-                    : (await usageQuery.GetTaskCostsAsync(
+                    : (await usageQuery.GetTaskEstimatedSpendAsync(
                         session.OrgId, session.ProjectId, taskIds, ct)).Values.Sum();
 
                 // ConsecutiveFailures is meaningless after a stop — nothing reads it — so
@@ -237,6 +237,19 @@ public sealed class AutopilotProcessor(
             ?? ProjectSettingsDto.PlanAheadDepthFor(maxParallel);
         var headroom = ((maxParallel + planAhead) * depthFactor)
             - Math.Max(0, progress.Progressing - dependencyBlocked);
+
+        if (project.Settings?.MaxSessionTickets is { } maximum)
+        {
+            if (sessionTaskIds.Count >= maximum)
+            {
+                await StopAsync(tasksApi, notifier, session, AutopilotStopReason.CapReached, ct);
+                return;
+            }
+            headroom = Math.Min(headroom, maximum - sessionTaskIds.Count);
+        }
+        if (project.Settings is { } limits && (limits.MaxPendingPlans != null || limits.MaxPendingReviews != null)
+            && !await tasksApi.HasReviewCapacityAsync(session.ProjectId, limits.MaxPendingPlans, limits.MaxPendingReviews, ct))
+            return;
 
         var candidates = headroom > 0
             ? await tasksApi.ListAutopilotCandidatesAsync(

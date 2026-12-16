@@ -79,7 +79,7 @@ public sealed record MergeVerification(
 /// controls vouches for it — not in the repository's orkka.json on its default branch, not
 /// approved on their machine. The text says how to approve it there.</param>
 public sealed record WorktreeCommandOutcome(
-    int ExitCode, string? Output, double DurationSeconds, string? ApprovalNeeded = null)
+    int ExitCode, string? Output, double DurationSeconds, string? ApprovalNeeded = null, string? HeadSha = null)
 {
     public bool Succeeded => ApprovalNeeded is null && ExitCode == 0;
 }
@@ -102,7 +102,7 @@ public enum RepoCommandKind
 /// </summary>
 /// <param name="ApprovalNeeded">See <see cref="WorktreeCommandOutcome"/>.</param>
 public sealed record SetupCommandOutcome(
-    bool Skipped, int ExitCode, string? Output, double DurationSeconds, string? ApprovalNeeded = null)
+    bool Skipped, int ExitCode, string? Output, double DurationSeconds, string? ApprovalNeeded = null, string? HeadSha = null)
 {
     public bool Succeeded => ApprovalNeeded is null && (Skipped || ExitCode == 0);
 }

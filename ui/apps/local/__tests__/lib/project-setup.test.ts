@@ -140,6 +140,21 @@ describe("project setup checklist", () => {
     expect(forgeCliFor(repo({ provider: "bitbucket" }))).toBeNull();
   });
 
+  it("a disabled container check blocks setup without suggesting an approval override", () => {
+    const checks = setupChecklist(inputs({
+      commands: { supported: true, repos: [{
+        repoId: "r1", name: "api", commands: [
+          { kind: "check", command: "docker compose run tests", allowed: false, source: null,
+            approvalId: "containers-disabled", machine: "laptop", error: null },
+        ],
+      }] },
+    }));
+    const blocked = checks.find((item) => item.label === "containerCommand");
+    expect(blocked?.level).toBe("error");
+    expect(blocked?.fix).toBeFalsy();
+    expect(canStart(checks)).toBe(false);
+  });
+
   it("a command waiting for approval is amber, with the exact approve command", () => {
     const checks = setupChecklist(
       inputs({

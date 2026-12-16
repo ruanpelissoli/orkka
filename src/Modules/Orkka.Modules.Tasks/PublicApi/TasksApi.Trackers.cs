@@ -64,6 +64,9 @@ public sealed partial class TasksApi
             ExternalUrl = spec.ExternalUrl,
             ExternalEpic = spec.Epic,
             WorkingSubpath = spec.Subpath,
+            WorkMode = spec.WorkMode,
+            TrialPlan = spec.TrialPlan,
+            HoldExternal = spec.HoldExternal,
             // The developer the ticket is assigned to: their machine polled it, and their runner
             // works it with their git credentials and their AI subscription.
             CreatedByUserId = spec.OwnerUserId,
@@ -109,8 +112,16 @@ public sealed partial class TasksApi
         Ulid taskId, string title, string description, CancellationToken ct = default)
     {
         var task = await _db.Tasks.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == taskId, ct);
-        if (task is null || !NotStarted(task))
+        if (task is null) return false;
+        if (!NotStarted(task))
+        {
+            if (!task.IsMerged && !task.IsArchived && !task.LocalOnly)
+            {
+                task.PendingSpec = task.Description != description ? description : null;
+                await _db.SaveChangesAsync(ct);
+            }
             return false;
+        }
 
         task.Title = TrimTitle(title);
         task.Description = description;
@@ -145,8 +156,10 @@ public sealed partial class TasksApi
             return TrackerTaskRetirement.Archived;
         }
 
+        task.OwnershipLost = true;
+        await _db.SaveChangesAsync(ct);
         await AddTaskMessageAsync(taskId, "system",
-            $"{reason} Work had already started, so it keeps going — finish it or archive it.",
+            $"{reason} Work is preserved. Further pickup, publication and tracker writes are on hold.",
             MessageType.SystemEvent, ct: ct);
         return TrackerTaskRetirement.Held;
     }
@@ -157,6 +170,11 @@ public sealed partial class TasksApi
         if (task is null)
             return;
 
+        if (task.OwnershipLost)
+        {
+            task.OwnershipLost = false;
+            await _db.SaveChangesAsync(ct);
+        }
         if (task.IsArchived)
         {
             task.IsArchived = false;
@@ -206,7 +224,8 @@ public sealed partial class TasksApi
                     || t.Executions.Any(e => e.Lane == Lane.Developing),
                 t.CurrentLane == Lane.CodeReview || t.CurrentLane == Lane.Done
                     || t.Executions.Any(e => e.Lane == Lane.CodeReview),
-                t.GroupId))
+                t.GroupId, t.OwnershipLost || t.PendingSpec != null || t.LocalOnly || t.TrialPlan || t.HoldExternal && t.ExternalBlockedBy != null || t.WorkMode == "import" && t.CurrentLane == Lane.Drafting,
+                t.IsMerged && t.PublishedPrUrl != null, true))
             .ToListAsync(ct);
     }
 

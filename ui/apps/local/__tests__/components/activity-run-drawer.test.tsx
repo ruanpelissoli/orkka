@@ -102,7 +102,7 @@ describe("RunDrawer", () => {
     const drawer = await findByTestId("run-drawer");
 
     // 924k billed, including cache reads — `tokensUsed` alone would claim 4k.
-    expect(drawer.textContent).toContain("924");
+    await waitFor(() => expect(drawer.textContent).toContain("924"));
     expect(drawer.textContent).not.toContain("4,000");
   });
 

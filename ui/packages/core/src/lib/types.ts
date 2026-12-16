@@ -438,7 +438,19 @@ export interface RescanProjectResponse {
   repos: RescanRepoStatus[];
 }
 
+export interface TicketRule {
+  field: "label" | "component" | "area" | "priority" | "type";
+  value: string;
+  mode: "import" | "plan" | "work";
+}
+
 export interface ProjectSettings {
+  ticketRules?: TicketRule[] | null;
+  scheduledIntake?: boolean;
+  holdExternalBlockers?: boolean;
+  maxSessionTickets?: number | null;
+  maxPendingPlans?: number | null;
+  maxPendingReviews?: number | null;
   maxParallelTasks: number;
   sameRepoParallelism: boolean;
   defaultTokenLimit?: number;
@@ -747,6 +759,16 @@ export interface RepoSyncStatus {
 }
 
 export interface Task {
+  trialPlan?: boolean;
+  ownershipLost?: boolean;
+  pendingSpec?: string | null;
+  localOnly?: boolean;
+  externalBlockedBy?: string | null;
+  forgeFeedback?: string | null;
+  verificationJson?: string | null;
+  forgeHead?: string | null;
+  workMode?: string | null;
+  followUpBase?: string | null;
   id: string;
   orgId: string;
   projectId: string;
@@ -880,6 +902,11 @@ export interface TaskDependenciesResponse {
 
 /** Lightweight task shape returned by the board endpoint */
 export interface TaskSummary {
+  publishedPrUrl?: string | null;
+  isMerged?: boolean;
+  workMode?: string | null;
+  held?: boolean;
+  trialPlan?: boolean;
   id: string;
   number: number;
   code: string;
@@ -1521,7 +1548,7 @@ export interface AutopilotStatus {
   stopReason: AutopilotStopReason | null;
   /** Null = uncapped. Cloud spend only — runner tasks cost nothing to bound. */
   capUsd: number | null;
-  /** The session answers every question its tasks ask, guarded topics included. Optional
+  /** The session answers routine questions without recommendations. Optional
    * because an API from before the field omits it. */
   answerEveryQuestion?: boolean;
   spentUsd: number;
@@ -1544,7 +1571,7 @@ export interface StartAutopilotRequest {
   capUsd?: number;
   /** Explicit "no ceiling". Required — a missing cap is never read as unlimited. */
   uncapped?: boolean;
-  /** Answer every question the session's tasks ask, guarded topics included. Needs ProjectsManage. */
+  /** Answer routine questions without recommendations. Needs ProjectsManage. */
   answerEveryQuestion?: boolean;
 }
 
@@ -2534,6 +2561,7 @@ export type InboxItemKind =
   | "error";
 
 export interface InboxItem {
+  trial?: boolean;
   taskId: string;
   projectId: string;
   projectName: string;
@@ -2906,6 +2934,8 @@ export interface TrackerQueryResponse {
 
 /** One ticket of the setup page's dry run ("these tickets would be pulled"). */
 export interface IntakePreviewTicket {
+  mode?: string | null;
+  policy?: string | null;
   key: string;
   title: string;
   type: string | null;
@@ -3009,6 +3039,8 @@ export interface IntakePreview {
 
 /** supported=false: the runner is offline or too old; ok=false: the tracker refused the read. */
 export interface IntakePreviewResponse {
+  trialTaskId?: string;
+  trialNumber?: number;
   supported: boolean;
   ok: boolean;
   error?: string | null;

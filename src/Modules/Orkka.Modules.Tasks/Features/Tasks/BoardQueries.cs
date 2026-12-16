@@ -47,7 +47,9 @@ internal sealed record BoardTaskRow(
     int? StoryOrder = null,
     string? StoryKey = null,
     int? StoryCount = null,
-    string? ExternalBlockedBy = null);
+    string? ExternalBlockedBy = null,
+    string? PublishedPrUrl = null, bool IsMerged = false, string? WorkMode = null,
+    bool Held = false, bool TrialPlan = false);
 
 /// <summary>Shared auxiliary queries for the board and board-search endpoints.</summary>
 internal static class BoardQueries
@@ -86,7 +88,8 @@ internal static class BoardQueries
             t.Group != null && t.Group.Kind == TaskGroupKind.Story
                 ? t.Group.Tasks.Count(x => !x.IsArchived)
                 : (int?)null,
-            t.ExternalBlockedBy));
+            t.ExternalBlockedBy, t.PublishedPrUrl, t.IsMerged, t.WorkMode,
+            t.OwnershipLost || t.PendingSpec != null || t.HoldExternal && t.ExternalBlockedBy != null, t.TrialPlan));
 
     /// <summary>
     /// Latest agent-authored message per task, truncated for card previews. "Latest" is an

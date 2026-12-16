@@ -317,9 +317,9 @@ internal sealed partial class TrackersApi
             if (member.RepoId is null)
             {
                 await tasksApi.AskTrackerRepoAsync(member.TaskId, [.. (router.Repos ?? []).Select(r => r.Name)],
-                    "", config.AutoSubmit, ct);
+                    "", Decide(config.AutoSubmit, router.Settings, child.Body!).Submit, ct);
             }
-            else if (config.AutoSubmit)
+            else if (Decide(config.AutoSubmit, router.Settings, child.Body!).Submit)
             {
                 // Submitted now; the dependency on the previous member holds it in the queue
                 // until that member is Completed.
@@ -456,11 +456,12 @@ internal sealed partial class TrackersApi
         var route = await RouteAsync(router.Config, router.Repos ?? [], child, body, ct);
         IReadOnlyList<Ulid> repoIds = route.SpansRepoIds.Count >= 2 ? route.SpansRepoIds
             : route.RepoId is { } repoId ? [repoId] : [];
+        var decision = Decide(router.Config.AutoSubmit, router.Settings, body);
         return new StorySubTaskSpec(
             child.Key, child.Url, ExternalRef(router.Connection, child.Key),
             TaskTitle(child.Key, body.Title), TaskDescription(body),
             MapType(body.Type), MapPriority(body.Priority), [.. body.Labels.Take(10)],
-            repoIds, route.Subpath);
+            repoIds, route.Subpath, decision.Mode, decision.HoldExternal);
     }
 
     private static TicketLink NewLink(

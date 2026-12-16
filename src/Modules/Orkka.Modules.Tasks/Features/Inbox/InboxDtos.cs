@@ -31,7 +31,7 @@ public sealed record InboxItemResponse(
     /// <summary>Open tasks that cannot start until this one is resolved.</summary>
     int BlockedDependents,
     /// <summary>Ranking score; higher sorts first. See <see cref="InboxRanking"/>.</summary>
-    int Score);
+    int Score, bool Trial = false);
 
 /// <summary>Per-kind counts for the inbox header, in descending count order.</summary>
 public sealed record InboxCountResponse(string Kind, int Count);
