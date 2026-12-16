@@ -22,7 +22,7 @@ internal static class ConnectCommand
     public const string Usage =
         """
         Usage: ./orkka start
-               ./orkka connect [--token orkr_... --workspace <name> --host http://127.0.0.1:6750]
+               ./orkka connect [--with-docker] [--token orkr_... --workspace <name> --host http://127.0.0.1:6750]
 
         `./orkka start` runs Orkka on this machine and connects the runner to every
         workspace by itself — a workspace created in Orkka gets its profile within a minute.
@@ -38,12 +38,14 @@ internal static class ConnectCommand
             ? $"{uri.Scheme}://www.{uri.Host["runner.".Length..]}"
             : hostUrl;
 
-    public sealed record ConnectArgs(string? Workspace, string? Token, string? Host, bool AllowEmpty = false);
+    public sealed record ConnectArgs(string? Workspace, string? Token, string? Host, bool AllowEmpty = false,
+        bool WithDocker = false);
 
     public static ConnectArgs ParseArgs(IEnumerable<string> args)
     {
         string? workspace = null, token = null, host = null;
         var allowEmpty = false;
+        var withDocker = false;
         var list = args.ToArray();
         for (var i = 0; i < list.Length; i++)
         {
@@ -61,9 +63,12 @@ internal static class ConnectCommand
                 case AllowEmptyFlag:
                     allowEmpty = true;
                     break;
+                case "--with-docker":
+                    withDocker = true;
+                    break;
             }
         }
-        return new ConnectArgs(workspace?.Trim().ToLowerInvariant(), token?.Trim(), host?.Trim(), allowEmpty);
+        return new ConnectArgs(workspace?.Trim().ToLowerInvariant(), token?.Trim(), host?.Trim(), allowEmpty, withDocker);
     }
 
     /// <summary>
@@ -72,10 +77,12 @@ internal static class ConnectCommand
     /// user can act on when there is nothing to run or the arguments are wrong.
     /// </summary>
     public static IReadOnlyList<WorkspaceProfile>? Resolve(IEnumerable<string> args, string orkkaRoot, out string? error, out string? notice)
+        => Resolve(ParseArgs(args), orkkaRoot, out error, out notice);
+
+    public static IReadOnlyList<WorkspaceProfile>? Resolve(ConnectArgs parsed, string orkkaRoot, out string? error, out string? notice)
     {
         error = null;
         notice = WorkspaceProfiles.MigrateLegacy(orkkaRoot);
-        var parsed = ParseArgs(args);
         var existing = WorkspaceProfiles.List(orkkaRoot);
 
         if (parsed.Workspace is not null && !WorkspaceProfiles.IsValidName(parsed.Workspace))

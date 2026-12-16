@@ -88,6 +88,16 @@ public sealed class CommandTrustTests : IDisposable
     }
 
     [Fact]
+    public async Task Container_commands_are_refused_without_creating_an_approval_request_by_default()
+    {
+        var verdict = await _trust.CheckAsync(_clone, "docker compose run tests", CommandKind.Check, "default");
+        verdict.Allowed.Should().BeFalse();
+        verdict.Pending!.Id.Should().Be("containers-disabled");
+        verdict.Pending.Message.Should().NotContain("commands approve");
+        _store.Pending().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task TheVerdict_SaysWhy_ACommandMayRun()
     {
         (await _trust.CheckAsync(_clone, "npm ci", CommandKind.Setup, "default")).Source.Should().Be(CommandTrust.Declared);

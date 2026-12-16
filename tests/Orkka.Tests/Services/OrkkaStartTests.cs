@@ -35,6 +35,19 @@ public sealed class OrkkaStartTests : IDisposable
         error.Should().BeNull();
         options.Port.Should().Be(6750);
         options.OpenBrowser.Should().BeTrue();
+        options.NoDocker.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("--no-docker", true)]
+    [InlineData("--with-docker", false)]
+    [InlineData("--WITH-DOCKER", false)]
+    public void Container_support_is_an_explicit_per_run_choice(string flag, bool disabled)
+    {
+        var options = StartCommand.Parse(["--no-browser", flag, "--port=6791"], out var error);
+        error.Should().BeNull();
+        options!.NoDocker.Should().Be(disabled);
+        StartCommand.Parse(["--port=6791"], out _)!.NoDocker.Should().BeTrue();
     }
 
     [Theory]
@@ -47,11 +60,21 @@ public sealed class OrkkaStartTests : IDisposable
         options.OpenBrowser.Should().Be(browser);
     }
 
+    [Fact]
+    public void Standalone_runner_also_requires_explicit_container_opt_in()
+    {
+        ConnectCommand.ParseArgs([]).WithDocker.Should().BeFalse();
+        ConnectCommand.ParseArgs(["--with-docker"]).WithDocker.Should().BeTrue();
+        ConnectCommand.ParseArgs(["--workspace", "--with-docker"]).WithDocker.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("--port", "80")]
     [InlineData("--port", "nope")]
     [InlineData("--detach", null)]
     [InlineData("--offline", null)]
+    [InlineData("--with-docker", "--no-docker")]
+    [InlineData("--no-docker", "--with-docker")]
     public void Bad_or_retired_start_options_are_refused(string flag, string? value)
     {
         string[] args = value is null ? [flag] : [flag, value];

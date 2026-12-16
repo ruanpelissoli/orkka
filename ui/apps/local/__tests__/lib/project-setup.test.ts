@@ -155,6 +155,22 @@ describe("project setup checklist", () => {
     expect(canStart(checks)).toBe(false);
   });
 
+  it("uses the runner verdict for a container command after explicit opt-in", () => {
+    const checks = setupChecklist(inputs({
+      commands: { supported: true, repos: [{
+        repoId: "r1", name: "api", commands: [
+          { kind: "check", command: "docker compose run tests", allowed: true, source: "declared",
+            approvalId: null, machine: "laptop", error: null },
+          { kind: "setup", command: "docker compose up db", allowed: false, source: null,
+            approvalId: "1234abcd", machine: "laptop", error: null },
+        ],
+      }] },
+    }));
+    expect(checks.some((item) => item.label === "containerCommand")).toBe(false);
+    expect(levels(checks)["folder.command.r1.check"]).toBe("ok");
+    expect(checks.find((item) => item.label === "commandNeedsApproval")?.fix).toBe("./orkka commands approve 1234abcd");
+  });
+
   it("a command waiting for approval is amber, with the exact approve command", () => {
     const checks = setupChecklist(
       inputs({

@@ -138,8 +138,14 @@ public sealed class AgentBashGuardTests
     [InlineData("rg secret ../../")]
     public void IsBlockedCommand_BlocksOtherHostsCloudsAndTheMachine(string command) => Blocked(command).Should().BeTrue();
 
+    [Theory]
+    [InlineData("docker compose up -d db")]
+    [InlineData("docker build -t app .")]
+    [InlineData("podman run alpine")]
+    public void Container_commands_are_blocked_by_default(string command) => Blocked(command).Should().BeTrue();
+
     /// <summary>
-    /// The developer's own stack is untouched: on their machine, against their local services.
+    /// Native development commands work against local services.
     /// Every one of these is how ordinary work gets done in some language.
     /// </summary>
     [Theory]
@@ -160,8 +166,6 @@ public sealed class AgentBashGuardTests
     [InlineData("npm run push-check")]
     [InlineData("psql -h localhost -U app app_dev -c 'select 1'")]
     [InlineData("npx prisma migrate dev")]
-    [InlineData("docker compose up -d db")]
-    [InlineData("docker build -t app .")]
     [InlineData("env NODE_ENV=test npm test")]
     [InlineData("printenv NODE_ENV")]
     [InlineData("cp .env.example .env")]
@@ -249,6 +253,7 @@ public sealed class AgentBashGuardTests
         var rules = AgentBashGuard.CommandPrefixRules.Select(r => string.Join(' ', r)).ToList();
 
         rules.Should().Contain(["gh", "ssh", "kubectl", "git push", "git remote add", "npm publish", "git credential"]);
+        rules.Should().Contain(["docker", "docker-compose", "podman", "podman-compose"]);
         rules.Should().NotContain(r => r.StartsWith('['));
         rules.Should().OnlyHaveUniqueItems();
     }

@@ -129,8 +129,10 @@ session):
   -x`/`-p`, `typeset -x`/`-p`, `cat /proc/self/environ`, `Get-ChildItem env:` …).
 - **Commit identity**: setting `user.name`/`user.email` or `--author`.
 
-Allowed: the project's own toolchain — builds, tests, linters, package installs, local database
-clients, `docker compose` for the project's services.
+The project's native toolchain includes builds, tests, linters, package installs and local
+database clients. Docker and Podman commands are disabled by default. The developer can enable
+container support for one process with `./orkka start --with-docker` or `./orkka connect --with-docker`.
+The restrictions on privileged containers, host mounts and publishing still apply.
 
 ### Protected locations (`DeveloperSecrets`)
 

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 /// Pre-execution hook that screens every shell command an agent runs on the developer's machine
 /// before it executes: no credential reads, no pushes or new remotes, no other hosts, no cloud
 /// or cluster control planes, no forge API, nothing outside the run's own worktree in the Orkka
-/// home. The project's own toolchain is untouched. Every refusal is audited, and repeated ones
+/// home. Container commands require an explicit opt-in. Every refusal is audited, and repeated ones
 /// escalate the audit signal. See SECURITY.md, "Command guard".
 /// </summary>
 /// <param name="worktreePath">The run's worktree — see <see cref="IsBlockedCommand"/>.</param>
@@ -27,10 +27,8 @@ public sealed class AgentBashGuard(
     ///
     /// The agent runs as the developer, next to everything the developer is signed in to. What is
     /// listed here is what reaches beyond the repository with those sign-ins: other hosts, the
-    /// company's cloud accounts and clusters, the forge's API, and the machine itself. The
-    /// project's own toolchain — compilers, package managers, test runners, a local database
-    /// client, docker for the project's own services — is deliberately NOT here: blocking a
-    /// developer's stack protects nobody and only stops the work.
+    /// company's cloud accounts and clusters, the forge's API, and the machine itself.
+    /// The per-run container policy applies separately from this permanent deny list.
     /// </summary>
     private static readonly HashSet<string> BlockedPrograms = new(StringComparer.Ordinal)
     {
@@ -136,13 +134,16 @@ public sealed class AgentBashGuard(
     /// the Orkka home) cannot be said this way and are covered for those CLIs by their own
     /// workspace sandbox — see SECURITY.md, "Guards per provider".
     /// </summary>
-    public static IReadOnlyList<string[]> CommandPrefixRules { get; } = BuildPrefixRules();
+    public static IReadOnlyList<string[]> CommandPrefixRules =>
+        Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled ? NativeOnlyRules : StandardRules;
+
+    private static readonly IReadOnlyList<string[]> StandardRules = BuildPrefixRules();
+    private static readonly IReadOnlyList<string[]> NativeOnlyRules =
+        [.. StandardRules, .. Orkka.SharedKernel.Utilities.ContainerPolicy.Programs.Select(p => new[] { p })];
 
     private static IReadOnlyList<string[]> BuildPrefixRules()
     {
         var rules = new List<string[]>();
-        if (Orkka.SharedKernel.Utilities.ContainerPolicy.Disabled)
-            rules.AddRange(Orkka.SharedKernel.Utilities.ContainerPolicy.Programs.Select(p => new[] { p }));
         rules.AddRange(BlockedPrograms.OrderBy(p => p, StringComparer.Ordinal).Select(p => new[] { p }));
         rules.AddRange(BlockedPhrases
             .Where(p => !p.StartsWith('[') && !p.StartsWith("./", StringComparison.Ordinal))

@@ -24,8 +24,7 @@ public sealed class LocalWorkflowTests
     {
         var path = Environment.GetEnvironmentVariable("PATH");
         var smudge = Environment.GetEnvironmentVariable("GIT_LFS_SKIP_SMUDGE");
-        StartCommand.Parse(["--no-docker", "--no-browser"], out _)!.NoDocker.Should().BeTrue();
-        StartCommand.Parse([], out _)!.NoDocker.Should().BeFalse();
+        ContainerPolicy.Disabled.Should().BeTrue();
         _ = SystemGit.IsAvailable();
         var child = new ProcessStartInfo("git");
         child.Environment["GIT_CONFIG_COUNT"] = "1";

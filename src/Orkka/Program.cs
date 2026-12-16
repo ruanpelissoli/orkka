@@ -66,9 +66,10 @@ namespace Orkka.Cli
             Everything runs in one process that listens on 127.0.0.1 only; there is no account and no cloud.
             (Windows: `orkka <command>` in cmd, `.\orkka <command>` in PowerShell.)
 
-              ./orkka start [--port N] [--no-browser] [--no-docker]
+              ./orkka start [--port N] [--no-browser] [--with-docker]
                                    build and start Orkka (default port 6750) and open it in your browser.
-                                   --no-docker skips container detection and refuses direct container commands.
+                                   Docker and Podman are disabled by default. --with-docker enables container
+                                   support for this run. --no-docker remains valid for existing scripts.
                                    Runs in the foreground; Ctrl+C stops it
               ./orkka open [--print]
                                    sign a browser in again (a fresh one-time link); --print only prints it
@@ -83,7 +84,8 @@ namespace Orkka.Cli
                                    kept in the OS secret store
               ./orkka doctor [claude|codex|gemini|grok|copilot|opencode|ollama]
                                    trace one agent run through the runner's spawn path
-              ./orkka connect      advanced: run only the runner, against an Orkka on another machine or
+              ./orkka connect [--with-docker]
+                                   advanced: run only the runner, against an Orkka on another machine or
                                    port: --token orkr_... [--workspace <name>] [--host <url>]
               ./orkka update       Orkka runs from source: `git pull`, then `./orkka start`
 

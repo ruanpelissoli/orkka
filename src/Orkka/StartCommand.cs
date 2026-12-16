@@ -17,7 +17,7 @@ using Serilog;
 using Serilog.Events;
 
 /// <summary>
-/// <c>./orkka start [--port N] [--no-browser] [--no-docker]</c> — runs Orkka in THIS process, in the
+/// <c>./orkka start [--port N] [--no-browser] [--with-docker]</c> — runs Orkka in THIS process, in the
 /// foreground: the web host (API, background engine, hubs, the built UI) on 127.0.0.1:port only,
 /// and the runner, which dials that host's <c>/hubs/runner</c> over loopback with its
 /// <c>orkr_</c> tokens exactly as a second machine's runner would. Ctrl+C (or <c>./orkka stop</c>)
@@ -30,22 +30,31 @@ public static class StartCommand
 
     private static readonly TimeSpan BootstrapInterval = TimeSpan.FromSeconds(30);
 
-    public sealed record Options(int Port, bool OpenBrowser, bool NoDocker = false);
+    public sealed record Options(int Port, bool OpenBrowser, bool NoDocker = true);
 
-    /// <summary>Parses <c>--port N</c> and <c>--no-browser</c>; null with a message on a bad value.</summary>
+    /// <summary>Container support is opt-in. Keep --no-docker for existing launch scripts.</summary>
     public static Options? Parse(IReadOnlyList<string> args, out string? error)
     {
         error = null;
         var port = LocalSettings.DefaultPort;
         var openBrowser = true;
-        var noDocker = false;
+        bool? noDocker = null;
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
             if (arg.Equals(NoBrowserFlag, StringComparison.OrdinalIgnoreCase))
                 openBrowser = false;
-            else if (arg.Equals("--no-docker", StringComparison.OrdinalIgnoreCase))
-                noDocker = true;
+            else if (arg.Equals("--no-docker", StringComparison.OrdinalIgnoreCase) ||
+                     arg.Equals("--with-docker", StringComparison.OrdinalIgnoreCase))
+            {
+                var disabled = arg.Equals("--no-docker", StringComparison.OrdinalIgnoreCase);
+                if (noDocker.HasValue && noDocker.Value != disabled)
+                {
+                    error = "Choose either --with-docker or --no-docker.";
+                    return null;
+                }
+                noDocker = disabled;
+            }
             else if (arg.Equals(PortFlag, StringComparison.OrdinalIgnoreCase) || arg.StartsWith(PortFlag + "=", StringComparison.OrdinalIgnoreCase))
             {
                 var value = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : i + 1 < args.Count ? args[++i] : "";
@@ -57,11 +66,11 @@ public static class StartCommand
             }
             else
             {
-                error = $"Unknown option '{arg}' for start. Usage: ./orkka start [--port N] [--no-browser] [--no-docker]";
+                error = $"Unknown option '{arg}' for start. Usage: ./orkka start [--port N] [--no-browser] [--with-docker]";
                 return null;
             }
         }
-        return new Options(port, openBrowser, noDocker);
+        return new Options(port, openBrowser, noDocker ?? true);
     }
 
     public static async Task<int> RunAsync(IReadOnlyList<string> args, bool debug)

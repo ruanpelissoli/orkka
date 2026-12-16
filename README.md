@@ -140,10 +140,12 @@ Use an approved clone of Orkka in its own directory alongside your work reposito
 
 ```powershell
 cd C:\Projects\orkka
-.\orkka.cmd start --no-docker
+.\orkka.cmd start
 ```
 
 There is no `init` step, global package install, admin step, Docker requirement or persistent environment setup. The first build restores npm and NuGet dependencies using your configured sources. Subsequent starts reuse build outputs. Keep the terminal open and press Ctrl+C to stop. The default address is http://127.0.0.1:6750.
+
+Docker and Podman are disabled by default. Orkka skips Docker detection and rejects direct container commands. If your project requires containers and they are approved on this machine, use `.\orkka.cmd start --with-docker` for that session. The next plain start disables them again. Existing scripts using `--no-docker` still work.
 
 1. Choose **New project** and point it at your work folder. Review the repository, target branch and setup, check and build commands. Use native commands. If a project requires a container, ask the project maintainers for an approved native workflow.
 2. In **Settings → Trackers**, connect **Jira Cloud** with your site, work email and an approved API token. Select that connection as the project's ticket source. Start with tickets assigned to you and leave automatic pickup and status changes off while testing.
@@ -168,7 +170,7 @@ You need:
 ```sh
 git clone https://github.com/ruanpelissoli/orkka.git
 cd orkka
-./orkka start          # Windows: .\orkka.cmd start --no-docker
+./orkka start          # Windows: .\orkka.cmd start
 ```
 
 The first start installs the UI's npm packages, builds everything, and opens <http://127.0.0.1:6750> with a one-time sign-in link.
