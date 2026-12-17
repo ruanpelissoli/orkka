@@ -124,7 +124,8 @@ public sealed class WorkspaceCliTests : IDisposable
 
         Connect(out _, "--token", "orkr_first")!.Select(p => p.Name).Should().Equal("default");
         var both = Connect(out _, "--workspace", "acme", "--token", "orkr_second", "--host", "http://127.0.0.1:1/");
-        both!.Select(p => p.Name).Should().Equal("default", "acme");
+        Assert.NotNull(both);
+        both.Select(p => p.Name).Should().Equal("default", "acme");
         both[1].HostUrl.Should().Be("http://127.0.0.1:1");
 
         Connect(out _)!.Should().HaveCount(2, "a bare connect runs every workspace");

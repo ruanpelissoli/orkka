@@ -162,7 +162,7 @@ You need:
 | | Why |
 |---|---|
 | [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.300+) | builds and runs Orkka |
-| [Node.js 20+](https://nodejs.org/) | builds the web UI. Only at build time; nothing runs on Node |
+| [Node.js](https://nodejs.org/) with npm | Use Node 24+ to build the UI. The pinned packages also support Node 20 from 20.19 and Node 22 from 22.13. |
 | [git](https://git-scm.com/downloads) | your repositories, with your own sign-in |
 | An AI CLI, signed in | Claude Code (`claude` → `/login`), Codex (`codex login`) or Copilot CLI (`copilot` → `/login`) |
 | *Optional:* `gh` / `az` / `glab` | to open pull requests on your forge; `gh` (with the `project` scope) also lets a GitHub Projects connection use your login instead of a token |
@@ -173,7 +173,7 @@ cd orkka
 ./orkka start          # Windows: .\orkka.cmd start
 ```
 
-The first start installs the UI's npm packages, builds everything, and opens <http://127.0.0.1:6750> with a one-time sign-in link.
+The first start installs the UI's npm packages with dependency scripts disabled, builds everything, and opens <http://127.0.0.1:6750> with a one-time sign-in link.
 Later starts rebuild only what changed. Orkka runs in the foreground, and **Ctrl+C stops it.**
 Then click **New project**, pick a folder, and follow the setup to Start.
 
@@ -260,7 +260,7 @@ Linked local folders get task folders next to them (`<repo>-worktrees/`). Delete
 | "Port 6750 … is in use by another program" | `./orkka start --port 6760` (any free port) |
 | "Orkka is already running" | `./orkka open` to sign a browser in, or `./orkka stop` |
 | The browser says "Open Orkka from your terminal" | That browser has no session: `./orkka open` |
-| "The UI isn't built" | `./orkka start` builds it; or `npm ci && npm run build` in `ui/` |
+| "The UI isn't built" | Run `./orkka start` or run `npm ci --ignore-scripts && npm run build` in `ui/` |
 | The build fails while Orkka runs (files in use) | `./orkka stop` first, then `./orkka start` |
 | cmd asks "Terminate batch job (Y/N)?" after Ctrl+C | That's cmd's own question. Orkka has already stopped, so either answer is fine |
 | An AI CLI shows "not ready" on the Machine page | `./orkka doctor` traces one run through the runner's spawn path |
@@ -291,7 +291,7 @@ Upgrading from the old `orkka-local` installer? `./orkka doctor` lists what it l
 dotnet build Orkka.slnx
 dotnet test tests/Orkka.Tests
 dotnet test tests/Orkka.IntegrationTests
-cd ui && npm ci && npx eslint -c eslint.config.mjs . && cd apps/local && npx tsc --noEmit && npx vitest run
+cd ui && npm ci --ignore-scripts && npx eslint -c eslint.config.mjs . && cd apps/local && npx tsc --noEmit && npx vitest run
 cd e2e && npm ci && npm run test:offline
 ```
 

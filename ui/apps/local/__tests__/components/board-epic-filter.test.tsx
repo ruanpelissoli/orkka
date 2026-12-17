@@ -5,7 +5,7 @@ import "../mocks/intl";
 import "../mocks/i18n-navigation";
 import "../mocks/signalr";
 import "../mocks/api";
-import { renderWithPermissions } from "../render-with-permissions";
+import { renderWithPermissionsAsync } from "../render-with-permissions";
 import { ToastProvider } from "@/components/ui";
 import type { TaskBoardResponse, TaskSummary } from "@/lib/types";
 
@@ -57,7 +57,7 @@ const board: TaskBoardResponse = {
 };
 
 function show(data: TaskBoardResponse = board) {
-  return renderWithPermissions(
+  return renderWithPermissionsAsync(
     <ToastProvider>
       <TaskBoard boardData={data} projectId="proj-1" projectUlid="proj-1" />
     </ToastProvider>
@@ -65,8 +65,8 @@ function show(data: TaskBoardResponse = board) {
 }
 
 describe("Board epic filter", () => {
-  it("lists the epics on the board plus tasks not from a tracker", () => {
-    show();
+  it("lists the epics on the board plus tasks not from a tracker", async () => {
+    await show();
 
     const filter = screen.getByTestId("board-epic-filter");
     const options = Array.from(filter.querySelectorAll("option")).map((o) => o.textContent);
@@ -79,7 +79,7 @@ describe("Board epic filter", () => {
   });
 
   it("narrows the board to one epic", async () => {
-    show();
+    await show();
 
     fireEvent.change(screen.getByTestId("board-epic-filter"), {
       target: { value: "SHOP-1 Checkout" },
@@ -92,7 +92,7 @@ describe("Board epic filter", () => {
   });
 
   it("can show only the tasks made on the board", async () => {
-    show();
+    await show();
 
     const filter = screen.getByTestId("board-epic-filter") as HTMLSelectElement;
     const none = Array.from(filter.options).find((o) => o.textContent === "boardPage.notFromTracker")!;
@@ -102,8 +102,8 @@ describe("Board epic filter", () => {
     await waitFor(() => expect(screen.queryByText("Checkout card")).toBeNull());
   });
 
-  it("is absent when no task came from a tracker", () => {
-    show({
+  it("is absent when no task came from a tracker", async () => {
+    await show({
       lanes: [{ key: "Drafting", label: "Drafting", order: 0, tasks: [task("3", "Board-made chore", null)] }],
     });
 

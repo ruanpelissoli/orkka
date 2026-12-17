@@ -5,7 +5,7 @@ import "../mocks/intl";
 import "../mocks/i18n-navigation";
 import "../mocks/signalr";
 import { mockApi } from "../mocks/api";
-import { renderWithPermissions } from "../render-with-permissions";
+import { renderWithPermissions, renderWithPermissionsAsync } from "../render-with-permissions";
 
 vi.mock("@/lib/actions", () => ({
   updateAgent: vi.fn(),
@@ -68,8 +68,8 @@ function makeAgent(overrides: Partial<ProjectAgent>): ProjectAgent {
 }
 
 describe("AgentConfigTab", () => {
-  it("shows a repo checkbox per repository for dev roles, pre-checking the scope", () => {
-    const { container, getByText } = renderWithPermissions(
+  it("shows a repo checkbox per repository for dev roles, pre-checking the scope", async () => {
+    const { container, getByText } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ repoIds: ["r1"] })}
         repos={repos}
@@ -89,8 +89,8 @@ describe("AgentConfigTab", () => {
     expect(container.querySelector('input[name="repoIdsPresent"]')).not.toBeNull();
   });
 
-  it("hides the repository checkboxes for non-dev roles", () => {
-    const { container } = renderWithPermissions(
+  it("hides the repository checkboxes for non-dev roles", async () => {
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ name: "Sage", role: "DBA" })}
         repos={repos}
@@ -104,8 +104,8 @@ describe("AgentConfigTab", () => {
     expect(container.querySelector('input[name="repoIdsPresent"]')).toBeNull();
   });
 
-  it("shows the default-agent notice instead of a delete button for seeded agents", () => {
-    const { container, queryByText } = renderWithPermissions(
+  it("shows the default-agent notice instead of a delete button for seeded agents", async () => {
+    const { container, queryByText } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ isDefault: true })}
         repos={repos}
@@ -121,8 +121,8 @@ describe("AgentConfigTab", () => {
 
   // ── Model catalog ─────────────────────────────────────────────────────
 
-  it("renders the catalog grouped by provider", () => {
-    const { container } = renderWithPermissions(
+  it("renders the catalog grouped by provider", async () => {
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({})}
         repos={repos}
@@ -141,8 +141,8 @@ describe("AgentConfigTab", () => {
     expect(container.querySelectorAll("select[name='model'] option")).toHaveLength(4);
   });
 
-  it("disables non-MCP models for the QA role", () => {
-    const { container } = renderWithPermissions(
+  it("disables non-MCP models for the QA role", async () => {
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ name: "Scout", role: "QA" })}
         repos={repos}
@@ -159,10 +159,10 @@ describe("AgentConfigTab", () => {
     expect(disabled).toEqual(["gemini-3-pro-preview", "gpt-5.5"]);
   });
 
-  it("keeps a model the catalog no longer offers listed and selected", () => {
+  it("keeps a model the catalog no longer offers listed and selected", async () => {
     // Otherwise the browser selects options[0] and saving silently moves the agent onto a
     // different model.
-    const { container } = renderWithPermissions(
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ model: "claude-opus-4-1" })}
         repos={repos}
@@ -179,9 +179,9 @@ describe("AgentConfigTab", () => {
     expect(stale.disabled).toBe(false);
   });
 
-  it("omits the model select entirely when the catalog is unavailable", () => {
+  it("omits the model select entirely when the catalog is unavailable", async () => {
     // No select ⇒ no "model" key in the FormData ⇒ the server action leaves it unchanged.
-    const { container } = renderWithPermissions(
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({})}
         repos={repos}
@@ -195,8 +195,8 @@ describe("AgentConfigTab", () => {
     expect(container.textContent).toContain("agentConfig.catalogUnavailable");
   });
 
-  it("offers no image-model picker to design agents", () => {
-    const { container } = renderWithPermissions(
+  it("offers no image-model picker to design agents", async () => {
+    const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
         agent={makeAgent({ name: "Muse", role: "Designer" })}
         repos={repos}

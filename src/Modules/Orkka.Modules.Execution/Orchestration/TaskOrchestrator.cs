@@ -2982,9 +2982,14 @@ public sealed partial class TaskOrchestrator(
         }
 
         if (tool is null && agent is null) return null;
-        return agent is not null
-            ? new { agentId = agent.Id.ToString(), agentName = agent.Name, agentRole = agent.Role.ToString(), tool, filePath }
-            : new { agentId = (string?)null, agentName = (string?)null, agentRole = (string?)null, tool, filePath };
+        return new
+        {
+            agentId = agent?.Id.ToString(),
+            agentName = agent?.Name,
+            agentRole = agent?.Role.ToString(),
+            tool,
+            filePath
+        };
     }
 
     private static bool LooksLikeStructuredOutput(string text)
@@ -5509,7 +5514,7 @@ public sealed partial class TaskOrchestrator(
     /// silently loses a section degrades every QA run in the lane and nothing else catches it.
     /// </summary>
     internal static string BuildQaSystemPrompt(
-        TaskSnapshot task, ProjectSummary? project, AgentSummary? agent, string memories,
+        TaskSnapshot task, ProjectSummary? project, AgentSummary agent, string memories,
         string runCommand, bool apiMode)
     {
         var procedure = apiMode

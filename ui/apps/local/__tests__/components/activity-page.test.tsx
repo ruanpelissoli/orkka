@@ -203,7 +203,7 @@ describe("ActivityPage", () => {
     const { container, getByTestId, getByText } = renderPage();
     const strip = getByTestId("density-strip");
 
-    // jsdom gives every element a zero-size rect, so a drag maps to the window's left edge —
+    // The test DOM gives every element a zero-size rect, so a drag maps to the window's left edge —
     // which is exactly the interesting case: an empty slice must empty the zones, not silently
     // fall back to showing everything.
     fireEvent.pointerDown(strip, { clientX: 0, pointerId: 1 });

@@ -15,7 +15,7 @@ serves the API and this UI's built files — a static single-page app, no Node a
 Run from this folder (`ui/`):
 
 ```bash
-npm ci
+npm ci --ignore-scripts
 npm run build       # vite build → apps/local/dist (index.html + hashed assets)
 npm run dev         # vite dev server on :5173, proxying the API to a running host on :6750
 npm run preview     # serve the built dist/ on :4173
@@ -24,4 +24,5 @@ npm run lint        # one eslint config (eslint.config.mjs) for the app and the 
 npm test            # vitest
 ```
 
-Node is needed to build, never to run.
+Use Node 24+ for the build. The workspace also supports Node 20 from 20.19 and Node 22 from 22.13.
+Keep optional packages enabled so npm installs the platform binaries for esbuild and Rollup.

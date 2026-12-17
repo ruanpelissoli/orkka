@@ -1,13 +1,8 @@
 namespace Orkka.Tests.Services;
 
 using FluentAssertions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Orkka.Runners.Server;
 
 /// <summary>
@@ -47,29 +42,16 @@ public sealed class RunnerHubClientResultDeadlockTests
 
     public sealed class Rig : IAsyncDisposable
     {
-        private TestServer _server = null!;
+        private RunnerHubTestServer _server = null!;
         public HubConnection Connection { get; private set; } = null!;
         public Task<string> Rotation { get; private set; } = Task.FromResult("");
 
         public static async Task<Rig> StartAsync(int maxParallel)
         {
             var rig = new Rig();
-            rig._server = new TestServer(new WebHostBuilder()
-                .ConfigureServices(services =>
-                    services.AddSignalR().AddHubOptions<DeadlockHub>(o => o.MaximumParallelInvocationsPerClient = maxParallel))
-                .Configure(app =>
-                {
-                    app.UseRouting();
-                    app.UseEndpoints(endpoints => endpoints.MapHub<DeadlockHub>("/hub"));
-                }));
-
-            rig.Connection = new HubConnectionBuilder()
-                .WithUrl(new Uri(rig._server.BaseAddress, "hub"), options =>
-                {
-                    options.HttpMessageHandlerFactory = _ => rig._server.CreateHandler();
-                    options.Transports = HttpTransportType.LongPolling;
-                })
-                .Build();
+            rig._server = await RunnerHubTestServer.StartAsync<DeadlockHub>(
+                configureHub: options => options.MaximumParallelInvocationsPerClient = maxParallel);
+            rig.Connection = rig._server.CreateConnection();
             // The runner's side of a utility op: while it generates, the session's minute tick
             // invokes RotateToken on the same connection; then the utility result goes back.
             rig.Connection.On<int>("UtilityComplete", async () =>
@@ -84,7 +66,7 @@ public sealed class RunnerHubClientResultDeadlockTests
 
         public async ValueTask DisposeAsync()
         {
-            _server.Dispose();
+            await _server.DisposeAsync();
             try { await Connection.DisposeAsync(); }
             catch { /* the server is gone */ }
         }

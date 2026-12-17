@@ -22,7 +22,7 @@ The local app polls configured trackers and checks published pull requests throu
 |---|---|
 | Distribution | Source only: `git clone`, then `./orkka start` (`orkka.cmd` on Windows). There is no installer, no binary download, no signed release to trust — you build what you read |
 | The launcher | `orkka` (POSIX sh) and `orkka.cmd` (Windows cmd, not PowerShell — no execution-policy prompt or bypass), ~50 commented lines each. They check for `dotnet` (and `node`/`npm` when the UI needs building), run `npm ci` + `npm run build` in `ui/` when the UI sources changed, `dotnet build src/Orkka -c Release`, then `dotnet src/Orkka/bin/Release/net10.0/orkka.dll <command>` |
-| Toolchain | The developer's own .NET 10 SDK (`global.json` pins the band) and Node.js 20+ (build time only: nothing runs on Node) |
+| Toolchain | The developer's own .NET 10 SDK (`global.json` pins the band) and Node.js with npm (24+ recommended) for the UI build only |
 | Rights | None beyond the signed-in user's. No administrator/root, no elevation prompt |
 
 ## 2. Dependencies and where they come from
@@ -30,7 +30,7 @@ The local app polls configured trackers and checks published pull requests throu
 | | Source | Pinned by |
 |---|---|---|
 | .NET packages | nuget.org only (`nuget.config` clears every other source) | `packages.lock.json` in every project (`RestorePackagesWithLockFile`); CI restores in locked mode, so an unpinned change fails the build |
-| npm packages (UI build) | the machine's npm registry (`registry.npmjs.org` or the company mirror) | `ui/package-lock.json`, installed with `npm ci` |
+| npm packages (UI build) | the machine's npm registry (`registry.npmjs.org` or the company mirror) | `ui/package-lock.json`, installed with `npm ci --ignore-scripts`. The launcher skips dependency install scripts and runs the workspace's explicit UI build. |
 | Vendored code | `src/ThirdParty/ih0.Claude.Agent.SDK` (MIT, with Orkka's patches listed in its `VENDORED.md`) | in the repository |
 
 Audit: `dotnet list package --vulnerable --include-transitive` (CI runs it) and `npm audit` in `ui/`.

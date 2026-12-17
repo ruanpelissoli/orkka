@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
@@ -46,7 +46,8 @@ describe("ArchitectPage", () => {
     render(<ArchitectPage />);
     expect(await screen.findByText("errorPage.tryAgain")).toBeInTheDocument();
 
-    screen.getByText("errorPage.tryAgain").click();
-    await waitFor(() => expect(mockApi.diagrams.list).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByText("errorPage.tryAgain"));
+    expect(await screen.findByText("DiagramGallery:count=0")).toBeInTheDocument();
+    expect(mockApi.diagrams.list).toHaveBeenCalledTimes(2);
   });
 });

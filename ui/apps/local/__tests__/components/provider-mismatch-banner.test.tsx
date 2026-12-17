@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, it, expect, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
@@ -90,7 +90,7 @@ describe("ProviderMismatchBanner (hosted)", () => {
 
     fireEvent.click(await screen.findByText("switchTeam"));
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(mockApi.agents.switchProvider).toHaveBeenCalledWith("proj-1", "OpenAI", "");
     });
   });
@@ -104,7 +104,7 @@ describe("ProviderMismatchBanner (hosted)", () => {
 
     const { container } = renderBanner();
 
-    await vi.waitFor(() => expect(mockApi.runner.status).toHaveBeenCalled());
+    await waitFor(() => expect(mockApi.runner.status).toHaveBeenCalled());
     expect(container.textContent).not.toContain("hostedWarning");
   });
 
@@ -113,7 +113,7 @@ describe("ProviderMismatchBanner (hosted)", () => {
       agents: [makeAgent("nova", "FullStackDev", "gpt-5.5"), agents[2]],
     });
 
-    await vi.waitFor(() => expect(mockApi.runner.status).toHaveBeenCalled());
+    await waitFor(() => expect(mockApi.runner.status).toHaveBeenCalled());
     expect(container.textContent).not.toContain("hostedWarning");
   });
 

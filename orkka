@@ -21,16 +21,17 @@ if [ "${1:-}" = start ] && [ -z "${ORKKA_SKIP_UI_BUILD:-}" ]; then
     | git hash-object --stdin 2>/dev/null || echo no-git)
   if [ ! -f "$UI_DIST/index.html" ] || [ "$(cat "$UI_DIST/.orkka-build-stamp" 2>/dev/null)" != "$stamp" ]; then
     command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 \
-      || die "Building the UI needs Node.js 20 or newer with npm: https://nodejs.org/"
-    [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || die "Node.js 20 or newer is needed (found $(node --version)): https://nodejs.org/"
+      || die "Building the UI needs Node.js with npm. Use Node 24 or newer."
+    [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || die "Node.js $(node --version) is too old. Use Node 24 or newer."
     # npm ci only when package-lock.json changed (its stamp lives in node_modules).
     lock=$(git hash-object ui/package-lock.json)
     if [ "$(cat ui/node_modules/.orkka-lock-stamp 2>/dev/null)" != "$lock" ]; then
       echo "Installing the UI's packages (npm ci)..."
-      (cd ui && npm ci --no-audit --no-fund) && echo "$lock" > ui/node_modules/.orkka-lock-stamp
+      (cd ui && npm ci --ignore-scripts --no-audit --no-fund) || die "npm ci failed (see above)."
+      echo "$lock" > ui/node_modules/.orkka-lock-stamp
     fi
     echo "Building the UI (npm run build)..."
-    (cd ui && npm run build) || die "The UI build failed (see above)."
+    (cd ui && npm run build --workspace @orkka/local-ui -- --logLevel warn) || die "The UI build failed (see above)."
     [ -f "$UI_DIST/index.html" ] || die "The UI build did not produce $UI_DIST/index.html (see above)."
     echo "$stamp" > "$UI_DIST/.orkka-build-stamp"
   fi
@@ -40,7 +41,8 @@ fi
 #    so `./orkka status` and friends answer at once. Then run it in this process.
 #    The build leaves no MSBuild or compiler server running (no node reuse, no shared compilation).
 if [ "${1:-}" = start ] || [ ! -f "$APP" ]; then
-  dotnet build src/Orkka -c Release -m:2 --nologo -v q -clp:ErrorsOnly -nodeReuse:false -p:UseSharedCompilation=false \
+  echo "Building the .NET app..."
+  dotnet build src/Orkka -c Release -m:2 --nologo -v q -nodeReuse:false -p:UseSharedCompilation=false \
     || die "The build failed. If Orkka is already running, stop it first: ./orkka stop"
 fi
 exec dotnet "$APP" "$@"

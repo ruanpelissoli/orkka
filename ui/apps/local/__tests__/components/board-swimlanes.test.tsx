@@ -5,7 +5,7 @@ import "../mocks/intl";
 import "../mocks/i18n-navigation";
 import "../mocks/signalr";
 import "../mocks/api";
-import { renderWithPermissions } from "../render-with-permissions";
+import { renderWithPermissionsAsync } from "../render-with-permissions";
 import { ToastProvider } from "@/components/ui";
 import type { BoardStory, TaskBoardResponse, TaskSummary } from "@/lib/types";
 
@@ -78,7 +78,7 @@ const board: TaskBoardResponse = {
 };
 
 function show(data: TaskBoardResponse = board) {
-  return renderWithPermissions(
+  return renderWithPermissionsAsync(
     <ToastProvider>
       <TaskBoard boardData={data} projectId="proj-1" projectUlid="proj-1" />
     </ToastProvider>
@@ -119,13 +119,13 @@ describe("buildStorySwimlanes", () => {
 describe("Board grouped by story", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("offers the grouping only when the board has stories", () => {
-    show({ lanes: [{ key: "Drafting", label: "Drafting", order: 0, tasks: [task("7", "Board-made chore")] }] });
+  it("offers the grouping only when the board has stories", async () => {
+    await show({ lanes: [{ key: "Drafting", label: "Drafting", order: 0, tasks: [task("7", "Board-made chore")] }] });
     expect(screen.queryByTestId("board-group-by")).toBeNull();
   });
 
-  it("shows one swimlane per story with its progress and PR, and the rest last", () => {
-    show();
+  it("shows one swimlane per story with its progress and PR, and the rest last", async () => {
+    await show();
     fireEvent.change(screen.getByTestId("board-group-by"), { target: { value: "story" } });
 
     const lanes = screen.getAllByTestId("board-swimlane");
@@ -140,21 +140,21 @@ describe("Board grouped by story", () => {
     expect(within(lanes[1]).getByText("Board-made chore")).toBeInTheDocument();
   });
 
-  it("remembers the grouping and collapsed stories for this board", () => {
-    const first = show();
+  it("remembers the grouping and collapsed stories for this board", async () => {
+    const first = await show();
     fireEvent.change(screen.getByTestId("board-group-by"), { target: { value: "story" } });
     fireEvent.click(within(screen.getAllByTestId("board-swimlane")[0]).getByTestId("swimlane-toggle"));
     expect(screen.queryByText("Cart summary")).toBeNull();
     first.unmount();
 
-    show();
+    await show();
     expect((screen.getByTestId("board-group-by") as HTMLSelectElement).value).toBe("story");
     expect(screen.queryByText("Cart summary")).toBeNull();
     expect(screen.getByText("Board-made chore")).toBeInTheDocument();
   });
 
-  it("notes a tracker blocker Orkka does not work", () => {
-    show({
+  it("notes a tracker blocker Orkka does not work", async () => {
+    await show({
       lanes: [{ key: "Drafting", label: "Drafting", order: 0, tasks: [{ ...task("7", "Chore"), externalBlockedBy: "OPS-9" }] }],
     });
     expect(screen.getByTestId("external-blocked-by").textContent).toBe("taskCard.externalBlockedBy");

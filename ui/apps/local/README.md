@@ -6,7 +6,7 @@ developer's own machine. There is no account, no sign-in page and no Node proces
 ## Build
 
 ```bash
-npm ci            # from ui/ — a clean install needs no install scripts approved
+npm ci --ignore-scripts   # from ui/
 npm run build     # vite build → apps/local/dist/
 ```
 

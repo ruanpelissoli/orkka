@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
 import { mockApi } from "../mocks/api";
-import { PermissionsProvider } from "@/components/providers/PermissionsProvider";
-import { ownerMe, memberMe } from "../render-with-permissions";
+import { ownerMe, memberMe, renderWithPermissionsAsync } from "../render-with-permissions";
 import type {
   OrgMe,
   ProjectRepo,
@@ -125,17 +124,16 @@ function runnerAnswers(
 }
 
 function show(props: Partial<React.ComponentProps<typeof TicketSourceCard>> = {}, me: OrgMe = ownerMe) {
-  return render(
-    <PermissionsProvider me={me}>
-      <TicketSourceCard
-        projectId="proj-1"
-        initialConfig={config()}
-        connections={[connection]}
-        repos={repos}
-        viewerUserId="local_user"
-        {...props}
-      />
-    </PermissionsProvider>
+  return renderWithPermissionsAsync(
+    <TicketSourceCard
+      projectId="proj-1"
+      initialConfig={config()}
+      connections={[connection]}
+      repos={repos}
+      viewerUserId="local_user"
+      {...props}
+    />,
+    me
   );
 }
 
@@ -156,8 +154,8 @@ describe("TicketSourceCard", () => {
     runnerAnswers();
   });
 
-  it("points to Settings → Trackers when the viewer has no connections", () => {
-    show({ connections: [], initialConfig: null });
+  it("points to Settings → Trackers when the viewer has no connections", async () => {
+    await show({ connections: [], initialConfig: null });
 
     const empty = screen.getByTestId("ticket-source-no-connections");
     expect(within(empty).getByText("noConnections")).toBeInTheDocument();
@@ -171,7 +169,7 @@ describe("TicketSourceCard", () => {
 
   it("explains an offline runner instead of reporting an error", async () => {
     mockApi.trackers.query.mockResolvedValue({ supported: false });
-    show();
+    await show();
 
     expect(await screen.findByTestId("ticket-source-offline")).toHaveTextContent("runnerOffline");
     expect(screen.queryByTestId("ticket-source-query-error")).toBeNull();
@@ -179,14 +177,14 @@ describe("TicketSourceCard", () => {
 
   it("shows the tracker's own error when a query fails", async () => {
     runnerAnswers({ scopes: { ok: false, error: "401 Unauthorized" } });
-    show();
+    await show();
 
     expect(await screen.findByTestId("ticket-source-query-error")).toBeInTheDocument();
   });
 
   describe("ticket status sync", () => {
-    it("has one row per Orkka step, in pipeline order, each with its explanation", () => {
-      show();
+    it("has one row per Orkka step, in pipeline order, each with its explanation", async () => {
+      await show();
 
       const sync = screen.getByTestId("ticket-source-status-sync");
       const rows = within(sync).getAllByTestId(/^ticket-source-status-row-/);
@@ -205,7 +203,7 @@ describe("TicketSourceCard", () => {
     });
 
     it("offers the project's live statuses plus Don't change on every step", async () => {
-      show();
+      await show();
       await statusesLoaded();
 
       for (const step of TRACKER_STATUS_STEPS) {
@@ -217,7 +215,7 @@ describe("TicketSourceCard", () => {
     });
 
     it("pre-fills a new ticket source's status map and intake from the defaults", async () => {
-      show({ initialConfig: null });
+      await show({ initialConfig: null });
 
       // A new source has no scope yet; picking one loads the statuses and their defaults.
       await waitFor(() =>
@@ -238,7 +236,7 @@ describe("TicketSourceCard", () => {
     });
 
     it("fills only an empty Developing / PR-opened step on a saved source", async () => {
-      show({
+      await show({
         initialConfig: config({
           statusMap: { pickedUp: "Selected", developing: null, prOpened: null, merged: "Done" },
           intakeStatuses: ["Backlog"],
@@ -258,7 +256,7 @@ describe("TicketSourceCard", () => {
     it("saves all six steps, Don't change as null", async () => {
       mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
       runnerAnswers({}, null);
-      show();
+      await show();
       await statusesLoaded();
 
       fireEvent.change(statusSelect("pickedUp"), { target: { value: "Selected" } });
@@ -283,7 +281,7 @@ describe("TicketSourceCard", () => {
     const saved = config();
     mockApi.trackers.saveProjectConfig.mockResolvedValue(saved);
     const onSaved = vi.fn();
-    show({ onSaved });
+    await show({ onSaved });
 
     await waitFor(() => expect(statusSelect("prOpened")).toHaveValue("Code Review"));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
@@ -293,7 +291,7 @@ describe("TicketSourceCard", () => {
 
   it("saves the whole configuration in the server's shape", async () => {
     mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-    show();
+    await show();
 
     await waitFor(() =>
       expect(mockApi.trackers.query).toHaveBeenCalledWith("conn-1", { kind: "statuses", scope: "ACME" }, "")
@@ -338,7 +336,7 @@ describe("TicketSourceCard", () => {
 
   it("gets a new source from nothing to savable with the defaults: connection, project, done", async () => {
     mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-    show({ initialConfig: null, repos: [repos[0]] });
+    await show({ initialConfig: null, repos: [repos[0]] });
 
     await waitFor(() =>
       expect(within(screen.getByTestId("ticket-source-scope")).getByRole("option", { name: "Acme (ACME)" })).toBeInTheDocument()
@@ -359,8 +357,8 @@ describe("TicketSourceCard", () => {
     expect(body.storyMode).toBe(1);
   });
 
-  it("requires an epic only in Only-these-epics mode", () => {
-    show({ initialConfig: config({ epics: [], scopeMode: "All" }) });
+  it("requires an epic only in Only-these-epics mode", async () => {
+    await show({ initialConfig: config({ epics: [], scopeMode: "All" }) });
 
     expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
 
@@ -372,7 +370,7 @@ describe("TicketSourceCard", () => {
 
   it("keeps an epic without a repository (it only scopes intake)", async () => {
     mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-    show();
+    await show();
 
     fireEvent.change(screen.getByLabelText("repoColumn"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "save" }));
@@ -385,7 +383,7 @@ describe("TicketSourceCard", () => {
 
   it("edits, reorders and removes routing rules, and explains the fallback", async () => {
     mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-    show();
+    await show();
 
     expect(screen.getByTestId("ticket-source-routing-hint")).toHaveTextContent("routingHint");
 
@@ -411,8 +409,8 @@ describe("TicketSourceCard", () => {
     expect(screen.getAllByTestId("ticket-source-rule")).toHaveLength(1);
   });
 
-  it("refuses a routing rule without a value", () => {
-    show();
+  it("refuses a routing rule without a value", async () => {
+    await show();
 
     fireEvent.click(screen.getByRole("button", { name: "ruleAdd" }));
 
@@ -422,7 +420,7 @@ describe("TicketSourceCard", () => {
 
   it("stores the story-mode toggle", async () => {
     mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-    show();
+    await show();
 
     fireEvent.click(within(screen.getByTestId("ticket-source-story-mode")).getByRole("switch"));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
@@ -432,7 +430,7 @@ describe("TicketSourceCard", () => {
   });
 
   it("renders the preview: count, linked sample tickets and the query that ran", async () => {
-    show();
+    await show();
 
     fireEvent.click(screen.getByRole("button", { name: "preview" }));
 
@@ -462,7 +460,7 @@ describe("TicketSourceCard", () => {
     const boardSelect = () => screen.getByTestId("ticket-source-board");
 
     it("loads the scope's boards, with the whole project as the empty choice", async () => {
-      show();
+      await show();
 
       await waitFor(() =>
         expect(within(boardSelect()).getByRole("option", { name: "Web board" })).toBeInTheDocument()
@@ -477,7 +475,7 @@ describe("TicketSourceCard", () => {
 
     it("names an Azure DevOps board after its team", async () => {
       const ado = { ...connection, id: "conn-ado", kind: "ado", siteUrl: "https://dev.azure.com/contoso" };
-      show({ connections: [ado], initialConfig: config({ trackerConnectionId: "conn-ado", connection: ado }) });
+      await show({ connections: [ado], initialConfig: config({ trackerConnectionId: "conn-ado", connection: ado }) });
 
       await waitFor(() =>
         expect(within(boardSelect()).getAllByRole("option", { name: "boardOptionAdo" })).toHaveLength(2)
@@ -486,7 +484,7 @@ describe("TicketSourceCard", () => {
 
     it("saves and previews the picked board, and saves no board for the whole project", async () => {
       mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
-      show();
+      await show();
       await waitFor(() =>
         expect(within(boardSelect()).getByRole("option", { name: "API board" })).toBeInTheDocument()
       );
@@ -510,16 +508,16 @@ describe("TicketSourceCard", () => {
       expect(mockApi.trackers.saveProjectConfig.mock.calls[1][1]).toMatchObject({ boardId: null, boardName: null });
     });
 
-    it("keeps a saved board selectable before the list loads", () => {
+    it("keeps a saved board selectable before the list loads", async () => {
       mockApi.trackers.query.mockReturnValue(new Promise(() => {}));
-      show({ initialConfig: config({ boardId: "12", boardName: "Web board" }) });
+      await show({ initialConfig: config({ boardId: "12", boardName: "Web board" }) });
 
       expect(boardSelect()).toHaveValue("12");
       expect(within(boardSelect()).getByRole("option", { name: "Web board" })).toBeInTheDocument();
     });
 
     it("is cleared, and reloaded, when the project changes", async () => {
-      show({ initialConfig: config({ boardId: "12", boardName: "Web board" }) });
+      await show({ initialConfig: config({ boardId: "12", boardName: "Web board" }) });
       await waitFor(() =>
         expect(within(boardSelect()).getByRole("option", { name: "API board" })).toBeInTheDocument()
       );
@@ -535,15 +533,15 @@ describe("TicketSourceCard", () => {
       expect(mockApi.trackers.query).toHaveBeenCalledWith("conn-1", { kind: "boards", scope: "OPS" }, "");
     });
 
-    it("is disabled until a project is picked", () => {
-      show({ initialConfig: null });
+    it("is disabled until a project is picked", async () => {
+      await show({ initialConfig: null });
 
       expect(boardSelect()).toBeDisabled();
     });
   });
 
   it("previews all assigned tickets without epic keys in All mode", async () => {
-    show({ initialConfig: config({ scopeMode: "All" }) });
+    await show({ initialConfig: config({ scopeMode: "All" }) });
 
     fireEvent.click(screen.getByRole("button", { name: "preview" }));
 
@@ -557,8 +555,8 @@ describe("TicketSourceCard", () => {
 
   it.each(["../outside", "/abs/path", "C:\\code", "~/code"])(
     "refuses the subfolder %j before saving",
-    (bad) => {
-      show();
+    async (bad) => {
+      await show();
 
       fireEvent.change(screen.getByLabelText("subpathColumn"), { target: { value: bad } });
 
@@ -568,7 +566,7 @@ describe("TicketSourceCard", () => {
   );
 
   it("adds an epic from the search results without a repository", async () => {
-    show();
+    await show();
 
     fireEvent.change(screen.getByTestId("ticket-source-epic-search"), { target: { value: "sea" } });
     fireEvent.click(await screen.findByText("Search"));
@@ -578,29 +576,29 @@ describe("TicketSourceCard", () => {
     expect(screen.getAllByLabelText("repoColumn")[1]).toHaveValue("");
   });
 
-  it("refuses a branch template without {key}", () => {
-    show();
+  it("refuses a branch template without {key}", async () => {
+    await show();
 
     fireEvent.change(screen.getByLabelText("branchLabel"), { target: { value: "feature/{slug}" } });
 
     expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
   });
 
-  it("says whose ticket source it is when the viewer doesn't own it", () => {
-    show({ initialConfig: config({ ownerUserId: "user_other" }), ownerName: "Ana" });
+  it("says whose ticket source it is when the viewer doesn't own it", async () => {
+    await show({ initialConfig: config({ ownerUserId: "user_other" }), ownerName: "Ana" });
 
     expect(screen.getByTestId("ticket-source-owner")).toHaveTextContent("ownedBy");
   });
 
-  it("shows when the source has not been polled yet", () => {
-    show();
+  it("shows when the source has not been polled yet", async () => {
+    await show();
 
     expect(screen.getByTestId("ticket-source-poll")).toHaveTextContent("notPolledYet");
   });
 
   it("removes the ticket source after confirming", async () => {
     mockApi.trackers.deleteProjectConfig.mockResolvedValue(undefined);
-    show();
+    await show();
 
     fireEvent.click(screen.getByRole("button", { name: "remove" }));
     fireEvent.click(screen.getByRole("button", { name: "remove" }));
@@ -610,8 +608,8 @@ describe("TicketSourceCard", () => {
     );
   });
 
-  it("is read-only without the Manage projects permission", () => {
-    show({}, memberMe(["TasksCreate"]));
+  it("is read-only without the Manage projects permission", async () => {
+    await show({}, memberMe(["TasksCreate"]));
 
     expect(screen.getByText("readOnly")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "save" })).toBeNull();

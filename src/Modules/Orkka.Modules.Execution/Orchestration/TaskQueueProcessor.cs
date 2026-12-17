@@ -571,10 +571,10 @@ public sealed class TaskQueueProcessor(
             {
                 logger.LogDebug(
                     "Project {ProjectId} at concurrency limit ({ActiveBuilds}/{MaxParallel} building, "
-                    + "{ActiveReviews}/{MaxParallel} reviewing, {ActivePreps} planning ahead + "
+                    + "{ActiveReviews}/{MaxReviews} reviewing, {ActivePreps} planning ahead + "
                     + "{PlansBanked} planned and waiting, of depth {PlanAhead}), skipping",
-                    projectId, activeBuilds, maxParallel, activeReviews, activePreps,
-                    plansBanked, planAheadDepth);
+                    projectId, activeBuilds, maxParallel, activeReviews, maxParallel,
+                    activePreps, plansBanked, planAheadDepth);
                 continue;
             }
 

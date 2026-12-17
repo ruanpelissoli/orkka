@@ -88,6 +88,25 @@ public sealed class JiraCloudClientTests
     }
 
     [Fact]
+    public async Task Comments_UseRenderedHtml_ThenEncodedBody_ThenEmptyText()
+    {
+        using var issue = JsonDocument.Parse("""{"key":"ACME-12","fields":{}}""");
+        var ticket = JiraCloudClient.ParseIssue(Credential, issue.RootElement, null, [], []);
+        Assert.NotNull(ticket);
+        var (client, _) = Create(h => h.On(HttpMethod.Get, "/issue/ACME-12/comment", """
+            {"comments":[
+                {"id":"3","created":"2026-01-03T00:00:00Z","renderedBody":"<p>Rendered</p>","body":"raw"},
+                {"id":"2","created":"2026-01-02T00:00:00Z","body":"A & B"},
+                {"id":"1","created":"2026-01-01T00:00:00Z"}
+            ]}
+            """));
+
+        var comments = await client.FetchCommentsAsync(Credential, ticket, null, 3, CancellationToken.None);
+
+        comments.Select(c => c.BodyHtml).Should().Equal("", "A &amp; B", "<p>Rendered</p>");
+    }
+
+    [Fact]
     public async Task Scopes_FollowPages_UntilTheLastOne()
     {
         var (client, handler) = Create(h => h

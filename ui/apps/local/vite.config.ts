@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { appAlias } from "./vite.aliases";
@@ -14,8 +14,24 @@ import { excalidrawFonts } from "./vite.excalidraw-fonts";
 /** The host. `npm run dev` proxies the API, hubs and blobs to it. */
 const HOST = "http://127.0.0.1:6750";
 
+// SignalR 10 puts PURE markers on two function declarations. Rollup only accepts
+// them on calls. Drop just those markers before parsing, leaving call sites intact.
+const signalRAnnotations: Plugin = {
+  name: "orkka-signalr-annotations",
+  apply: "build",
+  enforce: "pre",
+  transform(code, id) {
+    if (!id.endsWith("/@microsoft/signalr/dist/esm/Utils.js")) return null;
+    const fixed = code.replace(
+      /^\/\*#__PURE__\*\/ (?=function (?:getOsName|getRuntimeVersion)\()/gm,
+      ""
+    );
+    return fixed === code ? null : { code: fixed, map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [appAlias(), react(), tailwindcss(), excalidrawFonts()],
+  plugins: [appAlias(), signalRAnnotations, react(), tailwindcss(), excalidrawFonts()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

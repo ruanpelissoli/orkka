@@ -56,6 +56,7 @@ describe("WorkspaceSwitcher", () => {
     show();
 
     fireEvent.click(screen.getByRole("button", { expanded: false }));
+    await waitFor(() => expect(mockApi.runner.status).toHaveBeenCalledWith("", WS_B));
     const current = screen.getByTestId(`workspace-option-${WS_A}`);
     const other = screen.getByTestId(`workspace-option-${WS_B}`);
     expect(current).toHaveAttribute("aria-checked", "true");

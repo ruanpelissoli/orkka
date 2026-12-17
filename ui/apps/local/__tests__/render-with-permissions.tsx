@@ -6,7 +6,7 @@
  * Without a provider the default context is fail-closed (has() === false),
  * which hides every gated control.
  */
-import { render, type RenderResult } from "@testing-library/react";
+import { act, render, type RenderResult } from "@testing-library/react";
 import { PermissionsProvider } from "@/components/providers/PermissionsProvider";
 import type { OrgMe } from "@/lib/types";
 import type { Permission } from "@/lib/constants";
@@ -41,4 +41,9 @@ export function renderWithPermissions(
   me: OrgMe | null = ownerMe
 ): RenderResult {
   return render(<PermissionsProvider me={me}>{ui}</PermissionsProvider>);
+}
+
+/** Flush the initial requests answered by the in-memory API before making assertions. */
+export function renderWithPermissionsAsync(ui: React.ReactElement, me: OrgMe | null = ownerMe) {
+  return act(async () => renderWithPermissions(ui, me));
 }

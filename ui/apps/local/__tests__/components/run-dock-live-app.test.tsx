@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
@@ -77,11 +77,12 @@ describe("RunDock — live app", () => {
     projectCtx.currentProject = { ...project, settings: { ...project.settings } };
   });
 
-  it("offers the running web app's address as a link once its port answers", () => {
+  it("offers the running web app's address as a link once its port answers", async () => {
     hub.snapshots = [webRun()];
 
     render(<RunDock />);
 
+    await screen.findByTestId("run-log");
     const links = screen.getAllByRole("link", { name: "openLive" });
     expect(links.length).toBeGreaterThan(0);
     expect(links[0]).toHaveAttribute("href", "http://localhost:3000");
@@ -152,7 +153,7 @@ describe("RunDock — live app", () => {
     render(<RunDock />);
 
     const toggle = screen.getByRole("switch");
-    toggle.click();
+    fireEvent.click(toggle);
 
     await waitFor(() =>
       expect(mockApi.projects.update).toHaveBeenCalledWith(

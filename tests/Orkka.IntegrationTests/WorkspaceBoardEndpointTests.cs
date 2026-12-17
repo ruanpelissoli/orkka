@@ -200,7 +200,8 @@ public sealed class WorkspaceBoardEndpointTests(OrkkaApiFactory factory)
         var billingTask = await CreateTask(billing.Id, billingRepo, "Export invoices");
 
         var all = await _client.GetFromJsonAsync<List<TaskSummaryResponse>>("/api/board/search?q=export", TestJsonOptions.Default);
-        all!.Select(c => c.Id).Should().BeEquivalentTo([shopTask.Id, billingTask.Id]);
+        Assert.NotNull(all);
+        all.Select(c => c.Id).Should().BeEquivalentTo([shopTask.Id, billingTask.Id]);
         all.Single(c => c.Id == billingTask.Id).Code.Should().Be($"{billing.Key}-{billingTask.Number}");
 
         var narrowed = await _client.GetFromJsonAsync<List<TaskSummaryResponse>>(

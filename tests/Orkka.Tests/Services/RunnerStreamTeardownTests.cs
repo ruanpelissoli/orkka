@@ -3,12 +3,8 @@ namespace Orkka.Tests.Services;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using FluentAssertions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Orkka.LocalRunner.Contracts;
@@ -32,50 +28,28 @@ public sealed class RunnerStreamTeardownTests : IAsyncLifetime
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
 
     private readonly LogCapture _logs = new();
-    private TestServer _server = null!;
+    private RunnerHubTestServer _server = null!;
     private RunnerLink _link = null!;
 
-    public Task InitializeAsync()
+    public async Task InitializeAsync()
     {
-        _server = new TestServer(new WebHostBuilder()
-            .ConfigureLogging(builder =>
-            {
-                builder.SetMinimumLevel(LogLevel.Debug);
-                builder.AddProvider(_logs);
-            })
-            .ConfigureServices(services =>
-            {
-                services.AddSignalR();
-                services.AddSingleton(sp => new RunnerLink(
-                    sp.GetRequiredService<IHubContext<TeardownProbeHub>>().Clients,
-                    sp.GetRequiredService<ILogger<RunnerLink>>(),
-                    new RunnerLinkMessages("Runner offline", "Runner disconnected mid-run")));
-            })
-            .Configure(app =>
-            {
-                app.UseRouting();
-                app.UseEndpoints(endpoints => endpoints.MapHub<TeardownProbeHub>("/hub"));
-            }));
-
+        _server = await RunnerHubTestServer.StartAsync<TeardownProbeHub>(builder =>
+        {
+            builder.Logging.SetMinimumLevel(LogLevel.Debug);
+            builder.Logging.AddProvider(_logs);
+            builder.Services.AddSingleton(sp => new RunnerLink(
+                sp.GetRequiredService<IHubContext<TeardownProbeHub>>().Clients,
+                sp.GetRequiredService<ILogger<RunnerLink>>(),
+                new RunnerLinkMessages("Runner offline", "Runner disconnected mid-run")));
+        });
         _link = _server.Services.GetRequiredService<RunnerLink>();
-        return Task.CompletedTask;
     }
 
-    public Task DisposeAsync()
-    {
-        _server.Dispose();
-        return Task.CompletedTask;
-    }
+    public Task DisposeAsync() => _server.DisposeAsync().AsTask();
 
     private async Task<HubConnection> ConnectAsync()
     {
-        var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(_server.BaseAddress, "hub"), options =>
-            {
-                options.HttpMessageHandlerFactory = _ => _server.CreateHandler();
-                options.Transports = HttpTransportType.LongPolling;
-            })
-            .Build();
+        var connection = _server.CreateConnection();
         await connection.StartAsync();
         return connection;
     }

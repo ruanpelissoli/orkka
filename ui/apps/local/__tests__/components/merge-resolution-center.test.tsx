@@ -187,8 +187,9 @@ describe("MergeResolutionCenter", () => {
     await screen.findByText("mergePage.combineButton");
 
     const afterLoad = mockApi.tasks.getMergeConflicts.mock.calls.length;
-    await new Promise((r) => setTimeout(r, 5200));
-
-    expect(mockApi.tasks.getMergeConflicts.mock.calls.length).toBeGreaterThan(afterLoad);
+    await waitFor(
+      () => expect(mockApi.tasks.getMergeConflicts.mock.calls.length).toBeGreaterThan(afterLoad),
+      { timeout: 8000 }
+    );
   }, 10_000);
 });

@@ -4,13 +4,8 @@ using System.Runtime.CompilerServices;
 using Orkka.LocalRunner;
 using Orkka.LocalRunner.Contracts;
 using FluentAssertions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// The runner-protocol mechanics behind the registry, against a real SignalR hub: a
@@ -23,33 +18,20 @@ public sealed class RunnerRunTrackingTests : IAsyncLifetime
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
 
-    private TestServer _server = null!;
+    private RunnerHubTestServer _server = null!;
     private HubConnection _connection = null!;
 
     public async Task InitializeAsync()
     {
-        _server = new TestServer(new WebHostBuilder()
-            .ConfigureServices(services => services.AddSignalR())
-            .Configure(app =>
-            {
-                app.UseRouting();
-                app.UseEndpoints(endpoints => endpoints.MapHub<ProbeHub>("/hub"));
-            }));
-
-        _connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(_server.BaseAddress, "hub"), options =>
-            {
-                options.HttpMessageHandlerFactory = _ => _server.CreateHandler();
-                options.Transports = HttpTransportType.LongPolling;
-            })
-            .Build();
+        _server = await RunnerHubTestServer.StartAsync<ProbeHub>();
+        _connection = _server.CreateConnection();
         await _connection.StartAsync();
     }
 
     public async Task DisposeAsync()
     {
         await _connection.DisposeAsync();
-        _server.Dispose();
+        await _server.DisposeAsync();
     }
 
     [Fact]

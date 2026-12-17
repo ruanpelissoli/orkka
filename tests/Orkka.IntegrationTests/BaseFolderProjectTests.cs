@@ -139,7 +139,8 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
         project!.BaseFolder.Should().Be(Base);
         project.BaseFolderShape.Should().Be("multirepo");
         var repos = await _client.GetFromJsonAsync<List<ProjectRepoResponse>>($"/api/projects/{created.Project.Id}/repos", TestJsonOptions.Default);
-        repos!.Single(r => r.Name == "web").Location.Should().Be("local");
+        Assert.NotNull(repos);
+        repos.Single(r => r.Name == "web").Location.Should().Be("local");
         repos.Single(r => r.Name == "api").FolderPath.Should().Be("api");
     }
 

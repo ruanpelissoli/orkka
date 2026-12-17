@@ -560,7 +560,7 @@ public sealed partial class JiraCloudClient(HttpClient http) : ITrackerClient, I
                 cm.Str("id") ?? "",
                 cm.Prop("author").Str("displayName") ?? "Unknown",
                 ParseDate(cm.Str("created")) ?? DateTimeOffset.MinValue,
-                cm.Str("renderedBody") ?? AdfAsHtml(cm.Prop("body"))))
+                cm.Str("renderedBody") ?? AdfAsHtml(cm.Prop("body")) ?? ""))
             .Where(cm => after is null || cm.CreatedAt > after)
             .OrderBy(cm => cm.CreatedAt)
             .TakeLast(max)];

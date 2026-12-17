@@ -313,6 +313,7 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         await trackersDb.SaveChangesAsync();
         var afterReady = await trackers.SyncAsync(TestCurrentUser.TestOrgId, TestCurrentUser.TestUserId,
             new TrackerSyncRequest([connectionKey], "laptop-runner"));
+        Assert.NotNull(afterReady.Transitions);
         afterReady.Transitions.Where(t => t.TargetStatus == "Code Review").Select(t => t.TicketKey)
             .Should().BeEquivalentTo(["SHOP-10", "SHOP-11", "SHOP-12"]);
     }

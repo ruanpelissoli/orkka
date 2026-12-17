@@ -10,12 +10,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-vi.mock("@/hooks/use-client-api", () => ({
-  useClientApi:
-    () =>
-    <T,>(fn: (token: string) => Promise<T>) =>
-      fn("test-token"),
-}));
+vi.mock("@/hooks/use-client-api", () => {
+  // Match the real hook's stable callback so resetting does not reattach the old job.
+  const withToken = <T,>(fn: (token: string) => Promise<T>) => fn("test-token");
+  return { useClientApi: () => withToken };
+});
 
 // Hoisted: vi.mock is lifted above the imports, so the factory below cannot close over an
 // ordinary const declared here.
