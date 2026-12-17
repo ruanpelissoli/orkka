@@ -7,6 +7,7 @@ using Orkka.IntegrationTests.Fixtures;
 using Orkka.IntegrationTests.Helpers;
 using Orkka.LocalRunner.Contracts;
 using Orkka.Modules.Agents.Features.Agents;
+using Orkka.Modules.Agents.Features.Models;
 using Orkka.Modules.Projects.Features.ProjectRepos;
 using Orkka.Modules.Projects.Features.Projects;
 using Orkka.Modules.Runners.Domain;
@@ -105,18 +106,108 @@ public sealed class TaskModelOverrideTests(OrkkaApiFactory factory) : IAsyncLife
     }
 
     [Fact]
-    public async Task CreateTask_WithCatalogModel_PersistsOverride()
+    public async Task ListModels_OffersOpus55ForClaudeAgents()
+    {
+        var models = await _client.GetFromJsonAsync<List<AiModelResponse>>("/api/models", TestJsonOptions.Default);
+        var opus = models!.Single(m => m.Id == "claude-opus-5-5");
+        opus.Name.Should().Be("Claude Opus 5.5");
+        opus.Provider.Should().Be("Anthropic");
+        opus.IsEnabled.Should().BeTrue();
+        opus.SupportsMcp.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CustomModel_IsImmediatelyUsableForTeamsAndTasks_AndCanBeRemoved()
+    {
+        var (projectId, repoId) = await SeedProjectAndRepo();
+        var dev = (await WaitForSeededAgents(projectId)).First(a => a.Role == "FullStackDev");
+        var raw = $"claude-local-{Ulid.NewUlid()}";
+        var request = new SetCustomModelRequest("Anthropic", raw, true);
+        const string path = "/api/models/custom";
+        async Task<AiModelResponse?> Find() =>
+            (await _client.GetFromJsonAsync<List<AiModelResponse>>("/api/models", TestJsonOptions.Default))!
+                .SingleOrDefault(m => m.Id == raw);
+
+        (await Find()).Should().BeNull(); // warm the cache
+        var added = await _client.PutAsJsonAsync(path, request);
+        added.EnsureSuccessStatusCode();
+        (await Find()).Should().Match<AiModelResponse>(m => m.IsCustom && m.IsEnabled && m.SupportsMcp);
+
+        var duplicate = await _client.PutAsJsonAsync(path, request with { ModelId = raw.ToUpperInvariant() });
+        (await duplicate.Content.ReadFromJsonAsync<SetCustomModelResponse>())!.Changed.Should().BeFalse();
+
+        var team = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/model",
+            new SetAgentsModelRequest(raw));
+        team.EnsureSuccessStatusCode();
+        var taskRequest = new CreateTaskRequest(repoId, "Custom model test", "Test",
+            AssignedAgentId: dev.Id, Model: raw);
+        var tasks = $"/api/projects/{projectId}/tasks";
+        var created = await _client.PostAsJsonAsync(tasks, taskRequest);
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await created.Content.ReadFromJsonAsync<TaskResponse>(TestJsonOptions.Default))!.Model.Should().Be(raw);
+
+        (await _client.PutAsJsonAsync(path, request with { Enabled = false })).EnsureSuccessStatusCode();
+        (await Find())!.IsEnabled.Should().BeFalse();
+        (await _client.PostAsJsonAsync(tasks, taskRequest)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await WaitForSeededAgents(projectId)).Single(a => a.Id == dev.Id).Model.Should().Be(raw);
+
+        (await _client.PutAsJsonAsync(path, request)).EnsureSuccessStatusCode();
+        (await Find())!.IsEnabled.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Anthropic", " claude-preview ", "claude-preview")]
+    [InlineData("OpenAI", "test-family", "codex/test-family")]
+    [InlineData("Google", "gemini-preview", "gemini-preview")]
+    [InlineData("XAI", "grok-preview", "grok-preview")]
+    [InlineData("GitHubCopilot", "claude-preview", "copilot/claude-preview")]
+    [InlineData("Ollama", "team/Local:latest", "ollama/team/Local:latest")]
+    [InlineData("OpenCode", "openai/test-family", "opencode/openai/test-family")]
+    public async Task CustomModels_KeepProviderAndExactCliName(string provider, string raw, string id)
+    {
+        var response = await _client.PutAsJsonAsync("/api/models/custom",
+            new SetCustomModelRequest(provider, raw, true));
+        response.EnsureSuccessStatusCode();
+        var models = await _client.GetFromJsonAsync<List<AiModelResponse>>("/api/models", TestJsonOptions.Default);
+        var row = models!.Single(m => m.Id == id);
+        row.Provider.Should().Be(provider);
+        row.Name.Should().Be(raw.Trim());
+        row.SupportsMcp.Should().Be(provider == "Anthropic");
+        row.IsCustom.Should().BeTrue();
+        row.IsEnabled.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Unsupported", "unknown", true)]
+    [InlineData("PixelLab", "image", true)]
+    [InlineData("Anthropic", "claude-opus-5-5", false)]
+    [InlineData("Anthropic", "   ", true)]
+    [InlineData("Anthropic", "--flag", true)]
+    [InlineData("Anthropic", "model; command", true)]
+    [InlineData("OpenCode", "missing-vendor", true)]
+    [InlineData("Ollama", "../model", true)]
+    public async Task CustomModels_RejectInvalidIdsAndBuiltInChanges(string provider, string raw, bool enabled)
+    {
+        var response = await _client.PutAsJsonAsync("/api/models/custom",
+            new SetCustomModelRequest(provider, raw, enabled));
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("claude-opus-5")]
+    [InlineData("claude-opus-5-5")]
+    public async Task CreateTask_WithCatalogModel_PersistsOverride(string model)
     {
         var (projectId, repoId) = await SeedProjectAndRepo();
         var dev = (await WaitForSeededAgents(projectId)).First(a => a.Role == "FullStackDev");
 
         var resp = await _client.PostAsJsonAsync($"/api/projects/{projectId}/tasks",
             new CreateTaskRequest(repoId, "Refactor the scheduler", "Big one",
-                AssignedAgentId: dev.Id, Model: "claude-opus-5"));
+                AssignedAgentId: dev.Id, Model: model));
 
         resp.StatusCode.Should().Be(HttpStatusCode.Created);
         var task = await resp.Content.ReadFromJsonAsync<TaskResponse>(TestJsonOptions.Default);
-        task!.Model.Should().Be("claude-opus-5");
+        task!.Model.Should().Be(model);
         task.AssignedAgentId.Should().Be(dev.Id);
     }
 

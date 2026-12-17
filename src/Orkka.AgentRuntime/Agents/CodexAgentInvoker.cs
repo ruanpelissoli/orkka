@@ -49,7 +49,8 @@ public class CodexAgentInvoker : CliAgentInvokerBase
 
     /// <summary>Catalog model id → the id the codex CLI expects (subclasses strip their
     /// namespace prefix here).</summary>
-    private protected virtual string ToCodexCliModel(string model) => model;
+    private protected virtual string ToCodexCliModel(string model) =>
+        ModelProviders.CliId(AiProvider.OpenAI, model);
 
     /// <summary>Extra `-c key=value` config overrides prepended to every attempt —
     /// how a subclass points the CLI at a non-OpenAI backend.</summary>

@@ -2010,6 +2010,8 @@ export interface AiModel {
   isEnabled: boolean;
   /** Only runs through a vendor CLI on a connected runner — pickers hide these when none can run them. */
   requiresRunner: boolean;
+  /** Added by the user in Machine settings. Its name is the exact CLI id. */
+  isCustom?: boolean;
   sortOrder: number;
 }
 

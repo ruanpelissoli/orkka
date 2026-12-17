@@ -8,6 +8,37 @@ namespace Orkka.Modules.Agents.Contracts;
 /// </summary>
 public static class ModelProviders
 {
+    // The runner routes by catalog id even when it has no database. Preserve native ids
+    // wherever possible. A CLI-specific prefix disambiguates an unfamiliar name or a name
+    // that belongs to a different provider. The CLI gets exactly what the user typed.
+    private static string Prefix(AiProvider provider) => provider switch
+    {
+        AiProvider.Anthropic => "claude/",
+        AiProvider.OpenAI => "codex/",
+        AiProvider.Google => "gemini/",
+        AiProvider.XAI => "grok/",
+        AiProvider.GitHubCopilot => "copilot/",
+        AiProvider.Ollama => "ollama/",
+        AiProvider.OpenCode => "opencode/",
+        _ => throw new ArgumentOutOfRangeException(nameof(provider)),
+    };
+
+    public static string CatalogId(AiProvider provider, string cliId)
+    {
+        var prefix = Prefix(provider);
+        return provider is AiProvider.GitHubCopilot or AiProvider.Ollama or AiProvider.OpenCode
+            || FromModelId(cliId) != provider
+            || cliId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? prefix + cliId : cliId;
+    }
+
+    public static string CliId(AiProvider provider, string catalogId)
+    {
+        var prefix = Prefix(provider);
+        return catalogId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? catalogId[prefix.Length..] : catalogId;
+    }
+
     public static AiProvider FromModelId(string? modelId)
     {
         if (string.IsNullOrWhiteSpace(modelId))

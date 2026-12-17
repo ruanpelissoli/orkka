@@ -28,10 +28,19 @@ public sealed class CostCalculatorTests
     }
 
     [Fact]
+    public void Calculate_Opus55_UsesPublishedTokenAndCacheRates()
+    {
+        const string model = "claude-opus-5-5";
+        CostCalculator.Calculate(model, 1_000_000, 0).Should().Be(4m);
+        CostCalculator.Calculate(model, 0, 1_000_000).Should().Be(20m);
+        CostCalculator.Calculate(model, 0, 0, cacheReadTokens: 1_000_000).Should().Be(0.20m);
+        CostCalculator.Calculate(model, 0, 0, cacheWriteTokens: 1_000_000).Should().Be(5m);
+    }
+
+    [Fact]
     public void Calculate_Fable51_BillsListPrice_WithTheQuarterDollarCacheRead()
     {
-        // $10 / $50, and cache hits at 0.025x input — the one Anthropic model whose cache
-        // read is not the 0.1x default. Not in the picker, but an id an agent can carry.
+        // Agents can still be pinned to Fable 5.1 even though it is absent from the picker.
         CostCalculator.Calculate("claude-fable-5-1", 1_000_000, 1_000_000).Should().Be(60.00m);
         CostCalculator.Calculate("claude-fable-5-1", 0, 0, cacheReadTokens: 1_000_000).Should().Be(0.25m);
         CostCalculator.Calculate("claude-fable-5-1", 0, 0, cacheWriteTokens: 1_000_000).Should().Be(12.50m);

@@ -19,7 +19,8 @@ public sealed record AiModelEntry(
     decimal? OutputRatePer1M,
     int SortOrder,
     decimal? CacheReadRatePer1M = null,
-    decimal? CacheWriteRatePer1M = null);
+    decimal? CacheWriteRatePer1M = null,
+    bool IsCustom = false);
 
 /// <summary>One provider/tier designation — the model the SYSTEM picks for that slot.</summary>
 public sealed record AiTierDefaultEntry(AiProvider Provider, AiModelTier Tier, string ModelId);

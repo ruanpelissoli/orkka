@@ -6,6 +6,7 @@ import { api, extractErrorMessage } from "@/lib/api";
 import { cn, formatRelativeTime, formatShortDate } from "@/lib/utils";
 import type { MyRunnerStatus, RunnerProviderStatus, RunnerToken } from "@/lib/types";
 import { CodeBlock } from "@/components/runner/CodeBlock";
+import { CustomModelsCard } from "@/components/settings/CustomModelsCard";
 import { ForgeCliSection } from "@/components/runner/ForgeCliSection";
 import { providerLabel, readyProviders } from "@/components/runner/providers";
 import { ProviderSignInList } from "@/components/runner/ProviderSignInList";
@@ -403,6 +404,8 @@ export function MachineClient({
 
       {/* Runner status */}
       <RunnerStatusCard status={status} />
+
+      <CustomModelsCard />
 
       {/* Forge CLIs — what opens the developer's pull requests */}
       <ForgeCliSection status={status} />

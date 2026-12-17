@@ -33,9 +33,7 @@ public sealed class OllamaAgentInvoker(
     /// id ("gpt-oss:20b", "qwen3-coder"). Ids without the namespace pass through.</summary>
     internal static string ToCliModel(string model)
     {
-        var bare = model.StartsWith("ollama/", StringComparison.OrdinalIgnoreCase)
-            ? model["ollama/".Length..]
-            : model;
+        var bare = ModelProviders.CliId(AiProvider.Ollama, model);
         return string.IsNullOrWhiteSpace(bare) || bare.Equals("ollama", StringComparison.OrdinalIgnoreCase)
             ? "gpt-oss:20b"
             : bare;

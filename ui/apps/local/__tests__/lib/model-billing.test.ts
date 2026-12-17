@@ -63,6 +63,22 @@ const live = (...providers: RunnerProviderStatus[]): RunnerCoverage =>
   runnerCoverage({ online: true, providers })!;
 
 const byId = (rows: AnnotatedModel[], id: string) => rows.find((m) => m.id === id);
+
+describe("manual model entries", () => {
+  it.each([
+    ["Ollama", "ollama", "local:8b"],
+    ["OpenCode", "opencode", "vendor/preview"],
+  ])("keeps %s pins visible exactly once, regardless of discovery", (provider, cli, raw) => {
+    const id = cli + "/" + raw;
+    const custom = model({ id, name: raw, provider, requiresRunner: true, isCustom: true });
+    for (const models of [[], [id]]) {
+      const rows = annotateModels([custom], live(status(cli, { models })));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id, name: raw, connected: true });
+    }
+    expect(annotateModels([custom], null)[0]).toMatchObject({ id, connected: false });
+  });
+});
 const ids = (rows: AnnotatedModel[]) => rows.map((m) => m.id);
 
 describe("readyProviders", () => {

@@ -100,13 +100,18 @@ public sealed class AiModelSeederTests : IDisposable
         // Simulate the previous release: a model that ships in this one was never seeded.
         await using var remove = NewContext();
         remove.AiModels.Remove(await remove.AiModels
-            .FirstAsync(m => m.ModelId == "claude-opus-5"));
+            .FirstAsync(m => m.ModelId == "claude-opus-5-5"));
         await remove.SaveChangesAsync();
 
         await using var second = NewContext();
         var (models, _) = await AiModelSeeder.SeedAsync(second, default);
 
         models.Should().Be(1);
+        await using var read = NewContext();
+        var opus = await read.AiModels.SingleAsync(m => m.ModelId == "claude-opus-5-5");
+        opus.IsEnabled.Should().BeTrue();
+        opus.InputRatePer1M.Should().Be(4m);
+        opus.OutputRatePer1M.Should().Be(20m);
     }
 
     public void Dispose()

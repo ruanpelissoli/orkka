@@ -356,7 +356,13 @@ export function annotateModels(
           discoveredEntry(source, id, source.present)
       )
     );
-    rows = [...anchors, ...discovered];
+    // Explicit pins survive incomplete discovery (for example a truncated OpenCode list).
+    // A reported model already uses the catalog row above, so never offer it twice.
+    const manual = chat.filter(
+      (m) => m.isCustom && discoveredProviderFor(m.id) &&
+        !discovered.some((d) => d.id.toLowerCase() === m.id.toLowerCase())
+    );
+    rows = [...anchors, ...discovered, ...manual];
     const savedSource = currentModel ? discoveredProviderFor(currentModel) : undefined;
     if (currentModel && savedSource && !rows.some((m) => isCurrent(m.id))) {
       rows.push(discoveredEntry(savedSource, currentModel, savedSource.absent));
@@ -371,7 +377,7 @@ export function annotateModels(
     const { billing, reason, listed } = decide(cli, m.requiresRunner, coverage);
     const current = isCurrent(m.id);
     // Locally-discovered models the runner does not have are hidden.
-    if (!listed && !current) continue;
+    if (!listed && !current && !m.isCustom) continue;
     annotated.push({
       ...m,
       cli,

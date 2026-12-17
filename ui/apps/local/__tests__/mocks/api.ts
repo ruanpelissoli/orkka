@@ -285,6 +285,7 @@ export const mockApi = {
     breakdown: vi.fn().mockResolvedValue({ items: [] }),
   },
   models: {
+    setCustom: vi.fn(),
     list: vi.fn().mockResolvedValue([
       {
         id: "claude-sonnet-4-6",

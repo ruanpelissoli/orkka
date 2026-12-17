@@ -31,6 +31,7 @@
     "done": "{key} está no quadro."
   },
   "teamModel": {
+    "addModel": "Adicionar modelo",
     "title": "Definir o modelo de todos os agentes",
     "hint": "Coloca a equipe inteira em um único modelo de uma vez. Só aparecem os modelos que o seu runner tem prontos; depois, cada agente ainda pode ser alterado individualmente.",
     "modelLabel": "Modelo para todos os agentes",
@@ -1643,6 +1644,20 @@
     }
   },
   "runnerPage": {
+    "customModels": {
+      "title": "Modelos personalizados",
+      "hint": "Insira o ID exato do modelo aceito pela CLI. Ele será salvo localmente para todos os espaços de trabalho. Sua conta precisa ter acesso ao modelo.",
+      "provider": "Provedor",
+      "modelId": "ID do modelo",
+      "add": "Adicionar modelo",
+      "added": "Modelo {model} adicionado. Selecione-o na página da equipe ou ao criar uma tarefa.",
+      "exists": "O modelo {model} já está na lista.",
+      "removed": "Modelo {model} removido da lista manual. As atribuições existentes foram mantidas.",
+      "error": "Não foi possível salvar o modelo. Confira o ID e tente novamente.",
+      "retry": "Não foi possível carregar a lista de modelos. Tente novamente.",
+      "remove": "Remover",
+      "removeLabel": "Remover {model}"
+    },
     "title": "Máquina",
     "subtitle": "O runner desta máquina: as CLIs de IA e de forge que ele encontrou e a identidade do git com que faz push.",
     "copy": "Copiar",

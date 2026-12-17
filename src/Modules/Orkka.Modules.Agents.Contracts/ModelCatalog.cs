@@ -25,7 +25,9 @@ public static class ModelCatalog
         new("claude-opus-4-8", "Claude Opus 4.8", AiProvider.Anthropic,
             "Long-horizon agentic work and knowledge tasks", SupportsMcp: true),
         new("claude-opus-5", "Claude Opus 5", AiProvider.Anthropic,
-            "Latest Opus — deep reasoning and complex agentic coding", SupportsMcp: true),
+            "Deep reasoning and complex agentic coding", SupportsMcp: true),
+        new("claude-opus-5-5", "Claude Opus 5.5", AiProvider.Anthropic,
+            "Long-running coding tasks and complex reasoning across large codebases", SupportsMcp: true),
         new("claude-fable-5", "Claude Fable 5", AiProvider.Anthropic,
             "Anthropic's most capable model for the hardest reasoning and agentic work", SupportsMcp: true),
         // Non-Anthropic models run through vendor CLIs on the local runner (subscription

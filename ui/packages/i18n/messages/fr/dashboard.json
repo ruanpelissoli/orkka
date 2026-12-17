@@ -31,6 +31,7 @@
     "done": "{key} est sur le tableau."
   },
   "teamModel": {
+    "addModel": "Ajouter un modèle",
     "title": "Définir le modèle de tous les agents",
     "hint": "Passe toute l'équipe sur un même modèle en une seule fois. Seuls les modèles prêts sur votre runner sont proposés ; chaque agent peut ensuite être modifié individuellement.",
     "modelLabel": "Modèle pour tous les agents",
@@ -1643,6 +1644,20 @@
     }
   },
   "runnerPage": {
+    "customModels": {
+      "title": "Modèles personnalisés",
+      "hint": "Saisissez l’identifiant exact du modèle accepté par votre CLI. Il sera enregistré localement pour tous les espaces de travail. Votre compte doit avoir accès au modèle.",
+      "provider": "Fournisseur",
+      "modelId": "Identifiant du modèle",
+      "add": "Ajouter un modèle",
+      "added": "Modèle {model} ajouté. Sélectionnez-le sur la page de l’équipe ou lors de la création d’une tâche.",
+      "exists": "{model} figure déjà dans la liste des modèles.",
+      "removed": "{model} a été retiré de la liste manuelle. Les affectations existantes sont conservées.",
+      "error": "Impossible d’enregistrer le modèle. Vérifiez l’identifiant et réessayez.",
+      "retry": "Impossible de charger la liste des modèles. Réessayez.",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {model}"
+    },
     "title": "Machine",
     "subtitle": "Le runner de cette machine : les CLI d'IA et de forge qu'il a trouvées, et l'identité git avec laquelle il pousse.",
     "copy": "Copier",

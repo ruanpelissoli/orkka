@@ -6,6 +6,27 @@ using Orkka.Modules.Agents.Contracts;
 public class ModelProvidersTests
 {
     [Theory]
+    [InlineData(AiProvider.Anthropic, "claude-opus-5-5", "claude-opus-5-5")]
+    [InlineData(AiProvider.Anthropic, "custom", "custom")]
+    [InlineData(AiProvider.OpenAI, "gpt-test", "gpt-test")]
+    [InlineData(AiProvider.OpenAI, "new-family", "codex/new-family")]
+    [InlineData(AiProvider.Google, "gemini-test", "gemini-test")]
+    [InlineData(AiProvider.Google, "models/new-family", "gemini/models/new-family")]
+    [InlineData(AiProvider.XAI, "grok-test", "grok-test")]
+    [InlineData(AiProvider.XAI, "custom", "grok/custom")]
+    [InlineData(AiProvider.GitHubCopilot, "claude-opus-5.5", "copilot/claude-opus-5.5")]
+    [InlineData(AiProvider.Ollama, "team/Qwen:32b", "ollama/team/Qwen:32b")]
+    [InlineData(AiProvider.OpenCode, "opencode/test", "opencode/opencode/test")]
+    public void ManualModel_RoutesToChosenProvider_AndPreservesCliId(
+        AiProvider provider, string raw, string expected)
+    {
+        var id = ModelProviders.CatalogId(provider, raw);
+        id.Should().Be(expected);
+        ModelProviders.FromModelId(id).Should().Be(provider);
+        ModelProviders.CliId(provider, id).Should().Be(raw);
+    }
+
+    [Theory]
     [InlineData("claude-sonnet-4-6")]
     [InlineData("claude-fable-5")]
     [InlineData("CLAUDE-OPUS-4-8")]

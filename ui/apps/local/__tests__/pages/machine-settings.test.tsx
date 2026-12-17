@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
@@ -31,6 +31,47 @@ describe("MachineSettingsPage", () => {
     expect(screen.getByText("tokens.empty")).toBeInTheDocument();
     expect(screen.queryByText("tokens.generate")).not.toBeInTheDocument();
     expect(screen.queryByText("gettingStarted.title")).not.toBeInTheDocument();
+  });
+
+  it("adds the exact CLI id, refreshes the list and can remove a manual entry", async () => {
+    const model = {
+      id: "opencode/acme/Fast-v2", name: "acme/Fast-v2", provider: "OpenCode",
+      isCustom: true, isEnabled: true,
+    };
+    mockApi.models.list.mockResolvedValueOnce([]).mockResolvedValueOnce([model]).mockResolvedValueOnce([]);
+    mockApi.models.setCustom.mockResolvedValue({ id: model.id, changed: true });
+    await renderPage(<MachineSettingsPage />);
+    const field = screen.getByLabelText("modelId");
+    const provider = screen.getByLabelText("provider");
+    expect(within(provider).getAllByRole("option")).toHaveLength(7);
+    expect(field).toHaveAttribute("placeholder", "claude-opus-5-5");
+    fireEvent.change(provider, { target: { value: "opencode" } });
+    fireEvent.change(field, { target: { value: "  acme/Fast-v2 " } });
+    fireEvent.click(screen.getByRole("button", { name: "add" }));
+    expect(mockApi.models.setCustom).toHaveBeenCalledWith("OpenCode", model.name, true, "");
+    expect(await screen.findByText(model.name)).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "removeLabel" }));
+    expect(mockApi.models.setCustom).toHaveBeenCalledWith("OpenCode", model.name, false, "");
+    await waitFor(() => expect(screen.queryByText(model.name)).not.toBeInTheDocument());
+  });
+
+  it("keeps rejected input for correction and explains an existing model", async () => {
+    mockApi.models.setCustom.mockRejectedValueOnce(new Error("invalid"))
+      .mockResolvedValueOnce({ id: "claude-opus-5-5", changed: false });
+    await renderPage(<MachineSettingsPage />);
+    const input = screen.getByLabelText("modelId");
+    const add = screen.getByRole("button", { name: "add" });
+    expect(add).toBeDisabled();
+    fireEvent.change(input, { target: { value: "--flag" } });
+    fireEvent.click(add);
+    expect(await screen.findByText("error")).toBeInTheDocument();
+    expect(input).toHaveValue("--flag");
+    fireEvent.change(input, { target: { value: "claude-opus-5-5" } });
+    fireEvent.click(add);
+    expect(mockApi.models.setCustom).toHaveBeenCalledWith("Anthropic", "claude-opus-5-5", true, "");
+    expect(await screen.findByText("exists")).toBeInTheDocument();
+    expect(screen.queryByText("error")).not.toBeInTheDocument();
   });
 
   it("explains how to approve repository commands, read-only", async () => {

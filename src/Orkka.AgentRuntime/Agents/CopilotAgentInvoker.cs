@@ -70,9 +70,7 @@ public sealed class CopilotAgentInvoker(
 
     internal static string ToCliModel(string model)
     {
-        var bare = model.StartsWith("copilot/", StringComparison.OrdinalIgnoreCase)
-            ? model["copilot/".Length..]
-            : model;
+        var bare = ModelProviders.CliId(AiProvider.GitHubCopilot, model);
         return string.IsNullOrWhiteSpace(bare) || bare.Equals("copilot", StringComparison.OrdinalIgnoreCase)
             ? "auto"
             : bare;

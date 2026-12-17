@@ -53,9 +53,7 @@ public sealed class OpenCodeAgentInvoker(
     /// through — a bare pair is already in CLI form.</summary>
     internal static string ToCliModel(string model)
     {
-        var bare = model.StartsWith("opencode/", StringComparison.OrdinalIgnoreCase)
-            ? model["opencode/".Length..]
-            : model;
+        var bare = ModelProviders.CliId(AiProvider.OpenCode, model);
         // A namespace with nothing after it carries no provider, and OpenCode cannot guess
         // one — fall back to the anchor rather than shipping an unusable "-m".
         return string.IsNullOrWhiteSpace(bare) || bare.Equals("opencode", StringComparison.OrdinalIgnoreCase)

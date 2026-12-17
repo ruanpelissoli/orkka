@@ -2,6 +2,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "use-intl";
 import { Button, ConfirmDialog, Select, useToast } from "@/components/ui";
 import { RequirePermission } from "@/components/permissions/RequirePermission";
+import { Link } from "@/i18n/navigation";
 import { providerLabel } from "@/lib/constants";
 import { groupModelsByProvider } from "@/lib/utils";
 import { setAgentsModel } from "@/lib/actions";
@@ -63,7 +64,12 @@ function TeamModelControl({ agents, models, projectId }: TeamModelControlProps) 
         data-testid="team-model-control"
         className="mb-6 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4"
       >
-        <h2 className="text-sm font-semibold text-gray-200">{t("title")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-gray-200">{t("title")}</h2>
+          <Link className="text-sm text-cyan-400 hover:text-cyan-300" href="/settings/machine#custom-models">
+            {t("addModel")}
+          </Link>
+        </div>
         <p className="mt-1 text-xs text-gray-400">{t("hint")}</p>
         {ready.length === 0 ? (
           <p className="mt-3 text-xs text-amber-200/90">{t("noReadyModels")}</p>

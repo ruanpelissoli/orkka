@@ -59,7 +59,8 @@ public sealed class DbModelCatalog(
                 m.ModelId, m.DisplayName, m.Provider, m.Kind, m.Description, m.SupportsMcp,
                 m.IsEnabled, m.RequiresRunner, m.ImageProviderKey,
                 m.InputRatePer1M, m.OutputRatePer1M, m.SortOrder,
-                m.CacheReadRatePer1M, m.CacheWriteRatePer1M))
+                m.CacheReadRatePer1M, m.CacheWriteRatePer1M,
+                !m.IsBuiltIn && m.Origin == AiModelOrigin.Admin))
             .ToListAsync(ct);
 
         // An empty list is cached as-is and read back as the shipped catalog by the caller;

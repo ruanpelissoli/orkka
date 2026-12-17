@@ -14,10 +14,11 @@ public static partial class CostCalculator
         // Fable family (above Opus tier). 5.1 is not in the picker (a $10/$50 model on a
         // platform that just moved every default to Sonnet 5), but an agent pinned to it by
         // hand must bill at its own rate rather than the $15/$75 unknown-model tier. Its cache
-        // reads are 0.025x input (CacheProfiles), the one Anthropic model that differs.
+        // reads are 0.025x input (CacheProfiles).
         ["claude-fable-5-1"] = (10.00m, 50.00m),
         ["claude-fable-5"] = (10.00m, 50.00m),
         // Opus family
+        ["claude-opus-5-5"] = (4.00m, 20.00m),
         ["claude-opus-5"] = (5.00m, 25.00m),
         ["claude-opus-4-8"] = (5.00m, 25.00m),
         ["claude-opus-4-7"] = (5.00m, 25.00m),
@@ -202,6 +203,8 @@ public static partial class CostCalculator
         // image on gpt-image-2), no write charge. The vendor-wide 50% rule over-billed them.
         ["gpt-image-2"] = (0.25m, 0.00m),
         ["gpt-image-1"] = (0.25m, 0.00m),
+        // Opus 5.5 reads cached input at $0.20/MTok (5% of input) and writes at $5/MTok.
+        ["claude-opus-5-5"] = (0.05m, 1.25m),
         // Claude Fable 5.1: cache hits at 0.025x the base input price ($0.25/MTok), writes at
         // the usual 1.25x (platform.claude.com pricing, 2026-09-05).
         ["claude-fable-5-1"] = (0.025m, 1.25m),

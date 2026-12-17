@@ -31,6 +31,7 @@
     "done": "{key} is on the board."
   },
   "teamModel": {
+    "addModel": "Add model",
     "title": "Set every agent's model",
     "hint": "Moves the whole team onto one model in one step. Only models your runner has ready are listed; each agent can still be changed on its own afterwards.",
     "modelLabel": "Model for every agent",
@@ -1643,6 +1644,20 @@
     }
   },
   "runnerPage": {
+    "customModels": {
+      "title": "Custom models",
+      "hint": "Enter the exact model ID your CLI accepts. This saves it locally for every workspace. Your account needs access to the model.",
+      "provider": "Provider",
+      "modelId": "Model ID",
+      "add": "Add model",
+      "added": "{model} added. Choose it on the Team page or when creating a task.",
+      "exists": "{model} is already in your model list.",
+      "removed": "Removed {model} from the manual list. Existing assignments stay the same.",
+      "error": "Could not save the model. Check the ID and try again.",
+      "retry": "Could not load the model list. Try again.",
+      "remove": "Remove",
+      "removeLabel": "Remove {model}"
+    },
     "title": "Machine",
     "subtitle": "The runner on this machine: the AI CLIs and forge CLIs it found, and the git identity it pushes with.",
     "copy": "Copy",

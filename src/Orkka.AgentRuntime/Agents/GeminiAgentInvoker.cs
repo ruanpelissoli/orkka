@@ -60,7 +60,7 @@ public sealed class GeminiAgentInvoker(
     // `internal`, not `protected internal`: the type is sealed, so the protected half can
     // never apply — it only produced CS0628. The internal half is what tests actually use.
     internal static string ToGeminiCliModel(string model) =>
-        ApiModelAliases.GetValueOrDefault(model, model);
+        ApiModelAliases.GetValueOrDefault(model, ModelProviders.CliId(AiProvider.Google, model));
 
     protected override ProcessStartInfo BuildStartInfo(AgentRequest request, string model)
         => BuildPsi(request, model, "stream-json", systemFile: null);

@@ -1182,10 +1182,13 @@ export const api = {
   },
 
   models: {
-    /** The admin-managed model catalog. Stable metadata rather than realtime data, so it takes
-     * a long TTL — the Team page and the task form both read it on every render. */
     list: (token: string) =>
       fetchApi<AiModel[]>("/api/models", token, { ttlMs: 300_000 }),
+    setCustom: (provider: string, modelId: string, enabled: boolean, token: string) =>
+      fetchApi<{ id: string; changed: boolean }>("/api/models/custom", token, {
+        method: "PUT",
+        body: JSON.stringify({ provider, modelId, enabled }),
+      }),
   },
 
   agents: {

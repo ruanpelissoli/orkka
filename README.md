@@ -65,6 +65,12 @@ Then choose:
 A new project walks you through this in a short **guided setup**: folder and repositories (branches, pull request or local folder, the commands agents run — with the exact `./orkka commands approve` for any your machine would refuse), a machine check (runner, AI CLI, git identity, repository access, `gh`/`az`), the ticket source with a **dry run** listing exactly which tickets would be pulled (and which become Stories), and the team's models.
 **Nothing is pulled from your tracker until you press Start.** Leave mid-way and the board offers "Finish setup".
 
+#### Adding a model
+
+Open **Settings → Machine → Custom models** or click **Add model** on the **Team** page. Choose Claude, Codex, Gemini, Grok, Copilot, OpenCode or Ollama. Paste the exact ID your CLI accepts and click **Add model**. For example, use `claude-opus-5-5` for Claude, `qwen3-coder:30b` for Ollama or `provider/model` for OpenCode.
+
+Orkka saves the ID in local SQLite for all workspaces. You can select it immediately for an agent or a task. Adding a model makes no provider request, so check that your CLI and account support it. Removing a manual entry leaves existing assignments unchanged.
+
 ### 3. Tickets become tasks
 
 Every ticket assigned to you in a pickup status lands on the board.

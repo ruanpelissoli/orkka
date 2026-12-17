@@ -31,6 +31,7 @@
     "done": "{key} ist auf dem Board."
   },
   "teamModel": {
+    "addModel": "Modell hinzufügen",
     "title": "Modell für alle Agenten festlegen",
     "hint": "Stellt das ganze Team in einem Schritt auf ein Modell um. Angezeigt werden nur Modelle, die dein Runner bereit hat; danach lässt sich jeder Agent weiterhin einzeln ändern.",
     "modelLabel": "Modell für alle Agenten",
@@ -1643,6 +1644,20 @@
     }
   },
   "runnerPage": {
+    "customModels": {
+      "title": "Eigene Modelle",
+      "hint": "Gib die genaue Modell-ID ein, die deine CLI akzeptiert. Sie wird lokal für alle Arbeitsbereiche gespeichert. Dein Konto benötigt Zugriff auf das Modell.",
+      "provider": "Anbieter",
+      "modelId": "Modell-ID",
+      "add": "Modell hinzufügen",
+      "added": "{model} wurde hinzugefügt. Wähle es auf der Teamseite oder beim Erstellen einer Aufgabe aus.",
+      "exists": "{model} ist bereits in deiner Modellliste.",
+      "removed": "{model} wurde aus der manuellen Liste entfernt. Bestehende Zuweisungen bleiben erhalten.",
+      "error": "Das Modell konnte nicht gespeichert werden. Prüfe die ID und versuche es erneut.",
+      "retry": "Die Modellliste konnte nicht geladen werden. Erneut versuchen.",
+      "remove": "Entfernen",
+      "removeLabel": "{model} entfernen"
+    },
     "title": "Rechner",
     "subtitle": "Der Runner auf diesem Rechner: die gefundenen KI- und Forge-CLIs und die Git-Identität, mit der er pusht.",
     "copy": "Kopieren",

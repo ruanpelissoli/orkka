@@ -392,7 +392,7 @@ public sealed class ClaudeAgentInvoker(
         costGuard = null;
         var builder = new ClaudeAgentOptionsBuilder()
             .WithCwd(request.WorktreePath)
-            .WithModel(_defaultModelOverride ?? request.Model ?? DefaultModel)
+            .WithModel(ModelProviders.CliId(AiProvider.Anthropic, _defaultModelOverride ?? request.Model ?? DefaultModel))
             .WithSystemPrompt(request.SystemPrompt)
             .WithStderr(onStderr);
 

@@ -8,9 +8,8 @@ using Microsoft.Extensions.Options;
 
 /// <summary>
 /// Runs xAI agents through the `grok` CLI (Grok Build — xAI's own terminal coding agent,
-/// installed from https://x.ai/cli/install.sh). A conventional vendor CLI, so this looks
-/// much like <see cref="CodexAgentInvoker"/>: catalog ids are bare ("grok-4.6") because
-/// nothing else in the catalog starts with "grok", and no namespace stripping is needed.
+/// installed from https://x.ai/cli/install.sh). Native ids are bare ("grok-4.6") and
+/// custom ids outside the Grok family use a routing prefix.
 ///
 /// Auth is the CLI's own login (a SuperGrok / X Premium Plus subscription). The env
 /// sanitizer blanks XAI_API_KEY; no key is ever injected.
@@ -43,13 +42,10 @@ public sealed class GrokAgentInvoker(
     protected override string InstallHint =>
         "install the grok CLI on that machine, then run `grok` to complete the browser login";
 
-    /// <summary>Catalog ids are already the CLI's ids; only an empty/degenerate value is
-    /// corrected. Kept as a named seam so the model mapping stays visible next to its
-    /// siblings, which all have a namespace to strip.</summary>
     internal static string ToCliModel(string model)
         => string.IsNullOrWhiteSpace(model) || model.Equals("grok", StringComparison.OrdinalIgnoreCase)
             ? "grok-4.6"
-            : model;
+            : ModelProviders.CliId(AiProvider.XAI, model);
 
     protected override string BuildStdin(AgentRequest request) =>
         // A resumed session already holds the system preamble and conversation — only the

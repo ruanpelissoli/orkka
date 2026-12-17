@@ -19,7 +19,8 @@ public sealed record AiModelResponse(
     bool SupportsMcp,
     bool IsEnabled,
     bool RequiresRunner,
-    int SortOrder);
+    int SortOrder,
+    bool IsCustom);
 
 /// <summary>
 /// The model catalog the frontends render. Deliberately does NOT expose rates: this endpoint is
@@ -48,7 +49,7 @@ public sealed class ListModelsEndpoint(IModelCatalog catalog)
             .SelectMany(g => g)
             .Select(m => new AiModelResponse(
                 m.ModelId, m.DisplayName, m.Provider.ToString(), m.Kind.ToString(),
-                m.Description, m.SupportsMcp, m.IsEnabled, m.RequiresRunner, m.SortOrder))
+                m.Description, m.SupportsMcp, m.IsEnabled, m.RequiresRunner, m.SortOrder, m.IsCustom))
             .ToList();
 
         await Send.OkAsync(models, ct);
