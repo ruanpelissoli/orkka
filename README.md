@@ -30,7 +30,7 @@ If you work several jobs or clients at once, each has its own tracker, repositor
 Orkka points a persistent, named AI team (**PM, developers, QA and a reviewer**) at the tickets assigned to you,
 and runs the whole loop on your laptop:
 
-> ticket assigned to you → plan → you approve → code → tests → review → **pull request on your forge** → ticket moves to *Code Review*
+> ticket assigned to you → plan → you approve → code → tests → review → **pull request on your forge** → optional status update to *Code Review*
 
 | | |
 |---|---|
@@ -58,9 +58,9 @@ Orkka finds Git repositories automatically. Check any plain folders you also wan
 
 Add a Jira Cloud, Azure DevOps or GitHub Projects connection. The token goes straight into your OS secret store and never into Orkka's database.
 For GitHub you can skip the token entirely and use your own `gh` login (github.com, or your GHE.com host for Enterprise Managed Users): Orkka asks `gh` for it at each call and stores nothing.
-Then choose:
-- which statuses to **pick up** from (for example *To Do*);
-- what each step **moves the ticket to** (*In Progress*, *Code Review*, …, or *don't change*).
+Choose the statuses to **pick up** from, such as *To Do* or *Reopened*. New ticket sources leave **Ticket status sync** off. Turning it on lets you choose which steps move the ticket. Existing sources keep their saved settings.
+
+Under **Workflow options**, enter alternative status names separated by a vertical bar, such as `Active | In Progress`. Jira can require a transition through another status. Enter only approved intermediate destinations in **Allowed intermediate statuses**, separated by commas. Each intermediate move changes the real ticket and can trigger notifications. Orkka prefers a direct transition and stops if no configured path is available. If a move fails repeatedly, check the reason on the task, correct the mapping and save it to retry.
 
 A new project walks you through this in a short **guided setup**: folder and repositories (branches, pull request or local folder, the commands agents run — with the exact `./orkka commands approve` for any your machine would refuse), a machine check (runner, AI CLI, git identity, repository access, `gh`/`az`), the ticket source with a **dry run** listing exactly which tickets would be pulled (and which become Stories), and the team's models.
 **Nothing is pulled from your tracker until you press Start.** Leave mid-way and the board offers "Finish setup".
@@ -74,6 +74,13 @@ Orkka saves the ID in local SQLite for all workspaces. You can select it immedia
 ### 3. Tickets become tasks
 
 Every ticket assigned to you in a pickup status lands on the board.
+
+**Ticket context.** Orkka imports the description, available acceptance criteria and reproduction steps, and up to 30 recent comments per fetch. New comments reach the next agent turn. Prompts have size limits. Eligible Jira and Azure DevOps attachments are cached on the runner and copied into `.orkka/context/attachments/` for the agent. The limits are 25 MiB per file and 100 MiB per ticket. Videos, archives, executables and failed downloads stay listed. GitHub Projects preserves issue and comment Markdown. Attach linked images directly to the Orkka task when needed. Image inspection depends on the selected CLI and model.
+
+**Multiple repositories.** When a ticket spans repositories, each repository gets a task. They share ticket feedback and files. If the planner misses a repository or fails, Orkka queues the selected repositories in order. Each waits for the previous task to complete. The ticket reaches the published or merged step only when the whole group does. To recover an existing single-repository task, open the submitted task and use **Add repositories** before it merges. The current repository runs first, followed by your selections in order.
+
+**Returned tickets.** In the ticket source, set **Follow up after these statuses** to the exact completed names, for example `Done | Closed`. Leave it empty to disable follow-ups. Orkka must have observed one of those statuses. After all repositories have merged or landed locally, returning the ticket to a pickup status assigned to you creates a fresh task with the latest feedback. It uses the original repositories and your current pickup rules. With auto-start off, the follow-up waits in Drafting. The original delivery stays intact. This rule excludes shared stories, pinned imports, archived work and open pull requests.
+
 Orkka opens on the **workspace board**: every task of the workspace (one per job) across all its projects, with a filter to narrow it to one project.
 A **Story** with sub-tasks (on GitHub: an issue with sub-issues) becomes one shared branch with one pull request, and its sub-tasks are worked in tracker order.
 
@@ -92,14 +99,13 @@ For a Story, every sub-task is reviewed on **its own change only**, even on the 
 
 ### 5. Discuss before (or after) it runs
 
-The **Discuss** tab is a direct, read-only chat with the task's agent about the ticket, the repository and the plan.
-"Post a summary to task" turns the conversation into instructions for the run.
+In **Discuss**, pick an agent and chat about the ticket, repository or plan. The conversation stays separate until you apply a reply or a summary. The action answers a pending question, requests plan changes during approval, or posts context for the next turn. It applies to that task only. A chat message alone does not restart a completed task.
 
 <p align="center"><img src="docs/images/discuss.png" alt="The Discuss tab: the reviewer agent asks which repository to look at, with clickable answers" width="860"></p>
 
 ### 6. The pull request is yours
 
-When review passes, Orkka pushes the branch and opens the PR **with your own forge CLI**, and the ticket moves to the status you mapped.
+When review passes, Orkka pushes the branch and opens the PR **with your own forge CLI**, and, if status sync is enabled, moves the ticket to the status you mapped.
 Your team reviews and merges it like any other PR. Orkka never merges on your forge.
 
 ---

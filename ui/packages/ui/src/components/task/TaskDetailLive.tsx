@@ -13,6 +13,7 @@ import { AttachmentGallery } from "./AttachmentGallery";
 import { TaskDocumentsCard } from "./TaskDocumentsCard";
 import { TaskDocumentationCard } from "./TaskDocumentationCard";
 import { TaskDependenciesCard } from "./TaskDependenciesCard";
+import { ExtendTaskRepositories } from "./ExtendTaskRepositories";
 import { TaskGroupPanel } from "./TaskGroupPanel";
 import { ExecutionHistory } from "./ExecutionHistory";
 import { ViewCodeChangesButton } from "./ViewCodeChangesButton";
@@ -602,6 +603,9 @@ function TaskDetailLive({
 
         {/* The other repositories' halves — the only place the shared contract and the merge
             gate are visible. Renders nothing for an ordinary single-repo task. */}
+        {repos && has("TasksEdit") && has("TasksCreate") && has("TasksExecute") && (
+          <ExtendTaskRepositories task={localTask} repos={repos} onChanged={handleRefresh} />
+        )}
         <TaskGroupPanel
           groupId={localTask.groupId}
           projectId={projectId}

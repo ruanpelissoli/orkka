@@ -122,4 +122,7 @@ public sealed record TrackerStatusMap(
     string? Developing = null,
     string? InReview = null,
     string? PrOpened = null,
-    string? Merged = null);
+    string? Merged = null,
+    string? Via = null,
+    bool WriteBack = true,
+    string? ReopenFrom = null);

@@ -368,6 +368,15 @@
     "ruleRemove": "Regel für {value} entfernen",
     "defaultRepoLabel": "Standard-Repository",
     "defaultRepoNone": "Keins — die KI wählt oder fragt dich",
+    "syncOn": "Orkka kann den Ticketstatus in den folgenden Schritten aktualisieren.",
+    "reopenFrom": "Nach diesen Status erneut bearbeiten",
+    "reopenHint": "Zum Deaktivieren leer lassen. Endstatus eingeben, z. B. Erledigt | Geschlossen. Kehrt ein ausgeliefertes Ticket in deinen Eingang zurück, erstellt Orkka eine neue Aufgabe mit aktuellem Feedback gemäß deinen Regeln. Gilt nicht für gemeinsame Storys und angeheftete Importe.",
+    "syncOff": "Orkka liest Tickets, ohne ihren Status zu ändern. Die Zuordnungen bleiben gespeichert.",
+    "workflowOptions": "Workflow-Optionen",
+    "viaLabel": "Erlaubte Zwischenschritte",
+    "viaHint": "Wenn Jira keinen direkten Wechsel anbietet, kann Orkka diese Schritte durchlaufen. Trenne die Namen mit Kommas. Leer lassen, um nur direkte Wechsel zuzulassen.",
+    "aliasHint": "Gib weitere zulässige Namen in der gewünschten Reihenfolge ein, getrennt durch |. Orkka prüft vor der Auswahl die verfügbaren Status.",
+    "aliasLabel": "Alternativen für {step}",
     "statusMapTitle": "Ticket-Status-Sync",
     "statusMapHint": "Setze das Ticket bei jedem Orkka-Schritt auf einen Status aus dem eigenen Workflow des Projekts.",
     "statusMapNote": "Tickets gehen nie zurück; Schritte auf „Nicht ändern“ werden übersprungen.",
@@ -2507,6 +2516,12 @@
       "dirtyHeader": "{tool} · {when}",
       "dirtyNote": "hat die Datei so geändert, dass keine Vorschau möglich ist"
     }
+  },
+  "extendRepos": {
+    "title": "Repositorys hinzufügen",
+    "hint": "Diese Aufgabe bleibt erhalten. Pro ausgewähltem Repository folgt eine Aufgabe in der gewählten Reihenfolge, sobald diese Aufgabe abgeschlossen ist.",
+    "queue": "In die Warteschlange",
+    "error": "Repositorys konnten nicht hinzugefügt werden. Aktualisiere die Aufgabe und versuche es erneut."
   },
   "taskGroup": {
     "title": "Repository-übergreifende Aufgabe",

@@ -368,6 +368,15 @@
     "ruleRemove": "Quitar la regla de {value}",
     "defaultRepoLabel": "Repositorio predeterminado",
     "defaultRepoNone": "Ninguno: la IA elige, o te pregunta",
+    "syncOn": "Orkka puede actualizar el estado de los tickets en los pasos siguientes.",
+    "reopenFrom": "Retomar después de estos estados",
+    "reopenHint": "Deja el campo vacío para desactivar. Indica estados finales como Hecho | Cerrado. Cuando un ticket entregado vuelve a tu cola, Orkka crea una tarea con los comentarios recientes y aplica tus reglas de entrada. Excluye historias compartidas e importaciones fijadas.",
+    "syncOff": "Orkka lee los tickets sin cambiar su estado. Se guardan las asignaciones.",
+    "workflowOptions": "Opciones del flujo de trabajo",
+    "viaLabel": "Estados intermedios permitidos",
+    "viaHint": "Si Jira no ofrece una transición directa, Orkka puede pasar por estos estados. Separa los nombres con comas. Déjalo en blanco para exigir una transición directa.",
+    "aliasHint": "Añade otros nombres aceptados en orden, separados por |. Orkka comprueba los estados disponibles antes de elegir.",
+    "aliasLabel": "Alternativas para {step}",
     "statusMapTitle": "Sincronización del estado del ticket",
     "statusMapHint": "En cada paso de Orkka, mueve el ticket a un estado del propio flujo de trabajo del proyecto.",
     "statusMapNote": "El ticket nunca retrocede; los pasos en «No cambiar» se omiten.",
@@ -2507,6 +2516,12 @@
       "dirtyHeader": "{tool} · {when}",
       "dirtyNote": "cambió el archivo de una forma que no se puede previsualizar"
     }
+  },
+  "extendRepos": {
+    "title": "Añadir repositorios",
+    "hint": "Conserva esta tarea y crea una por cada repositorio seleccionado. Se ejecutarán en el orden elegido cuando finalice esta tarea.",
+    "queue": "Poner en cola",
+    "error": "No se pudieron añadir los repositorios. Actualiza la tarea e inténtalo de nuevo."
   },
   "taskGroup": {
     "title": "Tarea entre repositorios",

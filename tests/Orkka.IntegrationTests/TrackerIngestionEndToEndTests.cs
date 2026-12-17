@@ -175,6 +175,171 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
     }
 
     [Fact]
+    public async Task AnImportedTask_CanExpandInPlace_AndOnlyReportsTheWholeGroupPublishedAndMerged()
+    {
+        var (projectId, repos, connection) = await SeedSourceAsync(true, "api", "web", "mobile");
+        using var scope = factory.Services.CreateScope();
+        var trackers = scope.ServiceProvider.GetRequiredService<ITrackersApi>();
+        var tasks = scope.ServiceProvider.GetRequiredService<ITasksApi>();
+        var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        var owner = TestCurrentUser.TestUserId;
+        var org = TestCurrentUser.TestOrgId;
+        var source = (await trackers.SyncAsync(org, owner,
+            new TrackerSyncRequest([connection], "laptop"))).Assignments.Single();
+        var ack = await trackers.ReportAsync(org, owner, new TrackerTicketReport(
+            source.ConfigId, "laptop", true, null, DateTimeOffset.UtcNow, [Intake("SHOP-31", "SHOP-1",
+                Body() with { Attachments = [new TrackerAttachmentMeta("broken.png", 100, "image/png", true)] },
+                new TrackerTicketComment("c1", "Tester", DateTimeOffset.UtcNow, "See broken.png"))]));
+        ack.Accepted.Should().BeTrue(ack.Error);
+        var task = await db.Tasks.IgnoreQueryFilters().SingleAsync(t => t.ProjectId == projectId);
+        var originalTitle = task.Title;
+        var endpoint = $"/api/tasks/{task.Id}/repositories";
+        task.CurrentLane = Lane.Developing;
+        task.Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Active;
+        await db.SaveChangesAsync();
+
+        var invalid = await _client.PostAsJsonAsync(endpoint, new { repoIds = new[] { Ulid.NewUlid() } });
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var request = new { repoIds = new[] { repos[2], repos[1], repos[2] } };
+        var added = await _client.PostAsJsonAsync(endpoint, request);
+        added.StatusCode.Should().Be(HttpStatusCode.NoContent, await added.Content.ReadAsStringAsync());
+        (await _client.PostAsJsonAsync(endpoint, request)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        db.ChangeTracker.Clear();
+        var members = await db.Tasks.IgnoreQueryFilters().Where(t => t.ProjectId == projectId)
+            .OrderBy(t => t.Number).ToListAsync();
+        members.Select(t => t.RepoId).Should().Equal(repos[0], repos[2], repos[1]);
+        members[0].Title.Should().Be(originalTitle);
+        members[0].Id.Should().Be(task.Id);
+        members[0].GroupId.Should().NotBeNull();
+        members.Count(t => t.ExternalRef != null).Should().Be(1);
+        members.Should().OnlyContain(t => t.GroupId == members[0].GroupId);
+        var ids = members.Select(t => t.Id).ToArray();
+        var siblingContext = await trackers.GetTicketContextAsync(ids[2]);
+        siblingContext!.TicketKey.Should().Be("SHOP-31");
+        siblingContext.Attachments.Single().FileName.Should().Be("broken.png");
+        (await tasks.GetConversationMessagesAsync(ids[1])).Should()
+            .Contain(m => m.Role == "tracker" && m.Content.Contains("See broken.png"));
+        (await tasks.GetTasksWithUnmetDependenciesAsync(ids)).Should().BeEquivalentTo(ids[1..]);
+
+        members[0].Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Completed;
+        members[0].CurrentLane = Lane.Done;
+        members[0].PublishedPrUrl = "https://example.test/api/pull/3";
+        members[0].IsMerged = true;
+        await db.SaveChangesAsync();
+        var partial = (await tasks.GetTrackerTaskStatesAsync([task.Id])).Single();
+        partial.PublishedPrUrl.Should().BeNull();
+        partial.ForgeMerged.Should().BeFalse();
+        (await tasks.GetTasksWithUnmetDependenciesAsync(ids)).Should().BeEquivalentTo(new[] { ids[2] });
+
+        members[0].OwnershipLost = true;
+        await db.SaveChangesAsync();
+        (await tasks.ListQueuedTasksAsync()).Should().NotContain(t => t.Id == ids[1]);
+        (await tasks.TryClaimTaskAsync(ids[1], "test", TimeSpan.FromMinutes(1))).Should().BeFalse();
+
+        members[0].OwnershipLost = false;
+        members[1].PublishedPrUrl = "https://example.test/mobile/pull/1";
+        members[2].IsMerged = true; // a local folder
+        await db.SaveChangesAsync();
+        var published = (await tasks.GetTrackerTaskStatesAsync([task.Id])).Single();
+        published.PublishedPrUrl.Should().NotBeNull();
+        published.ForgeMerged.Should().BeFalse();
+        members[1].IsMerged = true;
+        await db.SaveChangesAsync();
+        (await tasks.GetTrackerTaskStatesAsync([task.Id])).Single().ForgeMerged.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(TrackerKinds.Jira, "SHOP-52", "https://acme.atlassian.net", true)]
+    [InlineData(TrackerKinds.Jira, "SHOP-52", "https://acme.atlassian.net", false)]
+    [InlineData(TrackerKinds.AzureDevOps, "52", "https://dev.azure.com/acme", true)]
+    [InlineData(TrackerKinds.GitHub, "acme/shop#52", "https://github.com", true)]
+    public async Task ReturnedTicket_AfterDelivery_FollowsTheSourceRuleExactlyOnce(
+        string kind, string ticketKey, string siteUrl, bool enabled)
+    {
+        var (projectId, repoIds, connection) = await SeedSourceAsync();
+        using var scope = factory.Services.CreateScope();
+        var trackers = scope.ServiceProvider.GetRequiredService<ITrackersApi>();
+        var tasks = scope.ServiceProvider.GetRequiredService<ITasksApi>();
+        var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        var trackerDb = scope.ServiceProvider.GetRequiredService<TrackersDbContext>();
+        var config = await trackerDb.ProjectConfigs.IgnoreQueryFilters().SingleAsync(c => c.ProjectId == projectId);
+        var account = await trackerDb.Connections.IgnoreQueryFilters().SingleAsync(c => c.Id == config.TrackerConnectionId);
+        account.Kind = kind;
+        account.SiteUrl = siteUrl;
+        config.ScopeMode = TrackerScopeMode.All;
+        if (kind == TrackerKinds.GitHub)
+        {
+            config.Scope = "acme";
+            config.BoardId = "PVT_1";
+            config.StatusField = "Status";
+        }
+        config.StatusMapJson = enabled ? """{"writeBack":false,"reopenFrom":"Closed | Done"}""" : "{}";
+        await trackerDb.SaveChangesAsync();
+        // Sync acquires the lease via ExecuteUpdate in a separate request.
+        trackerDb.ChangeTracker.Clear();
+        var owner = TestCurrentUser.TestUserId;
+        var org = TestCurrentUser.TestOrgId;
+        var sync = new TrackerSyncRequest([connection], "laptop", [TrackerSyncFeatures.Boards, TrackerSyncFeatures.GitHub]);
+        var source = (await trackers.SyncAsync(org, owner, sync)).Assignments.Single();
+        async Task Report(TrackerTicket ticket)
+        {
+            var ack = await trackers.ReportAsync(org, owner, new TrackerTicketReport(
+                source.ConfigId, "laptop", true, null, DateTimeOffset.UtcNow.AddHours(-1), [ticket]));
+            ack.Accepted.Should().BeTrue(ack.Error);
+        }
+
+        var original = Intake(ticketKey, null, Body()) with { Url = siteUrl + "/issues/52" };
+        await Report(original);
+        var prior = await db.Tasks.IgnoreQueryFilters().SingleAsync(t => t.ProjectId == projectId);
+        prior.CurrentLane = Lane.Done;
+        prior.IsMerged = true;
+        prior.Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Completed;
+        await db.SaveChangesAsync();
+        await Report(original with { InIntake = false, Status = "Done", StatusCategory = "done", Body = null });
+        var link = await trackerDb.TicketLinks.IgnoreQueryFilters().SingleAsync(l => l.ProjectId == projectId);
+        link.SyncedPhase = TrackerPhase.Merged;
+        await trackerDb.SaveChangesAsync();
+        await trackers.SyncAsync(org, owner, sync);
+        link.TrackingEndedAt.Should().NotBeNull();
+
+        var when = DateTimeOffset.UtcNow;
+        // The host accepts the runner's normalized attachment metadata. The GitHub
+        // client currently supplies Markdown links and no downloaded files.
+        var returned = Intake(ticketKey, null, Body() with
+        {
+            Attachments = kind == TrackerKinds.GitHub ? [] : [new TrackerAttachmentMeta("regression.png", 200, "image/png", true)],
+            Description = "Totals fail for a refunded invoice."
+        }, new TrackerTicketComment("1", "Tester", when, "Total is negative."),
+           new TrackerTicketComment("2", "Tester", when, "See regression.png.")) with { Url = original.Url, ContentHash = "h2" };
+        await Report(returned with { AssignedToMe = false });
+        link.TaskId.Should().Be(prior.Id);
+        await Report(returned);
+        await Report(returned);
+
+        var rows = await db.Tasks.IgnoreQueryFilters().AsNoTracking().Where(t => t.ProjectId == projectId).ToListAsync();
+        rows.Should().HaveCount(enabled ? 2 : 1);
+        rows.Single(t => t.Id == prior.Id).IsMerged.Should().BeTrue();
+        if (!enabled) return;
+        var next = rows.Single(t => t.Id != prior.Id);
+        next.RepoId.Should().Be(repoIds.Single());
+        next.Description.Should().Contain("refunded invoice");
+        next.CurrentLane.Should().Be(Lane.Drafting, "automatic submission is off");
+        link.TaskId.Should().Be(next.Id);
+        link.SyncedPhase.Should().Be(TrackerPhase.None);
+        link.TrackingEndedAt.Should().BeNull();
+        var context = await trackers.GetTicketContextAsync(next.Id);
+        context!.TicketKey.Should().Be(ticketKey);
+        if (kind == TrackerKinds.GitHub) context.Attachments.Should().BeEmpty();
+        else context.Attachments.Single().FileName.Should().Be("regression.png");
+        var comments = (await tasks.GetConversationMessagesAsync(next.Id)).Where(m => m.Role == "tracker").ToList();
+        comments.Should().HaveCount(2);
+        comments.Should().Contain(m => m.Content.Contains("negative"));
+        comments.Should().Contain(m => m.Content.Contains("regression.png"));
+        (await tasks.GetTaskSnapshotAsync(next.Id))!.IsTrackerFollowUp.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task NoEpic_SeveralRepositories_RunnerOffline_TheTaskAsks_AndTheAnswerSetsTheRepository()
     {
         var (projectId, repoIds, connectionKey) = await SeedSourceAsync(withEpic: false, "shop-api", "shop-web");

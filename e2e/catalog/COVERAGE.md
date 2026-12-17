@@ -1,6 +1,6 @@
 # Catalogue coverage
 
-Generated 2026-11-20T18:19:15.977Z. 763 cases in 38 files; 47 linked to a spec.
+Generated 2026-12-17T19:13:20.491Z. 768 cases in 38 files; 47 linked to a spec.
 
 | Area | Title | Cases | P0 | Linked | P0 linked | automated | planned | manual | blocked |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -33,22 +33,22 @@ Generated 2026-11-20T18:19:15.977Z. 763 cases in 38 files; 47 linked to a spec.
 | RUN | Runner — My Runner settings, tokens, presence and the ./orkka CLI | 35 | 6 | 1 | 0 | 1 | 29 | 5 | 0 |
 | RURL | Repositories by URL — any git remote, forge detection, runner access check | 12 | 6 | 0 | 0 | 0 | 12 | 0 | 0 |
 | SES | Interactive sessions — live pair-programming on a real branch | 15 | 3 | 0 | 0 | 0 | 12 | 3 | 0 |
-| SET | Settings — account, preferences, organization, project settings | 32 | 1 | 1 | 0 | 1 | 31 | 0 | 0 |
+| SET | Settings — account, preferences, organization, project settings | 33 | 1 | 1 | 0 | 1 | 32 | 0 | 0 |
 | SKL | Skills — project skill library (SKILL.md playbooks) | 12 | 1 | 0 | 0 | 0 | 12 | 0 | 0 |
 | TCLI | Tracker CLI — `./orkka tracker add|list|test|remove` | 15 | 5 | 7 | 4 | 7 | 6 | 2 | 0 |
 | TEAM | Team — agent roster, configuration, chat | 37 | 2 | 0 | 0 | 0 | 37 | 0 | 0 |
 | TING | Tracker polling and ingestion — tickets become tasks | 34 | 9 | 1 | 1 | 1 | 31 | 2 | 0 |
-| TSK | Tasks — list, create form, detail, actions, sidebar cards | 52 | 6 | 0 | 0 | 0 | 52 | 0 | 0 |
+| TSK | Tasks — list, create form, detail, actions, sidebar cards | 54 | 6 | 0 | 0 | 0 | 54 | 0 | 0 |
 | TSRC | Ticket source — a project's Jira / Azure DevOps configuration | 29 | 11 | 9 | 7 | 9 | 18 | 2 | 0 |
-| TWB | Tracker status write-back — Started, PR opened, Merged | 15 | 5 | 2 | 2 | 2 | 13 | 0 | 0 |
+| TWB | Tracker status write-back — Started, PR opened, Merged | 17 | 5 | 2 | 2 | 2 | 15 | 0 | 0 |
 | WSP | Workspaces — one Orkka org per job, switcher, X-Orkka-Workspace isolation | 13 | 5 | 7 | 5 | 7 | 5 | 1 | 0 |
 
 ## By mode
 
 | Mode | Cases |
 |---|---:|
-| all | 391 |
+| all | 394 |
 | hybrid-folder | 64 |
 | hybrid-repo | 227 |
 | offline | 19 |
-| tracker | 94 |
+| tracker | 96 |

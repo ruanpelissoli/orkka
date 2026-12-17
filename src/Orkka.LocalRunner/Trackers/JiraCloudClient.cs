@@ -759,35 +759,67 @@ public sealed partial class JiraCloudClient(HttpClient http) : ITrackerClient, I
     /// </summary>
     public async Task<bool> TransitionAsync(TrackerCredential c, string ticketKey, string ticketId, string targetStatus, CancellationToken ct)
     {
-        var key = Uri.EscapeDataString(ticketKey);
-        var issue = TrackerHttp.Parse(
-            await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Get, $"{c.SiteUrl}/rest/api/3/issue/{key}?fields=status", c), ticketKey, ct),
-            Name);
-        var current = issue.Prop("fields").Prop("status").Str("name") ?? "";
-        if (string.Equals(current.Trim(), targetStatus.Trim(), StringComparison.OrdinalIgnoreCase))
-            return false;
+        return (await MoveAsync(c, new TrackerTransition("", "", ticketKey, ticketId, targetStatus, ""), ct)).Moved;
+    }
 
-        var transitions = TrackerHttp.Parse(
-            await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Get, $"{c.SiteUrl}/rest/api/3/issue/{key}/transitions", c), ticketKey, ct),
-            Name).Prop("transitions").Items().ToList();
-        var pick = transitions.FirstOrDefault(t => Same(t.Prop("to").Str("name"), targetStatus));
-        if (pick.ValueKind == JsonValueKind.Undefined)
-            pick = transitions.FirstOrDefault(t => Same(t.Str("name"), targetStatus));
-        if (pick.ValueKind == JsonValueKind.Undefined || pick.Str("id") is not { } transitionId)
+    public async Task<bool> TransitionAsync(TrackerCredential c, TrackerTransition t, CancellationToken ct)
+        => (await MoveAsync(c, t, ct)).Moved;
+
+    public async Task<TrackerMove> MoveAsync(TrackerCredential c, TrackerTransition t, CancellationToken ct)
+    {
+        var url = $"{c.SiteUrl}/rest/api/3/issue/{Uri.EscapeDataString(t.TicketKey)}";
+        var issue = TrackerHttp.Parse(await WriteBackAsync(c,
+            TrackerHttp.Request(HttpMethod.Get, $"{url}?fields=status", c), t.TicketKey, ct), Name);
+        var current = issue.Prop("fields").Prop("status").Str("name")?.Trim() ?? "";
+        var targets = TrackerStatusNames.Targets(t.TargetStatus);
+        if (targets.Length == 0)
+            throw new TrackerException("Choose a Jira destination status.");
+        if (targets.Contains(current, StringComparer.OrdinalIgnoreCase))
+            return new TrackerMove(false, current);
+
+        // Jira offers only transitions valid from the current step. A pass-through is
+        // allowed only by its destination name, never by category or a guessed path.
+        var via = (t.Via ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { current };
+        while (true)
         {
-            var available = transitions
-                .Select(t => t.Prop("to").Str("name") ?? t.Str("name"))
-                .OfType<string>()
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            throw new TrackerException(
-                $"No transition to '{targetStatus}' from '{current}' in this workflow — available: "
-                + (available.Count > 0 ? string.Join(", ", available) : "none") + ".");
-        }
+            var transitions = TrackerHttp.Parse(await WriteBackAsync(c,
+                TrackerHttp.Request(HttpMethod.Get, $"{url}/transitions", c), t.TicketKey, ct), Name)
+                .Prop("transitions").Items().Where(x => x.Str("id") != null).ToList();
+            JsonElement Pick(IEnumerable<string> names, bool byAction = false) =>
+                names.SelectMany(name => transitions.Where(x =>
+                    Same(byAction ? x.Str("name") : x.Prop("to").Str("name"), name))).FirstOrDefault();
 
-        await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Post, $"{c.SiteUrl}/rest/api/3/issue/{key}/transitions", c,
-            new { transition = new { id = transitionId } }), ticketKey, ct);
-        return true;
+            var picked = Pick(targets);
+            if (picked.ValueKind == JsonValueKind.Undefined)
+                picked = Pick(targets, byAction: true);
+            var final = picked.ValueKind != JsonValueKind.Undefined;
+            if (!final)
+                picked = Pick(via.Where(name => !visited.Contains(name)));
+            if (picked.ValueKind == JsonValueKind.Undefined)
+            {
+                var available = transitions.Select(x => x.Prop("to").Str("name") ?? x.Str("name"))
+                    .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                throw new TrackerException(
+                    $"No transition to '{t.TargetStatus}' from '{current}' in this workflow — available: "
+                    + (available.Count > 0 ? string.Join(", ", available) : "none")
+                    + ". Check the destination or configure allowed intermediate statuses in Ticket source.");
+            }
+
+            var next = picked.Prop("to").Str("name")?.Trim() ?? t.TargetStatus;
+            try
+            {
+                await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Post, $"{url}/transitions", c,
+                    new { transition = new { id = picked.Str("id") } }), t.TicketKey, ct);
+            }
+            catch (TrackerException ex) when (visited.Count > 1)
+            {
+                throw new TrackerException($"The ticket reached '{current}'. {ex.Message}");
+            }
+            if (final) return new TrackerMove(true, next);
+            visited.Add(next);
+            current = next;
+        }
     }
 
     private static bool Same(string? a, string b)

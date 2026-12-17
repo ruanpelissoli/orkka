@@ -81,6 +81,8 @@ public interface ITrackerTicketSource
         DateTimeOffset? after, int max, CancellationToken ct);
 }
 
+public sealed record TrackerMove(bool Moved, string Status);
+
 /// <summary>The one thing Orkka writes to a tracker: a ticket's status.</summary>
 public interface ITrackerStatusWriter
 {
@@ -92,4 +94,7 @@ public interface ITrackerStatusWriter
     /// <summary>The move as the host handed it — GitHub needs its project and status field too.</summary>
     Task<bool> TransitionAsync(TrackerCredential credential, TrackerTransition transition, CancellationToken ct)
         => TransitionAsync(credential, transition.TicketKey, transition.TicketId, transition.TargetStatus, ct);
+
+    async Task<TrackerMove> MoveAsync(TrackerCredential credential, TrackerTransition transition, CancellationToken ct)
+        => new(await TransitionAsync(credential, transition, ct), transition.TargetStatus);
 }

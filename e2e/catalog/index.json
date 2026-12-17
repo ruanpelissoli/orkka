@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-20T18:19:15.977Z",
+  "generatedAt": "2026-12-17T19:13:20.491Z",
   "counts": {
-    "total": 763,
+    "total": 768,
     "files": 38,
     "byArea": {
       "ONB": 4,
@@ -14,13 +14,13 @@
       "TSRC": 29,
       "TCLI": 15,
       "BRD": 47,
-      "TSK": 52,
+      "TSK": 54,
       "PLN": 16,
       "PR": 20,
       "RDK": 21,
       "SES": 15,
       "TING": 34,
-      "TWB": 15,
+      "TWB": 17,
       "AIR": 7,
       "TEAM": 37,
       "DSN": 26,
@@ -35,7 +35,7 @@
       "KEY": 19,
       "AUD": 3,
       "RUN": 35,
-      "SET": 32,
+      "SET": 33,
       "NAV": 21,
       "NTF": 11,
       "LWF": 17,
@@ -44,23 +44,23 @@
       "GRD": 8
     },
     "byAutomation": {
-      "planned": 682,
+      "planned": 687,
       "automated": 47,
       "manual": 33,
       "blocked": 1
     },
     "byPriority": {
-      "P1": 368,
+      "P1": 373,
       "P2": 228,
       "P0": 144,
       "P3": 23
     },
     "byMode": {
-      "all": 391,
+      "all": 394,
       "hybrid-repo": 227,
       "hybrid-folder": 64,
       "offline": 19,
-      "tracker": 94
+      "tracker": 96
     },
     "linkedToSpecs": 47
   },
@@ -89,6 +89,7 @@
       "GET /api/audit",
       "GET /api/board",
       "GET /api/board/search",
+      "GET /api/delivery",
       "GET /api/inbox",
       "GET /api/me/api-keys",
       "GET /api/me/runner",
@@ -258,6 +259,7 @@
       "POST /api/tasks/{id}/create-pr",
       "POST /api/tasks/{id}/dependencies",
       "POST /api/tasks/{id}/model-recommendation",
+      "POST /api/tasks/{id}/repositories",
       "POST /api/tasks/{id}/reset",
       "POST /api/tasks/{id}/retry",
       "POST /api/tasks/{id}/spend/continue",
@@ -270,6 +272,7 @@
       "POST /api/tasks/{taskId}/attachments/upload-url",
       "POST /api/tasks/{taskId}/chat",
       "POST /api/tasks/{taskId}/chat/apply",
+      "POST /api/tasks/{taskId}/decision",
       "POST /api/tasks/{taskId}/interactive-session/finish",
       "POST /api/tasks/{taskId}/messages",
       "POST /api/tasks/{taskId}/open-in-editor",
@@ -292,6 +295,7 @@
       "POST /local/launch-codes",
       "POST /local/shutdown",
       "POST /mcp",
+      "PUT /api/models/custom",
       "PUT /api/org",
       "PUT /api/org/ai-provider",
       "PUT /api/org/me/preferences",
@@ -343,6 +347,7 @@
       "/projects/[projectId]/tasks/[taskId]",
       "/projects/[projectId]/tasks/new",
       "/projects/new",
+      "/pulls",
       "/settings",
       "/settings/api-keys",
       "/settings/machine",
@@ -383,6 +388,7 @@
       "errorPage",
       "evidence",
       "executionHistory",
+      "extendRepos",
       "externalTicket",
       "fileViewer",
       "firstRun",
@@ -6130,6 +6136,53 @@
       "tests": []
     },
     {
+      "id": "TSK-060",
+      "area": "TSK",
+      "title": "Extend a submitted ticket across repositories",
+      "file": "catalog/21-tasks.md",
+      "line": 1117,
+      "priority": "P1",
+      "modes": [
+        "all"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/p/[projectId]/tasks/[taskId]",
+        "orkka-ui:packages/ui/src/components/task/ExtendTaskRepositories.tsx",
+        "orkka-api:POST /api/tasks/{id}/repositories",
+        "i18n:extendRepos"
+      ],
+      "since": "2026-12-17",
+      "tests": []
+    },
+    {
+      "id": "TSK-061",
+      "area": "TSK",
+      "title": "Check the delivery report and respond to review feedback",
+      "file": "catalog/21-tasks.md",
+      "line": 1139,
+      "priority": "P1",
+      "modes": [
+        "all"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/pulls",
+        "orkka-api:GET /api/delivery",
+        "orkka-api:POST /api/tasks/{taskId}/decision"
+      ],
+      "since": "2026-12-17",
+      "tests": []
+    },
+    {
       "id": "PLN-001",
       "area": "PLN",
       "title": "Park a submitted task in Plan Ready awaiting approval",
@@ -8869,6 +8922,52 @@
         "orkka-api:src/Modules/Orkka.Modules.SourceControl/Infrastructure/Services/StoryLandingService.cs"
       ],
       "since": "2026-11-19",
+      "tests": []
+    },
+    {
+      "id": "TWB-016",
+      "area": "TWB",
+      "title": "Return a delivered ticket with new feedback",
+      "file": "catalog/28-tracker-writeback.md",
+      "line": 246,
+      "priority": "P1",
+      "modes": [
+        "tracker"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/p/[projectId]/settings",
+        "orkka-api:PUT /api/projects/{projectId}/tracker",
+        "i18n:ticketSource"
+      ],
+      "since": "2026-12-17",
+      "tests": []
+    },
+    {
+      "id": "TWB-017",
+      "area": "TWB",
+      "title": "Restrict Jira moves to configured workflow steps",
+      "file": "catalog/28-tracker-writeback.md",
+      "line": 267,
+      "priority": "P1",
+      "modes": [
+        "tracker"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/p/[projectId]/settings",
+        "orkka-api:PUT /api/projects/{projectId}/tracker",
+        "i18n:ticketSource"
+      ],
+      "since": "2026-12-17",
       "tests": []
     },
     {
@@ -15458,6 +15557,28 @@
         "orkka-api:GET /api/org/ai-provider"
       ],
       "since": "2026-11-19",
+      "tests": []
+    },
+    {
+      "id": "SET-046",
+      "area": "SET",
+      "title": "Register an exact model ID for a provider",
+      "file": "catalog/46-settings.md",
+      "line": 638,
+      "priority": "P1",
+      "modes": [
+        "all"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/settings/machine",
+        "orkka-api:PUT /api/models/custom"
+      ],
+      "since": "2026-12-17",
       "tests": []
     },
     {

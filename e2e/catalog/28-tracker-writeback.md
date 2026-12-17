@@ -242,3 +242,43 @@ since: 2026-11-19
 **Expected**:
 - `#1`'s PR body ends with "Closes e2e-local/app#1" (GitHub links it and closes the issue on merge); the Story's draft/ready PR body ends with "Closes e2e-local/app#40" and "Closes e2e-local/app#41".
 - `#3`'s PR (another repository) has no Closes line. Jira/ADO PRs never get one.
+
+## TWB-016 Return a delivered ticket with new feedback
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/p/[projectId]/settings
+  - orkka-api:PUT /api/projects/{projectId}/tracker
+  - i18n:ticketSource
+since: 2026-12-17
+```
+**Preconditions**
+Use an assigned standalone ticket in a test source.
+**Steps**
+1. Set Follow up after these statuses to Done | Closed. Include Reopened in pickup. Leave status sync and auto-start off.
+2. After all repositories land and Orkka sees Done, add a comment and screenshot, then move the assigned ticket to Reopened. Poll twice.
+3. Repeat with the follow-up field empty and with another assignee.
+**Expected**
+- The first return creates exactly one draft in the original repositories. The previous delivery is unchanged.
+- Check the recent comments and cached Jira or Azure DevOps screenshots. GitHub image links remain in Markdown. Disabled rules and other assignees produce no new work.
+
+## TWB-017 Restrict Jira moves to configured workflow steps
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/p/[projectId]/settings
+  - orkka-api:PUT /api/projects/{projectId}/tracker
+  - i18n:ticketSource
+since: 2026-12-17
+```
+**Preconditions**
+Use the local Jira test server with a configurable workflow.
+**Steps**
+1. Create a source and check the default status sync setting. Enable it, target In Progress and allow Triage as an intermediate status.
+2. Run against a workflow requiring Triage and then one offering only unrelated destinations.
+**Expected**
+- New sources start with status sync off. The first workflow visits Triage once and then moves to In Progress. The second shows the offered destinations after retries without taking an unrelated transition.

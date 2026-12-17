@@ -368,6 +368,15 @@
     "ruleRemove": "Supprimer la règle pour {value}",
     "defaultRepoLabel": "Dépôt par défaut",
     "defaultRepoNone": "Aucun — l’IA choisit, ou vous demande",
+    "syncOn": "Orkka peut modifier le statut des tickets aux étapes ci-dessous.",
+    "reopenFrom": "Reprendre après ces statuts",
+    "reopenHint": "Laisser vide pour désactiver. Saisissez les statuts finaux comme Terminé | Fermé. Si un ticket livré revient dans votre file, Orkka crée une tâche avec les derniers commentaires selon vos règles. Hors stories partagées et imports épinglés.",
+    "syncOff": "Orkka lit les tickets sans modifier leur statut. Les correspondances restent enregistrées.",
+    "workflowOptions": "Options du flux de travail",
+    "viaLabel": "Statuts intermédiaires autorisés",
+    "viaHint": "Si Jira ne propose pas de transition directe, Orkka peut passer par ces statuts. Séparez les noms par des virgules. Laissez vide pour exiger une transition directe.",
+    "aliasHint": "Indiquez les autres noms acceptés dans l’ordre, séparés par |. Orkka vérifie les statuts disponibles avant de choisir.",
+    "aliasLabel": "Autres noms pour {step}",
     "statusMapTitle": "Synchronisation du statut des tickets",
     "statusMapHint": "À chaque étape d’Orkka, passez le ticket à un statut du workflow propre au projet.",
     "statusMapNote": "Un ticket ne recule jamais ; les étapes sur « Ne pas changer » sont ignorées.",
@@ -2507,6 +2516,12 @@
       "dirtyHeader": "{tool} · {when}",
       "dirtyNote": "a modifié le fichier d'une façon qui ne peut pas être prévisualisée"
     }
+  },
+  "extendRepos": {
+    "title": "Ajouter des dépôts",
+    "hint": "Conservez cette tâche et ajoutez une tâche par dépôt sélectionné. Elles seront exécutées dans l’ordre choisi, une fois cette tâche terminée.",
+    "queue": "Mettre en file",
+    "error": "Impossible d’ajouter les dépôts. Actualisez la tâche et réessayez."
   },
   "taskGroup": {
     "title": "Tâche multi-dépôts",

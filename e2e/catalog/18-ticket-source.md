@@ -175,7 +175,7 @@ since: 2026-10-26
 **Steps**:
 1. Open Settings → "Ticket source"; pick the connection (`Jira · <site> · <machine>`); click "Test connection".
 2. Pick "Jira project" SHOP; search epics "check"; add SHOP-1; pick a repository and type `packages/api` as subfolder.
-3. Click "Preview"; map "Started" → In Progress, "Pull request opened" → In Review, "Merged" → Done; Save.
+3. Click "Preview". Enable "Ticket status sync" and map "Planning" to In Progress, "Pull request opened" to In Review and "Merged" to Done. Save.
 **Expected**:
 - "Connected as <account>."; the epic row shows repo + subfolder; "3 tickets would be picked up right now" with the query; "Ticket source saved."; reload shows the same values.
 

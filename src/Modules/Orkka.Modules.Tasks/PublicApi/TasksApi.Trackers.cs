@@ -203,15 +203,31 @@ public sealed partial class TasksApi
             IsArchived: null, DateTimeOffset.UtcNow));
     }
 
+    private IQueryable<Ulid?> TrackerRoots(Ulid taskId)
+        => _db.Tasks.AsNoTracking()
+            .Where(root => root.ExternalRef != null && root.Id != taskId && root.Group != null
+                && root.Group.Kind == TaskGroupKind.CrossRepo
+                && root.Group.Tasks.Any(t => t.Id == taskId && t.ProjectId == root.ProjectId && t.OrgId == root.OrgId))
+            .Select(root => (Ulid?)root.Id);
+
+    public Task<Ulid?> GetTrackerRootTaskIdAsync(Ulid taskId, CancellationToken ct = default)
+        => TrackerRoots(taskId).FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<TrackerTaskState>> GetTrackerTaskStatesAsync(
         IReadOnlyCollection<Ulid> taskIds, CancellationToken ct = default)
     {
         if (taskIds.Count == 0)
             return [];
 
-        return await _db.Tasks.IgnoreQueryFilters().AsNoTracking()
-            .Where(t => taskIds.Contains(t.Id))
-            .Select(t => new TrackerTaskState(
+        // A spanning ticket has one link, on its original task. Include its siblings in
+        // this query so a single repository can never advance the whole ticket to merged.
+        var states = await _db.Tasks.IgnoreQueryFilters().AsNoTracking()
+            .Where(t => taskIds.Contains(t.Id) || t.Group != null && t.Group.Kind == TaskGroupKind.CrossRepo
+                && t.Group.Tasks.Any(root => taskIds.Contains(root.Id)))
+            .Select(t => new
+            {
+                CrossRepo = t.Group != null && t.Group.Kind == TaskGroupKind.CrossRepo,
+                State = new TrackerTaskState(
                 t.Id,
                 t.StartedAt != null || t.HasAgentWorking
                     || (t.CurrentLane != Lane.Drafting && t.CurrentLane != Lane.Ready),
@@ -225,8 +241,42 @@ public sealed partial class TasksApi
                 t.CurrentLane == Lane.CodeReview || t.CurrentLane == Lane.Done
                     || t.Executions.Any(e => e.Lane == Lane.CodeReview),
                 t.GroupId, t.OwnershipLost || t.PendingSpec != null || t.LocalOnly || t.TrialPlan || t.HoldExternal && t.ExternalBlockedBy != null || t.WorkMode == "import" && t.CurrentLane == Lane.Drafting,
-                t.IsMerged && t.PublishedPrUrl != null, true))
+                t.IsMerged && t.PublishedPrUrl != null, true)
+            })
             .ToListAsync(ct);
+
+        var requested = taskIds.ToHashSet();
+        var members = states.Where(row => row.CrossRepo && !row.State.IsArchived)
+            .ToLookup(row => row.State.GroupId, row => row.State);
+        var result = new List<TrackerTaskState>();
+        foreach (var state in states.Select(row => row.State).Where(t => requested.Contains(t.TaskId)))
+        {
+            var group = members[state.GroupId].ToList();
+            // Stories use a separate branch and sub-task lifecycle. Their status is resolved
+            // by TrackerGroupState, never by combining the individual tracker links here.
+            if (group.Count < 2 || state.IsArchived)
+            {
+                result.Add(state);
+                continue;
+            }
+
+            var landed = group.All(t => t.ForgeMerged || t.LandedInFolder);
+            var published = group.All(t => t.PublishedPrUrl != null || t.LandedInFolder);
+            result.Add(state with
+            {
+                Started = group.Any(t => t.Started),
+                Developing = group.Any(t => t.Developing),
+                InReview = group.All(t => t.InReview || t.LandedInFolder || t.PublishedPrUrl != null),
+                PublishedPrUrl = published ? group.FirstOrDefault(t => t.PublishedPrUrl != null)?.PublishedPrUrl : null,
+                LandedInFolder = landed && group.All(t => t.LandedInFolder),
+                ForgeMerged = landed && group.Any(t => t.ForgeMerged),
+                HoldWrites = group.Any(t => t.HoldWrites),
+                SpansRepoIds = group.Where(t => t.RepoId != null)
+                    .OrderByDescending(t => t.TaskId == state.TaskId).ThenBy(t => t.TaskId)
+                    .Select(t => t.RepoId!.Value).Distinct().ToArray(),
+            });
+        }
+        return result;
     }
 
     public async Task AskTrackerRepoAsync(

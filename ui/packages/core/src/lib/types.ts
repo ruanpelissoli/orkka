@@ -3096,6 +3096,11 @@ export interface RemoveTrackerConnectionResponse {
  * is any status name of the project's workflow.
  */
 export interface TrackerStatusMap {
+  /** Turn off writes without discarding the saved workflow. */
+  writeBack?: boolean;
+  reopenFrom?: string | null;
+  /** Only Jira workflows may use these intermediate destinations. */
+  via?: string | null;
   /** The task was created from the ticket. */
   pickedUp?: string | null;
   /** The agent started analysing / planning. */
@@ -3111,7 +3116,7 @@ export interface TrackerStatusMap {
 }
 
 /** The Orkka steps a ticket's status can follow, in pipeline order. */
-export type TrackerStatusStep = keyof TrackerStatusMap;
+export type TrackerStatusStep = Exclude<keyof TrackerStatusMap, "via" | "writeBack" | "reopenFrom">;
 
 /** "All" = every ticket assigned to the owner in an intake status; "Epics" = only these epics'. */
 export type TrackerScopeMode = "All" | "Epics";

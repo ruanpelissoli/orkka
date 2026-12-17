@@ -219,9 +219,18 @@ export function TicketSourceCard({
     initialConfig?.branchTemplate ?? TRACKER_DEFAULT_BRANCH_TEMPLATE
   );
   const [enabled, setEnabled] = useState(initialConfig?.enabled ?? true);
+  const [writeBack, setWriteBack] = useState(initialConfig?.statusMap.writeBack ?? !!initialConfig);
+  const [reopenFrom, setReopenFrom] = useState(initialConfig?.statusMap.reopenFrom ?? "");
+  const [via, setVia] = useState(initialConfig?.statusMap.via ?? "");
   const [statusMap, setStatusMap] = useState<TrackerStatusMap>(
     () => ({ ...(initialConfig?.statusMap ?? {}) })
   );
+  const statusSettings: TrackerStatusMap = {
+    ...Object.fromEntries(TRACKER_STATUS_STEPS.map((step) => [step, statusMap[step] || null])),
+    ...(!writeBack && { writeBack: false }),
+    ...(reopenFrom.trim() && { reopenFrom: reopenFrom.trim() }),
+    ...(kind === "jira" && via.trim() && { via: via.trim() }),
+  };
 
   const [scopes, setScopes] = useState<TrackerScope[]>([]);
   const [boards, setBoards] = useState<TrackerBoard[]>([]);
@@ -310,9 +319,7 @@ export function TicketSourceCard({
     };
   }, [connectionId, isGitHub, scope, boardId, boardName, query]);
 
-  // Statuses (intake + status sync) follow the scope — for GitHub the project's status field —
-  // and bring the defaults with them: a new source takes them whole; a saved one only fills a
-  // Developing / PR-opened step left empty (the steps the first version of the map moved).
+  // Never fill in steps a user explicitly left unmapped on a saved source.
   // Only GitHub's statuses depend on the project and the field; Jira / ADO ask once per scope.
   const statusesBoard = isGitHub ? boardId : "";
   const statusesField = isGitHub ? statusField || GITHUB_DEFAULT_STATUS_FIELD : "";
@@ -330,7 +337,7 @@ export function TicketSourceCard({
       if (startedNew) {
         setStatusMap({ ...defaults.statusMap });
         if (defaults.intakeStatuses.length > 0) setIntakeStatuses([...defaults.intakeStatuses]);
-      } else {
+      } else if (initialConfig?.statusMap.writeBack === undefined) {
         setStatusMap((prev) => ({
           ...prev,
           developing: prev.developing ?? defaults.statusMap.developing ?? null,
@@ -341,7 +348,7 @@ export function TicketSourceCard({
     return () => {
       cancelled = true;
     };
-  }, [connectionId, scope, isGitHub, statusesBoard, statusesField, query, startedNew]);
+  }, [connectionId, scope, isGitHub, statusesBoard, statusesField, query, startedNew, initialConfig?.statusMap.writeBack]);
 
   // Epic search, debounced on the typed text. GitHub has no epics.
   useEffect(() => {
@@ -517,9 +524,7 @@ export function TicketSourceCard({
         includeDescendants: false,
         autoSubmit,
         pollIntervalSeconds: pollSeconds,
-        statusMap: Object.fromEntries(
-          TRACKER_STATUS_STEPS.map((step) => [step, statusMap[step] || null])
-        ) as TrackerStatusMap,
+        statusMap: statusSettings,
         branchTemplate: branchTemplate.trim() || null,
         enabled,
       };
@@ -549,9 +554,7 @@ export function TicketSourceCard({
       includeDescendants,
       autoSubmit,
       pollIntervalSeconds: pollSeconds,
-      statusMap: Object.fromEntries(
-        TRACKER_STATUS_STEPS.map((step) => [step, statusMap[step] || null])
-      ) as TrackerStatusMap,
+      statusMap: statusSettings,
       branchTemplate: branchTemplate.trim() || null,
       enabled,
     };
@@ -605,7 +608,8 @@ export function TicketSourceCard({
       ? [{ id: boardId, name: boardName || boardId }, ...boards]
       : boards;
   const statusNames = statuses.map((s) => s.name);
-  for (const value of Object.values(statusMap)) {
+  for (const step of TRACKER_STATUS_STEPS) {
+    const value = statusMap[step]?.split("|")[0]?.trim();
     if (value && !statusNames.includes(value)) statusNames.push(value);
   }
   const intakeOptions = statuses.map((s) => s.name);
@@ -1176,9 +1180,26 @@ export function TicketSourceCard({
             )}
           </div>
 
+          <Input
+            id="ticket-source-reopen-from"
+            label={t("reopenFrom")}
+            hint={t("reopenHint")}
+            disabled={!canManage}
+            value={reopenFrom}
+            maxLength={500}
+            onChange={(event) => setReopenFrom(event.target.value)}
+          />
+
           {/* Ticket status sync — one row per Orkka step */}
           <div className="space-y-2" data-testid="ticket-source-status-sync">
-            <h3 className="text-sm font-medium text-gray-100">{t("statusMapTitle")}</h3>
+            <ToggleRow
+              label={t("statusMapTitle")}
+              hint={writeBack ? t("syncOn") : t("syncOff")}
+              checked={writeBack}
+              onChange={setWriteBack}
+              disabled={!canManage}
+            />
+            <fieldset disabled={!writeBack || !canManage} className="space-y-2 disabled:opacity-60">
             <p className="text-xs text-gray-400">{t("statusMapHint")}</p>
             <ul className="divide-y divide-white/[0.06] rounded-lg border border-white/[0.06]">
               {TRACKER_STATUS_STEPS.map((step) => (
@@ -1198,7 +1219,7 @@ export function TicketSourceCard({
                   </div>
                   <Select
                     id={`ticket-source-status-${step}`}
-                    value={statusMap[step] ?? ""}
+                    value={statusMap[step]?.split("|")[0]?.trim() ?? ""}
                     onChange={(e) =>
                       setStatusMap((prev) => ({ ...prev, [step]: e.target.value || null }))
                     }
@@ -1216,6 +1237,42 @@ export function TicketSourceCard({
               ))}
             </ul>
             <p className="text-xs text-gray-400">{t("statusMapNote")}</p>
+            <details className="group rounded-lg border border-white/10 p-3">
+              <summary className="cursor-pointer text-sm text-gray-200">{t("workflowOptions")}</summary>
+              <div className="mt-3 space-y-3">
+                {kind === "jira" && (
+                  <Input
+                    id="ticket-source-via"
+                    label={t("viaLabel")}
+                    hint={t("viaHint")}
+                    value={via}
+                    maxLength={500}
+                    onChange={(event) => setVia(event.target.value)}
+                  />
+                )}
+                <p className="text-xs leading-relaxed text-gray-400">{t("aliasHint")}</p>
+                {TRACKER_STATUS_STEPS.filter((step) => statusMap[step]).map((step) => {
+                  const [primary, ...fallbacks] = (statusMap[step] ?? "").split("|");
+                  return (
+                    <Input
+                      key={step}
+                      id={`ticket-source-alias-${step}`}
+                      label={t("aliasLabel", { step: t(`statusStep.${step}`) })}
+                      placeholder={primary.trim()}
+                      maxLength={Math.max(0, 199 - primary.length)}
+                      value={fallbacks.join("|")}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setStatusMap((prev) => ({
+                          ...prev, [step]: value ? primary + "|" + value : primary,
+                        }));
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </details>
+            </fieldset>
           </div>
 
           {/* Behaviour */}

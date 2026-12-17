@@ -216,6 +216,7 @@ describe("TicketSourceCard — GitHub", () => {
       includeDescendants: false,
     });
     expect(body.statusMap).toEqual({
+      writeBack: false,
       pickedUp: null,
       planning: null,
       developing: "In Progress",

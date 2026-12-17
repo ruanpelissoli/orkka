@@ -72,8 +72,8 @@ public sealed class CrossRepoSplitTests : IDisposable
         var numbers = new Mock<ITaskNumberService>();
         var next = 100;
         numbers
-            .Setup(n => n.ReserveAsync(_projectId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => ++next);
+            .Setup(n => n.ReserveRangeAsync(_projectId, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Ulid _, int count, CancellationToken _) => next += count);
 
         return new CrossRepoSplitService(
             runner.Object,
@@ -171,74 +171,68 @@ public sealed class CrossRepoSplitTests : IDisposable
     }
 
     [Fact]
-    public async Task Split_LeavesNoGroupBehind_WhenTheModelRepliesItIsNotNeeded()
+    public async Task SuccessfulTicketSplit_PreservesLatestRequirementsOnEveryMember()
     {
         var (task, group) = await SeedSpanningTaskAsync();
-        _modelReply = """{"contract": null, "parts": []}""";
-
-        await BuildService().SplitAsync(task.Id);
-
-        (await _db.Tasks.FirstAsync(t => t.Id == task.Id)).GroupId.Should().BeNull();
-        (await _db.TaskGroups.FirstAsync(g => g.Id == group.Id)).Status
-            .Should().Be(TaskGroupStatus.Cancelled);
-        (await _db.Tasks.CountAsync()).Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Split_LeavesNoGroupBehind_WhenTheReplyIsUnparseable()
-    {
-        var (task, group) = await SeedSpanningTaskAsync();
-        _modelReply = "I'm afraid I can't do that.";
-
-        await BuildService().SplitAsync(task.Id);
-
-        (await _db.Tasks.FirstAsync(t => t.Id == task.Id)).GroupId.Should().BeNull();
-        (await _db.TaskGroups.FirstAsync(g => g.Id == group.Id)).Status
-            .Should().Be(TaskGroupStatus.Cancelled);
-
-        // The user has to learn why their spanning task became an ordinary one.
-        (await _db.TaskMessages.CountAsync(m => m.TaskId == task.Id)).Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Split_WithTheRunnerOffline_AbandonsHonestly()
-    {
-        var (task, group) = await SeedSpanningTaskAsync();
+        task.ExternalRef = "jira:SHOP-7";
+        task.Description = "The server must reject oversized uploads. See failed.png.";
+        _db.TaskMessages.Add(new TaskMessage
+        {
+            Id = Ulid.NewUlid(), OrgId = _orgId, TaskId = task.Id,
+            Role = "tracker", Content = "Regression on mobile", MessageType = MessageType.ExternalComment,
+        });
+        await _db.SaveChangesAsync();
         _modelReply = GoodReply;
-        _runnerOnline = false;
+        await BuildService().SplitAsync(task.Id);
+        var members = await _db.Tasks.Where(t => t.GroupId == group.Id).ToListAsync();
+        members.Should().HaveCount(2);
+        group.Contract.Should().Contain("POST /api/users");
+        members.Should().OnlyContain(m => m.Description != null && m.Description.Contains("See failed.png"));
+    }
+
+    [Theory]
+    [InlineData("not JSON", true)]
+    [InlineData("{}", false)]
+    [InlineData("""{"contract":null,"parts":[]}""", true)]
+    [InlineData("""{"contract":"X","parts":[{"repo":"api","description":"A"},{"repo":"unknown"}]}""", true)]
+    [InlineData("""{"contract":"X","parts":[{"repo":"web","description":"B"}]}""", true)]
+    public async Task IncompletePlan_QueuesEveryRequestedRepoInOrder(string reply, bool online)
+    {
+        var (task, group) = await SeedSpanningTaskAsync();
+        task.ExternalRef = "jira:SHOP-7";
+        task.WorkMode = "plan";
+        task.RunnerUserId = "owner";
+        await _db.SaveChangesAsync();
+        _modelReply = reply;
+        _runnerOnline = online;
 
         await BuildService().SplitAsync(task.Id);
-
-        (await _db.Tasks.CountAsync()).Should().Be(1, "no member may be created without a plan");
-        (await _db.Tasks.FirstAsync(t => t.Id == task.Id)).GroupId.Should().BeNull();
-        (await _db.TaskGroups.FirstAsync(g => g.Id == group.Id)).Status
-            .Should().Be(TaskGroupStatus.Cancelled);
-
-        var note = await _db.TaskMessages.SingleAsync(m => m.TaskId == task.Id);
-        note.Content.Should().Contain("./orkka start");
+        var members = await _db.Tasks.Where(t => t.GroupId == group.Id).OrderBy(t => t.Number).ToListAsync();
+        members.Select(t => t.RepoId).Should().Equal(_api.Id, _web.Id);
+        members[0].Id.Should().Be(task.Id);
+        members[1].Number.Should().Be(101);
+        members[1].ExternalRef.Should().BeNull();
+        members[1].RunnerUserId.Should().Be("owner");
+        members[1].WorkMode.Should().Be("plan");
+        members[1].Description.Should().Contain("Users should be able to upload an avatar.");
+        group.Status.Should().Be(TaskGroupStatus.Active);
+        group.Contract.Should().Contain("api → web");
+        var edge = await _db.TaskDependencies.SingleAsync();
+        edge.TaskId.Should().Be(members[1].Id);
+        edge.DependsOnTaskId.Should().Be(task.Id);
+        (await _db.TaskMessages.SingleAsync()).Content.Should().Contain("Queued work");
     }
 
     [Fact]
-    public async Task Split_DropsAPartNamingARepoTheProjectDoesNotHave()
+    public async Task CancelledSplit_DoesNotCreateTasks()
     {
         var (task, group) = await SeedSpanningTaskAsync();
-        _modelReply = """
-            {
-              "contract": "### Endpoints\nPOST /x",
-              "parts": [
-                { "repo": "api", "title": "A", "description": "d", "dependsOn": [] },
-                { "repo": "mobile", "title": "B", "description": "d", "dependsOn": [0] }
-              ]
-            }
-            """;
-
-        await BuildService().SplitAsync(task.Id);
-
-        // One usable part is not a split — filing the invented repo's work nowhere and gating
-        // the survivor on it would hang the task.
-        (await _db.Tasks.FirstAsync(t => t.Id == task.Id)).GroupId.Should().BeNull();
-        (await _db.TaskGroups.FirstAsync(g => g.Id == group.Id)).Status
-            .Should().Be(TaskGroupStatus.Cancelled);
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        var act = () => BuildService().SplitAsync(task.Id, stop.Token);
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        (await _db.Tasks.CountAsync()).Should().Be(1);
+        group.Status.Should().Be(TaskGroupStatus.Splitting);
     }
 
     [Fact]

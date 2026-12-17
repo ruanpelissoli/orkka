@@ -195,8 +195,11 @@ internal sealed partial class TrackersApi(
     private async Task<TrackerPollAssignment> AssignmentAsync(
         ProjectTrackerConfig config, TrackerConnection connection, IReadOnlyList<TicketLink> trackedLinks, CancellationToken ct)
     {
+        var map = Features.ProjectConfig.ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
         var known = trackedLinks
-            .Select(l => new TrackerKnownTicket(l.TicketKey, l.ContentHash, l.LastCommentAt))
+            // A return may change only the status or comments. Ask for the full context again.
+            .Select(l => WasDone(l, map) ? new TrackerKnownTicket(l.TicketKey, null, null)
+                : new TrackerKnownTicket(l.TicketKey, l.ContentHash, l.LastCommentAt))
             // Keys Orkka needs read but does not track: a Story's new sub-tasks (so they can
             // join the story) and the parent Story of a sub-task worked on its own (for its
             // context). No hash, so their text travels.
@@ -302,8 +305,12 @@ internal sealed partial class TrackersApi(
             .Where(l => l.ConfigId == config.Id)
             .ToDictionaryAsync(l => l.TicketKey, StringComparer.OrdinalIgnoreCase, ct);
         var tracked = links.Values.Where(l => l.TrackingEndedAt == null).ToList();
-        var started = (await tasksApi.GetTrackerTaskStatesAsync([.. tracked.Select(l => l.TaskId)], ct))
-            .ToDictionary(s => s.TaskId, s => s.Started);
+        var statusMap = Features.ProjectConfig.ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
+        var candidates = report.Tickets.Where(IsNewTaskCandidate).Select(t => t.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var states = (await tasksApi.GetTrackerTaskStatesAsync([.. links.Values
+                .Where(l => l.TrackingEndedAt == null || candidates.Contains(l.TicketKey) && WasDone(l, statusMap))
+                .Select(l => l.TaskId)], ct)).ToDictionary(s => s.TaskId);
         var tracker = TrackerName(connection.Kind);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var router = new ImportContext(config, connection, null)
@@ -337,13 +344,28 @@ internal sealed partial class TrackersApi(
                     {
                         // Imported as part of its Story above; nothing more to sync this poll.
                     }
+                    else if (WasDone(link, statusMap) && IsNewTaskCandidate(ticket)
+                        && ticket.StatusCategory != "done" && ticket.Status is { Length: > 0 } returnedTo
+                        && !TrackerStatusNames.Targets(statusMap.ReopenFrom!).Contains(returnedTo.Trim(), StringComparer.OrdinalIgnoreCase)
+                        && states.TryGetValue(link.TaskId, out var prior) && !prior.IsArchived && !prior.HoldWrites
+                        && (prior.ForgeMerged || prior.LandedInFolder))
+                    {
+                        // Only a return to the owner's actual intake can make a new task. A late
+                        // comment, a duplicate poll or a task still awaiting merge never does.
+                        if (ticket.Body is not null)
+                        {
+                            router.Repos ??= await projectsApi.ListReposAsync(config.ProjectId, ct);
+                            if (await ImportAsync(router, ticket, ct, rework: (link, prior)) is not null)
+                                created++;
+                        }
+                    }
                     else if (link.TrackingEndedAt is null && link.Role == TicketRole.Story)
                     {
                         await ApplyToStoryTicketAsync(link, ticket, tracker, ct);
                     }
                     else if (link.TrackingEndedAt is null)
                     {
-                        await ApplyToTrackedTicketAsync(link, ticket, tracker, started.GetValueOrDefault(link.TaskId), ct);
+                        await ApplyToTrackedTicketAsync(link, ticket, tracker, states.GetValueOrDefault(link.TaskId)?.Started == true, ct);
                     }
                     else if (ticket.InIntake && ticket.AssignedToMe && !link.AssignedToOwner)
                     {
@@ -422,7 +444,17 @@ internal sealed partial class TrackersApi(
         link.ParentKey = ticket.ParentKey ?? link.ParentKey;
         ApplyHierarchy(link, ticket);
         if ((ticket.Status ?? ticket.Body?.Status) is { } status)
+        {
+            // A previously blocked transition may now be available from the new status.
+            if (link.TransitionAttempts > 0 && link.RemoteStatus != null
+                && !string.Equals(link.RemoteStatus.Trim(), status.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                link.TransitionAttempts = 0;
+                link.PendingSince = null;
+                link.LastTransitionError = null;
+            }
             link.RemoteStatus = Truncate(status, 200);
+        }
 
         // A Story's sub-task's assignment and status are judged by the Story pass
         // (ReleaseNotMineMembersAsync); here only closing it before work started retires it.
@@ -492,11 +524,17 @@ internal sealed partial class TrackersApi(
         public IReadOnlyList<RepoSummary>? Repos { get; set; } = repos;
     }
 
+    private static bool WasDone(TicketLink link, TrackerStatusMap map)
+        => link.Role == TicketRole.Standalone && link.AssignedToOwner && !link.Pinned
+            && map.ReopenFrom is { Length: > 0 } names && link.RemoteStatus is { } status
+            && TrackerStatusNames.Targets(names).Contains(status.Trim(), StringComparer.OrdinalIgnoreCase);
+
     /// <param name="parent">A sub-task worked on its own after its Story's pull request closed:
     /// the Story, carried as the task's "Parent story context".</param>
     private async Task<TicketLink?> ImportAsync(
         ImportContext context, TrackerTicket ticket, CancellationToken ct,
-        (string Key, string? Title, string? Description)? parent = null)
+        (string Key, string? Title, string? Description)? parent = null,
+        (TicketLink Link, TrackerTaskState State)? rework = null)
     {
         var config = context.Config;
         var connection = context.Connection;
@@ -510,7 +548,19 @@ internal sealed partial class TrackersApi(
         }
 
         var repos = context.Repos ?? [];
-        var route = await RouteAsync(config, repos, ticket, body, ct);
+        TicketRoute route;
+        if (rework is { } prior)
+        {
+            var ids = prior.State.SpansRepoIds ?? [];
+            // Never redirect an existing ticket to another repository when its original
+            // workspace is no longer configured.
+            if (prior.State.RepoId is not { } primary || !repos.Any(r => r.Id == primary)
+                || ids.Any(id => !repos.Any(r => r.Id == id)))
+                return null;
+            route = new TicketRoute(primary, prior.Link.Subpath, ids, "follow-up", null);
+        }
+        else
+            route = await RouteAsync(config, repos, ticket, body, ct);
         var epicRule = ticket.EpicKey is { } epicKey
             ? config.Epics.FirstOrDefault(e => e.Kind == TrackerRuleKind.Epic
                 && string.Equals(e.EpicKey, epicKey, StringComparison.OrdinalIgnoreCase))
@@ -522,8 +572,12 @@ internal sealed partial class TrackersApi(
         var decision = Decide(config.AutoSubmit, context.Settings, body);
         var result = await tasksApi.CreateTrackerTaskAsync(new TrackerTaskSpec(
             config.OrgId, config.ProjectId, route.RepoId, config.OwnerUserId,
-            ExternalRef(connection, ticket.Key), ticket.Key, ticket.Url,
-            TaskTitle(ticket.Key, body.Title), TaskDescription(body),
+            rework is { } previous ? $"rework:{previous.Link.TaskId}" : ExternalRef(connection, ticket.Key),
+            ticket.Key, ticket.Url,
+            TaskTitle(ticket.Key, body.Title), rework is null ? TaskDescription(body) :
+                $"This ticket returned after delivery. Read the latest ticket comments and inspect the available screenshots. "
+                + "Reproduce the reported failure on the current base, fix it and verify it with a regression test. "
+                + "Ask for clarification if the reason for return is missing.\n\n" + TaskDescription(body),
             MapType(body.Type), MapPriority(body.Priority),
             [.. body.Labels.Take(10)],
             epicLabel,
@@ -560,6 +614,30 @@ internal sealed partial class TrackersApi(
         };
 
         var tracker = TrackerName(connection.Kind);
+        if (rework is { } returned)
+        {
+            // Keep the unique source/key link. The old task, review and PR are immutable.
+            // A retry before the link is saved resolves the same new task via its external ref.
+            var existing = returned.Link;
+            existing.TaskId = result.TaskId;
+            existing.TicketId = link.TicketId;
+            existing.TicketUrl = link.TicketUrl;
+            existing.EpicKey = link.EpicKey;
+            existing.ParentKey = link.ParentKey;
+            existing.RepoId = link.RepoId;
+            existing.TrackingEndedAt = existing.LastCommentAt = existing.PrCheckedAt = null;
+            existing.SyncedAt = existing.PendingSince = null;
+            existing.SyncedPhase = TrackerPhase.None;
+            existing.PendingPhase = null;
+            existing.TransitionAttempts = 0;
+            existing.LastTransitionError = existing.PrState = null;
+            existing.ContentHash = link.ContentHash;
+            existing.RemoteStatus = link.RemoteStatus;
+            existing.AttachmentsJson = link.AttachmentsJson;
+            existing.LastSeenAt = link.LastSeenAt;
+            existing.BlockedByKeysJson = link.BlockedByKeysJson;
+            link = existing;
+        }
         await AddCommentsAsync(link, ticket, tracker, ct);
 
         if (result.Created)
@@ -695,9 +773,10 @@ internal sealed partial class TrackersApi(
 
     private async Task AddCommentsAsync(TicketLink link, TrackerTicket ticket, string tracker, CancellationToken ct)
     {
-        foreach (var comment in ticket.NewComments.OrderBy(c => c.CreatedAt))
+        var watermark = link.LastCommentAt;
+        foreach (var comment in ticket.NewComments.DistinctBy(c => c.Id).OrderBy(c => c.CreatedAt))
         {
-            if (link.LastCommentAt is { } last && comment.CreatedAt <= last)
+            if (watermark is { } last && comment.CreatedAt <= last)
                 continue;
 
             await tasksApi.AddTaskMessageAsync(link.TaskId, "tracker",
@@ -713,6 +792,9 @@ internal sealed partial class TrackersApi(
         // A Story's link points at its first member too; that member's own ticket is its sub-task.
         var link = await db.TicketLinks.IgnoreQueryFilters().AsNoTracking()
             .FirstOrDefaultAsync(l => l.TaskId == taskId && l.Role != TicketRole.Story, ct);
+        if (link is null && await tasksApi.GetTrackerRootTaskIdAsync(taskId, ct) is { } rootId)
+            link = await db.TicketLinks.IgnoreQueryFilters().AsNoTracking()
+                .FirstOrDefaultAsync(l => l.TaskId == rootId && l.Role == TicketRole.Standalone, ct);
         if (link is null)
             return null;
 

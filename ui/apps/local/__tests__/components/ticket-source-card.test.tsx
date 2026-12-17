@@ -253,6 +253,19 @@ describe("TicketSourceCard", () => {
       expect(within(intake).getByRole("button", { name: "Selected" })).toHaveAttribute("aria-pressed", "false");
     });
 
+    it("saves approved Jira transitions and follow-up statuses independently", async () => {
+      mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
+      await show();
+      await statusesLoaded();
+      fireEvent.change(document.getElementById("ticket-source-via")!, { target: { value: " Triage, Accepted " } });
+      fireEvent.change(document.getElementById("ticket-source-reopen-from")!, { target: { value: " Done | Closed " } });
+      fireEvent.click(screen.getByRole("button", { name: "save" }));
+      await waitFor(() => expect(mockApi.trackers.saveProjectConfig).toHaveBeenCalled());
+      const map = mockApi.trackers.saveProjectConfig.mock.calls[0][1].statusMap;
+      expect(map).toMatchObject({ via: "Triage, Accepted", reopenFrom: "Done | Closed" });
+      expect(map.writeBack).not.toBe(false);
+    });
+
     it("saves all six steps, Don't change as null", async () => {
       mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
       runnerAnswers({}, null);
@@ -352,6 +365,7 @@ describe("TicketSourceCard", () => {
     expect(body.scopeMode).toBe("All");
     expect(body.epics).toEqual([]);
     expect(body.intakeStatuses).toEqual(["Selected"]);
+    expect(body.statusMap.writeBack).toBe(false);
     // A single-repo project routes everything there by default.
     expect(body.defaultRepoId).toBe("repo-api");
     expect(body.storyMode).toBe(1);

@@ -679,6 +679,11 @@ export const api = {
       }),
     delete: (taskId: string, token: string) =>
       fetchApi<void>(`/api/tasks/${taskId}`, token, { method: "DELETE" }),
+    extendRepositories: (taskId: string, repoIds: string[], token: string) =>
+      fetchApi<void>(`/api/tasks/${taskId}/repositories`, token, {
+        method: "POST",
+        body: JSON.stringify({ repoIds }),
+      }),
     submit: (taskId: string, token: string) =>
       fetchApi<Task>(`/api/tasks/${taskId}/submit`, token, { method: "POST" }),
     /**

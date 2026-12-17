@@ -123,6 +123,17 @@ public sealed class TicketNormalizerTests
     }
 
     [Fact]
+    public void AttachmentThatBecomesAvailable_RefreshesTheBodyWithoutATicketEdit()
+    {
+        var raw = Ticket(attachments: [new RawAttachment("1", "a.png", 5, "image/png", "https://acme.atlassian.net/a")]);
+        var names = TrackerAttachmentCache.PlanNames(raw.Attachments);
+        var failed = TicketNormalizer.Normalize(raw, names, [new TrackerAttachmentMeta("a.png", 5, "image/png", false)], null, []);
+        var cached = Normalize(raw, failed.ContentHash);
+        cached.Body!.Attachments.Single().Cached.Should().BeTrue();
+        Normalize(raw, cached.ContentHash).Body.Should().BeNull();
+    }
+
+    [Fact]
     public void Hash_IsStable_AndBodyIsNullWhenTheHostHasIt()
     {
         var first = Normalize(Ticket());
@@ -985,7 +996,7 @@ public sealed class TrackerPollerTests : IDisposable
         var ack = _hub.TransitionReports.Single();
         ack.InstanceId.Should().Be(_hub.InstanceId);
         ack.Transitions.Should().Equal(
-            new TrackerTransitionAck("t1", true),
+            new TrackerTransitionAck("t1", true, ActualStatus: "In Progress"),
             new TrackerTransitionAck("t2", false, "This machine no longer holds that tracker connection."));
         ack.PrStates.Should().Equal(new TrackerPrState("p1", "open"));
         _writer.Calls.Should().Equal(("SHOP-12", "In Progress"));

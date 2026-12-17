@@ -45,7 +45,9 @@ public static partial class TicketNormalizer
         var labels = raw.Labels.Select(l => l.Trim()).Where(l => l.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
 
         var hash = ContentHash(title, raw.Type, raw.Priority, description, acceptance, repro,
-            labels, attachments.Select(a => a.FileName));
+            // Retry success must refresh the host's Cached flag even with no edit to the
+            // ticket. Keep the original hash for files already present on this runner.
+            labels, attachments.Select(a => a.Cached ? a.FileName : a.FileName + "\0missing"));
 
         var body = string.Equals(hash, knownHash, StringComparison.Ordinal)
             ? null

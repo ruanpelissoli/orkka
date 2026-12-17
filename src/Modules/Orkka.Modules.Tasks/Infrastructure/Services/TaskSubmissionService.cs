@@ -165,6 +165,18 @@ public sealed class TaskSubmissionService(
             FireDependencyAnalysis(taskId);
     }
 
+    internal async Task ResumeSplitAsync(Ulid taskId, DateTimeOffset cutoff, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var changed = await db.Tasks
+            .Where(t => t.Id == taskId && t.Status == TaskStatus.InQueue && !t.IsArchived
+                && t.Group != null && t.Group.Kind == Contracts.TaskGroupKind.CrossRepo && t.Group.Status == Contracts.TaskGroupStatus.Splitting
+                && (t.DependencyAnalysisStartedAt == null || t.DependencyAnalysisStartedAt <= cutoff))
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.DependencyAnalysisStartedAt, now), ct);
+        if (changed > 0)
+            FireCrossRepoSplit(taskId);
+    }
+
     /// <summary>
     /// Splits a spanning task across its repositories, off the request path.
     ///
@@ -196,7 +208,8 @@ public sealed class TaskSubmissionService(
                 {
                     var scopedDb = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
                     await scopedDb.Tasks
-                        .Where(t => t.Id == taskId)
+                        .Where(t => t.Id == taskId
+                            && (t.Group == null || t.Group.Status != Contracts.TaskGroupStatus.Splitting))
                         .ExecuteUpdateAsync(s => s.SetProperty(
                             t => t.DependencyAnalysisStartedAt, (DateTimeOffset?)null),
                             CancellationToken.None);

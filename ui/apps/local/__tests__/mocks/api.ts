@@ -72,6 +72,7 @@ export const mockApi = {
     forecast: vi.fn().mockResolvedValue(null),
   },
   tasks: {
+    extendRepositories: vi.fn(),
     list: vi.fn().mockResolvedValue([]),
     getChat: vi.fn(),
     applyChat: vi.fn(),

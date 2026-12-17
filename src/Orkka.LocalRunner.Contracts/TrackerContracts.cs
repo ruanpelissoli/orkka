@@ -228,6 +228,7 @@ public sealed record TrackerSyncResponse(
 /// <param name="Phase">"Started", "PrOpened" or "Merged" — informational, for the runner's log.</param>
 /// <param name="BoardId">GitHub: the project (node id) whose status field is set.</param>
 /// <param name="StatusField">GitHub: the single-select field holding the status (null = "Status").</param>
+/// <param name="Via">Jira workflow steps the user explicitly allows before the destination.</param>
 public sealed record TrackerTransition(
     string TransitionId,
     string ConnectionId,
@@ -236,7 +237,16 @@ public sealed record TrackerTransition(
     string TargetStatus,
     string Phase,
     string? BoardId = null,
-    string? StatusField = null);
+    string? StatusField = null,
+    string? Via = null);
+
+public static class TrackerStatusNames
+{
+    // Use a pipe so existing names containing commas remain single statuses.
+    public static string[] Targets(string value) => value
+        .Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+}
 
 /// <summary>A published pull request to look up with the developer's forge CLI.</summary>
 /// <param name="ForgeKind">"github", "azuredevops", "gitlab" (ForgeKind, lower case).</param>
@@ -255,7 +265,7 @@ public sealed record TrackerTransitionReport(
 
 /// <param name="Error">Why the move failed, in the tracker's words — a workflow with no
 /// transition to that status, a missing permission. Never contains the token.</param>
-public sealed record TrackerTransitionAck(string TransitionId, bool Ok, string? Error = null);
+public sealed record TrackerTransitionAck(string TransitionId, bool Ok, string? Error = null, string? ActualStatus = null);
 
 /// <param name="State">"open", "merged" or "closed"; null with an error when the CLI could not say.</param>
 public sealed record TrackerPrState(string CheckId, string? State, string? Error = null);

@@ -112,7 +112,7 @@ public sealed class TrackerTicketPoller(
                     : await cache.EnsureAsync(credential, assignment.ConnectionId, r.Key, r.Attachments, names, token);
 
                 var stateKey = $"{assignment.ConfigId}|{r.Key}";
-                var moved = k is null
+                var moved = k is null || k.ContentHash is null && r.InIntake
                     || !_deliveredUpdatedAt.TryGetValue(stateKey, out var lastDelivered)
                     || lastDelivered != r.UpdatedAt;
                 var comments = moved && !dryRun

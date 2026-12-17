@@ -76,6 +76,19 @@ internal sealed partial class TrackersApi
             var map = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
             var desired = group is not null ? Desired(group, link) : Desired(state!, link);
 
+            // A manual move can resolve even a permanently failed transition. The remote
+            // status comes from polling and never authorizes an unmapped destination.
+            if (NextMove(link.SyncedPhase, desired, map) is { } observed
+                && TrackerStatusNames.Targets(observed.Status).Contains(link.RemoteStatus?.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                link.SyncedPhase = observed.Phase;
+                link.SyncedAt = now;
+                link.PendingPhase = null;
+                link.PendingSince = null;
+                link.TransitionAttempts = 0;
+                link.LastTransitionError = null;
+                await tasksApi.SetTrackerSyncErrorAsync(link.TaskId, null, ct);
+            }
             if (NextMove(link.SyncedPhase, desired, map) is { } move
                 && !(link.PendingPhase == move.Phase && link.PendingSince > now - PendingWindow)
                 && !(link.PendingPhase == move.Phase && link.TransitionAttempts >= MaxTransitionAttempts))
@@ -91,7 +104,8 @@ internal sealed partial class TrackersApi
                 transitions.Add(new TrackerTransition(
                     TransitionId(link.Id, move.Phase), connById[config.TrackerConnectionId].ConnectionKey,
                     link.TicketKey, link.TicketId, move.Status, move.Phase.ToString(),
-                    github ? config.BoardId : null, github ? config.StatusField : null));
+                    github ? config.BoardId : null, github ? config.StatusField : null,
+                    link.Kind == TrackerKinds.Jira ? map.Via : null));
             }
 
             if (group is not null)
@@ -174,7 +188,9 @@ internal sealed partial class TrackersApi
                 continue; // stale or foreign — the next sync hands out what is still due
 
             var map = ProjectTrackerMappers.ParseStatusMap(configs[link.ConfigId].StatusMapJson);
-            var status = StatusFor(map, id.Phase) ?? id.Phase.ToString();
+            if (!map.WriteBack) continue;
+            var status = ack.Ok && !string.IsNullOrWhiteSpace(ack.ActualStatus)
+                ? ack.ActualStatus : StatusFor(map, id.Phase) ?? id.Phase.ToString();
             var tracker = TrackerName(link.Kind);
 
             if (ack.Ok)
@@ -201,7 +217,8 @@ internal sealed partial class TrackersApi
             if (link.TransitionAttempts == MaxTransitionAttempts)
             {
                 await tasksApi.SetTrackerSyncErrorAsync(link.TaskId,
-                    $"Couldn't move {link.TicketKey} to “{status}” in {tracker}", ct);
+                    $"Couldn't move {link.TicketKey} to “{status}” in {tracker}. "
+                    + (link.LastTransitionError ?? "The tracker refused the update."), ct);
                 await tasksApi.AddTaskMessageAsync(link.TaskId, "system",
                     $"Couldn't move {link.TicketKey} to “{status}” in {tracker} after {MaxTransitionAttempts} tries: "
                     + $"{ack.Error ?? "the tracker refused"}. Move it by hand, or fix the status map in the "
@@ -281,6 +298,7 @@ internal sealed partial class TrackersApi
     internal static (TrackerPhase Phase, string Status)? NextMove(
         TrackerPhase synced, TrackerPhase desired, TrackerStatusMap map)
     {
+        if (!map.WriteBack) return null;
         for (var phase = desired; phase > synced; phase--)
         {
             if (StatusFor(map, phase) is { } status)
@@ -289,7 +307,7 @@ internal sealed partial class TrackersApi
         return null;
     }
 
-    private static string? StatusFor(TrackerStatusMap map, TrackerPhase phase)
+    internal static string? StatusFor(TrackerStatusMap map, TrackerPhase phase)
     {
         var status = phase switch
         {

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "use-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { GlassCard } from "@/components/ui";
 import { api } from "@/lib/api";
+import { getDataVersion, subscribeDataRefresh } from "@/lib/data-refresh";
 import { useClientApi } from "@/hooks/use-client-api";
 import type { TaskGroup, TaskGroupMember } from "@/lib/types";
 import { StoryPanel } from "./StoryPanel";
@@ -76,6 +77,7 @@ function MemberRow({ member, projectId }: { member: TaskGroupMember; projectId: 
 function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGroupPanelProps) {
   const t = useTranslations("dashboard.taskGroup");
   const withToken = useClientApi();
+  const revision = useSyncExternalStore(subscribeDataRefresh, getDataVersion, getDataVersion);
   const [loadedGroup, setGroup] = useState<TaskGroup | null>(null);
   // No group id means no group, whatever an earlier id loaded.
   const group = groupId ? loadedGroup : null;
@@ -106,7 +108,7 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
     return () => {
       cancelled = true;
     };
-  }, [groupId, projectId, withToken]);
+  }, [groupId, projectId, withToken, revision]);
 
   if (!group) return null;
 

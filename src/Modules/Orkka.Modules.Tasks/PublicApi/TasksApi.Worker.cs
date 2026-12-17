@@ -50,6 +50,14 @@ public sealed partial class TasksApi
             .ToList();
     }
 
+    // Only the originating member owns the tracker link. A reassignment, change of spec
+    // or external blocker on that ticket must also pause its other repositories.
+    private static readonly System.Linq.Expressions.Expression<Func<TaskEntity, bool>> GroupAllowsWork =
+        t => t.Group == null || t.Group.Kind != TaskGroupKind.CrossRepo
+            || !t.Group.Tasks.Any(root => root.ExternalRef != null
+                && (root.IsArchived || root.OwnershipLost || root.PendingSpec != null || root.TrialPlan
+                    || root.ResetRequestedAt != null || root.HoldExternal && root.ExternalBlockedBy != null));
+
     public async Task<IReadOnlyList<QueuedTaskInfo>> ListQueuedTasksAsync(CancellationToken ct = default)
         => await _db.Tasks
             .AsNoTracking()
@@ -61,6 +69,7 @@ public sealed partial class TasksApi
             .Where(t => !t.IsInteractive && !t.OwnershipLost && t.PendingSpec == null
                 && (!t.HoldExternal || t.ExternalBlockedBy == null)
                 && (!t.TrialPlan || t.CurrentLane == Lane.Ready || t.CurrentLane == Lane.Planning))
+            .Where(GroupAllowsWork)
             // Roadmap order first, matching ListAutopilotCandidatesAsync: milestone position
             // is the sequence the user asked for, and it must survive into pickup — priority
             // used to sort first here, so one Critical backlog task pre-empted every task of
@@ -214,12 +223,18 @@ public sealed partial class TasksApi
         var analyzing = await _db.Tasks
             .AsNoTracking()
             .Where(t => taskIds.Contains(t.Id)
-                && t.DependencyAnalysisStartedAt != null
-                && t.DependencyAnalysisStartedAt > cutoff)
-            .Select(t => t.Id)
+                && (t.DependencyAnalysisStartedAt > cutoff
+                    || t.Group != null && t.Group.Kind == TaskGroupKind.CrossRepo && t.Group.Status == TaskGroupStatus.Splitting))
+            .Select(t => new { t.Id, t.DependencyAnalysisStartedAt })
             .ToListAsync(ct);
 
-        return unmet.Concat(analyzing).Concat(milestoneBlocked).ToHashSet();
+        // A process exit can interrupt a split. Resume the original scope instead of
+        // letting the five-minute analysis timeout release just the first repository.
+        foreach (var item in analyzing.Where(t => t.DependencyAnalysisStartedAt is null
+                     || t.DependencyAnalysisStartedAt <= cutoff))
+            await _submissions.ResumeSplitAsync(item.Id, cutoff, ct);
+
+        return unmet.Concat(analyzing.Select(t => t.Id)).Concat(milestoneBlocked).ToHashSet();
     }
 
     public async Task<IReadOnlySet<Ulid>> GetMilestoneHeldTaskIdsAsync(
@@ -399,7 +414,8 @@ public sealed partial class TasksApi
         DateTimeOffset? until = null)
         => await _db.TaskMessages
             .AsNoTracking()
-            .Where(m => m.TaskId == taskId)
+            // Sibling repositories see ticket feedback, never another member's private discussion.
+            .Where(m => m.TaskId == taskId || m.Role == "tracker" && TrackerRoots(taskId).Contains(m.TaskId))
             .Where(m => m.Role != "agent" || m.MessageType == MessageType.Question)
             .Where(m => since == null || m.CreatedAt > since)
             .Where(m => until == null || m.CreatedAt < until)
@@ -553,6 +569,8 @@ public sealed partial class TasksApi
         // Use optimistic concurrency — only update if still InQueue
         var now = DateTimeOffset.UtcNow;
         var rows = await _db.Tasks
+            .Where(GroupAllowsWork)
+            .Where(t => t.Group == null || t.Group.Kind != TaskGroupKind.CrossRepo || t.Group.Status != TaskGroupStatus.Splitting)
             .Where(t => t.Id == taskId && t.Status == TaskStatus.InQueue && t.ResetRequestedAt == null
                 && !t.IsArchived && !t.OwnershipLost && t.PendingSpec == null
                 && (!t.HoldExternal || t.ExternalBlockedBy == null)
@@ -2603,7 +2621,8 @@ public sealed partial class TasksApi
         t.CheckCycleCount, t.MilestoneId, t.BaseBranch, t.BaseSyncCycleCount,
         t.SpendApprovedUsd, autopilotAnswersEveryQuestion, t.GroupId,
         t.ExternalKey, t.ExternalUrl, t.ExternalEpic, t.WorkingSubpath,
-        t.StoryOrder, t.ReviewBaseSha, t.WorkMode, t.TrialPlan, t.LocalOnly, t.FollowUpBase);
+        t.StoryOrder, t.ReviewBaseSha, t.WorkMode, t.TrialPlan, t.LocalOnly, t.FollowUpBase,
+        t.ExternalRef?.StartsWith("rework:", StringComparison.Ordinal) == true);
 
     private static ExecutionSnapshot ToSnapshot(TaskExecution e) => new(
         e.Id, e.TaskId, e.OrgId, e.AgentId, e.Lane, e.Status, e.AgentLog,

@@ -54,7 +54,8 @@ public static class TasksModuleExtensions
         // shared state — whichever host composes the sweep needs to be able to run one.
         services.AddScoped<MilestonePlanRunner>();
         services.AddScoped<ITaskDependencyAnalyzer, TaskDependencyAnalyzer>();
-        services.AddScoped<ICrossRepoSplitter, CrossRepoSplitService>();
+        services.AddScoped<CrossRepoSplitService>();
+        services.AddScoped<ICrossRepoSplitter>(sp => sp.GetRequiredService<CrossRepoSplitService>());
 
         // Forecasting is pure arithmetic over measured history — no model call, nothing to bill.
         services.AddScoped<ITaskForecaster, TaskForecaster>();

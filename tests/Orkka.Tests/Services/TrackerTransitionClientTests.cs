@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using Orkka.LocalRunner.Trackers;
+using Orkka.LocalRunner.Contracts;
 
 public sealed class JiraTransitionTests
 {
@@ -39,6 +40,34 @@ public sealed class JiraTransitionTests
     }
 
     [Fact]
+    public async Task MovesOnlyThroughApprovedDestinations_AndReportsTheActualTarget()
+    {
+        var (client, handler) = Create("To Do");
+        var reads = 0;
+        handler.On(HttpMethod.Get, "/transitions", _ => (HttpStatusCode.OK,
+            ++reads == 1 ? """{"transitions":[{"id":"7","to":{"name":"Triage"}}]}""" : Transitions,
+            "application/json"));
+        var result = await client.MoveAsync(Credential,
+            new TrackerTransition("1", "test", "SHOP-12", "10012", "Working|In Progress", "Planning", Via: "Triage"),
+            CancellationToken.None);
+        result.Status.Should().Be("In Progress");
+        handler.Requests.Where(r => r.Method == HttpMethod.Post)
+            .Select(r => JsonDocument.Parse(r.Body!).RootElement.GetProperty("transition").GetProperty("id").GetString())
+            .Should().Equal("7", "11");
+    }
+
+    [Fact]
+    public async Task NeverLoopsOrVisitsAnUnapprovedDestination()
+    {
+        var (client, handler) = Create("To Do");
+        var act = () => client.MoveAsync(Credential,
+            new TrackerTransition("1", "test", "SHOP-12", "10012", "Merged", "Merged", Via: "In Progress, To Do"),
+            CancellationToken.None);
+        (await act.Should().ThrowAsync<TrackerException>()).Which.Message.Should().Contain("from 'In Progress'");
+        handler.Requests.Count(r => r.Method == HttpMethod.Post).Should().Be(1);
+    }
+
+    [Fact]
     public async Task FallsBackToTheTransitionsOwnName()
     {
         var (client, handler) = Create("To Do");
@@ -67,7 +96,7 @@ public sealed class JiraTransitionTests
 
         var act = () => client.TransitionAsync(Credential, "SHOP-12", "10012", "Merged", CancellationToken.None);
 
-        (await act.Should().ThrowAsync<TrackerException>()).Which.Message.Should().Be(
+        (await act.Should().ThrowAsync<TrackerException>()).Which.Message.Should().StartWith(
             "No transition to 'Merged' from 'To Do' in this workflow — available: In Progress, Code Review, Closed.");
         handler.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
     }
@@ -98,6 +127,20 @@ public sealed class AdoTransitionTests
             .On(HttpMethod.Get, "/_apis/wit/workitems/42?fields=System.State", $$"""{"id":42,"fields":{"System.State":"{{currentState}}"} }""")
             .On(HttpMethod.Patch, "/_apis/wit/workitems/42?api-version=7.1", """{"id":42,"fields":{"System.State":"Active"}}""");
         return (new AzureDevOpsClient(new HttpClient(new ContentTypeRecorder(handler))), handler);
+    }
+
+    [Fact]
+    public async Task SelectsAStateForTheActualWorkItemType_WithoutTrialWrites()
+    {
+        var (client, handler) = Create("New");
+        handler.On(HttpMethod.Get, "?fields=System.State,System.TeamProject",
+            """{"fields":{"System.State":"New","System.TeamProject":"Demo","System.WorkItemType":"Bug"}}""")
+            .On(HttpMethod.Get, "/Demo/_apis/wit/workitemtypes",
+                """{"value":[{"name":"Story","states":[{"name":"Working"}]},{"name":"Bug","states":[{"name":"Active"}]}]}""");
+        var result = await client.MoveAsync(Credential,
+            new TrackerTransition("1", "test", "42", "42", "Working|Active", "Developing"), CancellationToken.None);
+        result.Status.Should().Be("Active");
+        handler.Requests.Single(r => r.Method == HttpMethod.Patch).Body.Should().Contain("Active");
     }
 
     [Fact]

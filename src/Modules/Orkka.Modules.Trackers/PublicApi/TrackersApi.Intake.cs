@@ -189,7 +189,7 @@ internal sealed partial class TrackersApi
         var decision = Decide(config.AutoSubmit, settings, body);
         var map = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
         var writes = new[] { map.PickedUp, map.Planning, map.Developing, map.InReview, map.PrOpened, map.Merged }
-            .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
+            .Where(value => map.WriteBack && !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
         var names = repos.ToDictionary(r => r.Id, r => r.Name);
         return PreviewOf(ticket, assignee,
             route.RepoId is { } repoId && names.TryGetValue(repoId, out var name) ? new RepoRef(repoId, name) : null,

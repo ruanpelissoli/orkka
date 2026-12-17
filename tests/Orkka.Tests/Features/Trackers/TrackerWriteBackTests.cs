@@ -232,7 +232,36 @@ public sealed class TrackerWriteBackTests : IDisposable
             MessageType.SystemEvent, It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
         (await _db.TicketLinks.SingleAsync()).LastTransitionError.Should().Contain("No transition");
         _tasks.Verify(t => t.SetTrackerSyncErrorAsync(_link.TaskId,
-            "Couldn't move SHOP-12 to “In Progress” in Jira", It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<string>(m => m.Contains("Couldn't move SHOP-12 to “In Progress” in Jira")
+                && m.Contains("No transition") && m.Contains("Blocked")), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task StatusUpdatesOff_PreservesMappingsButNeverMovesTickets()
+    {
+        _state = _state with { Started = true };
+        _config.StatusMapJson = """{"writeBack":false,"planning":"In Progress"}""";
+        await _db.SaveChangesAsync();
+        (await PlanAsync()).Transitions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ManualMoveToAnAlternateStatus_ClearsAnExhaustedWarning()
+    {
+        _config.StatusMapJson = """{"planning":"In Progress|Working","via":"Triage"}""";
+        _state = _state with { Started = true };
+        await _db.SaveChangesAsync();
+        (await PlanAsync()).Transitions.Single().Via.Should().Be("Triage");
+        _link.TransitionAttempts = TrackersApi.MaxTransitionAttempts;
+        _link.LastTransitionError = "Missing transition";
+        _link.RemoteStatus = "working";
+        await _db.SaveChangesAsync();
+
+        (await PlanAsync()).Transitions.Should().BeEmpty();
+        _link.SyncedPhase.Should().Be(TrackerPhase.Planning);
+        _link.LastTransitionError.Should().BeNull();
+        _link.PendingPhase.Should().BeNull();
+        _tasks.Verify(t => t.SetTrackerSyncErrorAsync(_link.TaskId, null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

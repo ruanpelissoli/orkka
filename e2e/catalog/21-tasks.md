@@ -1113,3 +1113,44 @@ since: 2026-10-26
 1. `POST /api/tasks/{id}/spend/continue`; `POST /api/tasks/{id}/spend/stop`.
 **Expected**:
 - Both → 400 "This task is not waiting at a spend checkpoint." (runner runs cost no credits, so a checkpoint is never reached in this product).
+
+## TSK-060 Extend a submitted ticket across repositories
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/p/[projectId]/tasks/[taskId]
+  - orkka-ui:packages/ui/src/components/task/ExtendTaskRepositories.tsx
+  - orkka-api:POST /api/tasks/{id}/repositories
+  - i18n:extendRepos
+since: 2026-12-17
+```
+**Preconditions**
+Use a project with API, Mobile and Web repositories and an unmerged single-repository task.
+**Steps**
+1. Open a submitted API ticket and use Add repositories. Select Mobile followed by Web.
+2. Submit the same selection again and try an unrelated repository.
+3. Complete the API task and inspect the remaining queue and ticket.
+**Expected**
+- The original keeps its number, history and branch. Mobile runs next, then Web. Duplicate submissions and unrelated repositories are refused.
+- Each member receives the tracker comments and cached attachments. Publishing one pull request alone does not advance the entire ticket.
+
+## TSK-061 Check the delivery report and respond to review feedback
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/pulls
+  - orkka-api:GET /api/delivery
+  - orkka-api:POST /api/tasks/{taskId}/decision
+since: 2026-12-17
+```
+**Preconditions**
+Use a published pull request with a known head and new review feedback.
+**Steps**
+1. Open Pull requests for a project with an open review and follow its link to the task.
+2. Request a follow-up on current review feedback. Repeat with stale feedback.
+**Expected**
+- The report links to the correct task. Only the first request starts a follow-up on the existing branch.

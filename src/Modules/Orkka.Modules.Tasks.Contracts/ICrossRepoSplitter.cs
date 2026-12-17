@@ -16,9 +16,8 @@ public interface ICrossRepoSplitter
     /// the originating task as its own repo's half, creates the sibling tasks, and records the
     /// build order as real edges.
     ///
-    /// Never throws for a planning failure: an unusable model reply cancels the group and leaves
-    /// the originating task as an ordinary single-repo task, which is worse than a split but far
-    /// better than half a plan.
+    /// When the planner cannot provide a complete contract, queue the selected repositories
+    /// in order so each member can consume the preceding implementation.
     /// </summary>
     Task SplitAsync(Ulid taskId, CancellationToken ct = default);
 }

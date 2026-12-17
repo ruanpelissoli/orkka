@@ -366,12 +366,17 @@ public sealed partial class GitHubProjectsClient(HttpClient http, TimeProvider? 
     /// added to it first (that is where its status lives). Already there = false, nothing written.
     /// </summary>
     public async Task<bool> TransitionAsync(TrackerCredential c, TrackerTransition t, CancellationToken ct)
+        => (await MoveAsync(c, t, ct)).Moved;
+
+    public async Task<TrackerMove> MoveAsync(TrackerCredential c, TrackerTransition t, CancellationToken ct)
     {
         var board = TrackerBoardRef.From(t.BoardId, null)
             ?? throw new TrackerException($"Orkka did not say which GitHub project to move {t.TicketKey} on — update Orkka.");
         var project = await ProjectAsync(c, "", board, ct);
         var field = project.StatusField(t.StatusField);
-        var option = field.Options.FirstOrDefault(o => GitHubProjects.SameStatus(o.Name, t.TargetStatus))
+        var options = TrackerStatusNames.Targets(t.TargetStatus).SelectMany(name =>
+            field.Options.Where(o => GitHubProjects.SameStatus(o.Name, name))).ToList();
+        var option = options.FirstOrDefault()
             ?? throw new TrackerException(
                 $"The project's {field.Name} field has no option '{t.TargetStatus}' — available: {string.Join(", ", field.Options.Select(o => o.Name))}.");
 
@@ -390,8 +395,9 @@ public sealed partial class GitHubProjectsClient(HttpClient http, TimeProvider? 
         string itemId;
         if (item.ValueKind == JsonValueKind.Object && item.Str("id") is { } existing)
         {
-            if (item.Prop("fieldValueByName").Str("optionId") == option.Id)
-                return false;
+            var current = item.Prop("fieldValueByName").Str("optionId");
+            if (options.FirstOrDefault(o => o.Id == current) is { } matched)
+                return new TrackerMove(false, matched.Name);
             itemId = existing;
         }
         else
@@ -411,7 +417,7 @@ public sealed partial class GitHubProjectsClient(HttpClient http, TimeProvider? 
                 value: { singleSelectOptionId: $option } }) { projectV2Item { id } }
             }
             """, new { project = project.Id, item = itemId, field = field.Id, option = option.Id }, t.TicketKey, ct);
-        return true;
+        return new TrackerMove(true, option.Name);
     }
 
     // ── Reads ───────────────────────────────────────────────────────────────

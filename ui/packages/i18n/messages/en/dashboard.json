@@ -368,6 +368,15 @@
     "ruleRemove": "Remove the rule for {value}",
     "defaultRepoLabel": "Default repository",
     "defaultRepoNone": "None — the AI picks, or asks you",
+    "syncOn": "Orkka can update ticket statuses at the steps below.",
+    "reopenFrom": "Follow up after these statuses",
+    "reopenHint": "Leave blank to turn off. Enter completed statuses such as Done | Closed. When a delivered ticket returns to your intake, Orkka creates a new task with the latest feedback and follows your pickup rules. Excludes shared stories and pinned imports.",
+    "syncOff": "Orkka reads tickets without changing their status. Your mappings are saved.",
+    "workflowOptions": "Workflow options",
+    "viaLabel": "Allowed intermediate statuses",
+    "viaHint": "If Jira offers no direct move, Orkka can pass through these statuses. Separate names with commas. Leave blank to require a direct move.",
+    "aliasHint": "Add other accepted names in order, separated by |. Orkka checks the available statuses before choosing one.",
+    "aliasLabel": "Alternatives for {step}",
     "statusMapTitle": "Ticket status sync",
     "statusMapHint": "At each Orkka step, move the ticket to a status of the project's own workflow.",
     "statusMapNote": "Moves never go backwards; steps set to “Don't change” are skipped.",
@@ -2507,6 +2516,12 @@
       "dirtyHeader": "{tool} · {when}",
       "dirtyNote": "changed the file in a way that can't be previewed"
     }
+  },
+  "extendRepos": {
+    "title": "Add repositories",
+    "hint": "Keep this task and queue one task per selected repository. They run in the order you select after this task finishes.",
+    "queue": "Queue selected work",
+    "error": "Could not add repositories. Refresh the task and try again."
   },
   "taskGroup": {
     "title": "Cross-repo task",

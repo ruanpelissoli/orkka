@@ -56,9 +56,9 @@ public sealed class TrackerWriteBack(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TransitionTimeout);
             credential = await _credentials.ResolveAsync(entry, timeout.Token);
-            var moved = await writers(entry.Kind).TransitionAsync(credential, t, timeout.Token);
-            logger.LogInformation(moved ? "{TicketKey} → {Status}" : "{TicketKey} → {Status} (already there)", t.TicketKey, t.TargetStatus);
-            return new TrackerTransitionAck(t.TransitionId, true);
+            var result = await writers(entry.Kind).MoveAsync(credential, t, timeout.Token);
+            logger.LogInformation(result.Moved ? "{TicketKey} → {Status}" : "{TicketKey} → {Status} (already there)", t.TicketKey, result.Status);
+            return new TrackerTransitionAck(t.TransitionId, true, ActualStatus: result.Status);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

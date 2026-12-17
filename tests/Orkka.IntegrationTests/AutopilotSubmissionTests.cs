@@ -74,7 +74,10 @@ public sealed class AutopilotSubmissionTests(OrkkaApiFactory factory)
         var api = scope.ServiceProvider.GetRequiredService<ITasksApi>();
         var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
 
-        await api.TryAutoSubmitAsync(taskId, Ulid.NewUlid());
+        // Hold the SQLite writer until the assertion. Otherwise a fast background analyzer
+        // can finish and correctly clear the gate before the test reads it.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        (await api.TryAutoSubmitAsync(taskId, Ulid.NewUlid())).Should().BeTrue();
 
         // Set in the same update as the lane move. Without it the queue can claim the task in
         // the seconds before edge analysis writes anything, which is how a whole milestone
@@ -82,6 +85,7 @@ public sealed class AutopilotSubmissionTests(OrkkaApiFactory factory)
         var task = await db.Tasks.AsNoTracking().SingleAsync(t => t.Id == taskId);
         task.DependencyAnalysisStartedAt.Should().NotBeNull(
             "an unanalysed task must not be claimable");
+        await transaction.CommitAsync();
     }
 
     [Fact]

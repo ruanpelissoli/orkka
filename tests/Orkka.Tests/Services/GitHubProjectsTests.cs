@@ -562,7 +562,9 @@ public sealed class GitHubProjectsClientTests
             .On("projectItems(first: 50", """{"data":{"node":{"projectItems":{"nodes":[{"id":"PVTI_1","project":{"id":"PVT_kwDOshop"},"fieldValueByName":{"optionId":"o_todo"}}]}}}}""")
             .On("updateProjectV2ItemFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_1"}}}}"""));
 
-        (await client.TransitionAsync(TokenCredential, Move("in progress"), CancellationToken.None)).Should().BeTrue();
+        var result = await client.MoveAsync(TokenCredential, Move("Building | in progress"), CancellationToken.None);
+        result.Moved.Should().BeTrue();
+        result.Status.Should().BeEquivalentTo("In Progress");
 
         var update = handler.Requests.Single(r => r.Query.Contains("updateProjectV2ItemFieldValue")).Variables;
         update.GetProperty("project").GetString().Should().Be(ProjectId);

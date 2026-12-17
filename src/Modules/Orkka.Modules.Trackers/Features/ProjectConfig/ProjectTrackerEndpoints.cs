@@ -20,10 +20,13 @@ public sealed record TrackerStatusMapDto(
     string? Developing = null,
     string? InReview = null,
     string? PrOpened = null,
-    string? Merged = null)
+    string? Merged = null,
+    string? Via = null,
+    bool WriteBack = true,
+    string? ReopenFrom = null)
 {
     public static TrackerStatusMapDto From(TrackerStatusMap map)
-        => new(map.PickedUp, map.Planning, map.Developing, map.InReview, map.PrOpened, map.Merged);
+        => new(map.PickedUp, map.Planning, map.Developing, map.InReview, map.PrOpened, map.Merged, map.Via, map.WriteBack, map.ReopenFrom);
 }
 
 /// <param name="RepoId">Where its tickets are worked; optional — an epic without one only scopes
@@ -146,6 +149,8 @@ public sealed class SaveProjectTrackerValidator : Validator<SaveProjectTrackerRe
                 .Must(s => TrackerSubpath.TryNormalize(s, out _))
                 .WithMessage("A subfolder is a relative path inside the repository, like packages/api — no '..', no drive letters.");
         });
+        RuleFor(x => x.StatusMap!.ReopenFrom).MaximumLength(500).When(x => x.StatusMap is not null);
+        RuleFor(x => x.StatusMap!.Via).MaximumLength(500).When(x => x.StatusMap is not null);
         RuleFor(x => x.StatusMap!.PickedUp).MaximumLength(200).When(x => x.StatusMap is not null);
         RuleFor(x => x.StatusMap!.Planning).MaximumLength(200).When(x => x.StatusMap is not null);
         RuleFor(x => x.StatusMap!.Developing).MaximumLength(200).When(x => x.StatusMap is not null);
@@ -232,7 +237,10 @@ internal static partial class ProjectTrackerMappers
             string? Get(string key) => values.TryGetValue(key, out var v) ? v : null;
             return new TrackerStatusMap(
                 Get("pickedUp"), Get("planning") ?? Get("started"), Get("developing"),
-                Get("inReview"), Get("prOpened"), Get("merged"));
+                Get("inReview"), Get("prOpened"), Get("merged"), Get("via"),
+                !doc.RootElement.EnumerateObject().Any(p =>
+                    p.Name.Equals("writeBack", StringComparison.OrdinalIgnoreCase)
+                    && p.Value.ValueKind == JsonValueKind.False), Get("reopenFrom"));
         }
         catch (JsonException)
         {
@@ -243,7 +251,8 @@ internal static partial class ProjectTrackerMappers
     public static string SerializeStatusMap(TrackerStatusMapDto? map)
         => JsonSerializer.Serialize(new TrackerStatusMap(
             Blank(map?.PickedUp), Blank(map?.Planning), Blank(map?.Developing),
-            Blank(map?.InReview), Blank(map?.PrOpened), Blank(map?.Merged)), Json);
+            Blank(map?.InReview), Blank(map?.PrOpened), Blank(map?.Merged),
+            Blank(map?.Via), map?.WriteBack ?? true, Blank(map?.ReopenFrom)), Json);
 
     public static ProjectTrackerConfigResponse ToResponse(this ProjectTrackerConfig c, TrackerConnection? connection)
     {
@@ -347,6 +356,7 @@ public sealed class GetProjectTrackerEndpoint(
 /// </summary>
 public sealed class SaveProjectTrackerEndpoint(
     TrackersDbContext db,
+    Orkka.Modules.Tasks.Contracts.ITasksApi tasks,
     IProjectResolver projectResolver,
     IProjectsApi projectsApi,
     ICurrentUser currentUser,
@@ -445,7 +455,30 @@ public sealed class SaveProjectTrackerEndpoint(
         config.RepoFilterJson = ProjectTrackerMappers.SerializeRepoFilter(github ? req.RepoFilter : null);
         config.AutoSubmit = req.AutoSubmit;
         config.PollIntervalSeconds = req.PollIntervalSeconds;
+        var previousMap = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
         config.StatusMapJson = ProjectTrackerMappers.SerializeStatusMap(req.StatusMap);
+        var savedMap = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
+        // A corrected workflow gets a fresh retry budget. Invalidate old acknowledgements
+        // and clear the warning even when the user has switched status updates off.
+        var clearWarnings = new HashSet<Ulid>();
+        if (!created && previousMap != savedMap)
+        {
+            var pending = await db.TicketLinks.IgnoreQueryFilters()
+                .Where(l => l.OrgId == currentUser.OrgId && l.ConfigId == config.Id && l.PendingPhase != null)
+                .ToListAsync(ct);
+            foreach (var link in pending)
+            {
+                if (savedMap.WriteBack && savedMap.Via == previousMap.Via
+                    && PublicApi.TrackersApi.StatusFor(savedMap, link.PendingPhase!.Value)
+                        == PublicApi.TrackersApi.StatusFor(previousMap, link.PendingPhase.Value))
+                    continue;
+                link.PendingPhase = null;
+                link.PendingSince = null;
+                link.TransitionAttempts = 0;
+                link.LastTransitionError = null;
+                clearWarnings.Add(link.TaskId);
+            }
+        }
         config.BranchTemplate = string.IsNullOrWhiteSpace(req.BranchTemplate)
             ? ProjectTrackerConfig.DefaultBranchTemplate
             : req.BranchTemplate.Trim();
@@ -499,6 +532,8 @@ public sealed class SaveProjectTrackerEndpoint(
         ];
 
         await db.SaveChangesAsync(ct);
+        foreach (var taskId in clearWarnings)
+            await tasks.SetTrackerSyncErrorAsync(taskId, null, ct);
 
         await audit.RecordAsync(AgentAuditRecord.ByUser(
             currentUser.OrgId, currentUser.UserId, AgentAuditEventType.TrackerConfigChanged,

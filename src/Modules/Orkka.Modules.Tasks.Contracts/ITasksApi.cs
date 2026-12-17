@@ -91,7 +91,8 @@ public sealed record TrackerTaskSpec(
 public sealed record TrackerTaskState(
     Ulid TaskId, bool Started, string? PublishedPrUrl, bool LandedInFolder, bool IsArchived, Ulid? RepoId = null,
     bool Developing = false, bool InReview = false, Ulid? GroupId = null,
-    bool HoldWrites = false, bool ForgeMerged = false, bool Monitored = false);
+    bool HoldWrites = false, bool ForgeMerged = false, bool Monitored = false,
+    IReadOnlyList<Ulid>? SpansRepoIds = null);
 
 /// <summary>What happened to a task whose ticket left the source.</summary>
 public enum TrackerTaskRetirement
@@ -216,6 +217,9 @@ public interface ITasksApi
     /// <summary>A ticket that left the source came back (reassigned, reopened): an archived
     /// task returns to Drafting with <paramref name="note"/>; a live one just gets the note.</summary>
     Task ReviveTrackerTaskAsync(Ulid taskId, string note, CancellationToken ct = default);
+
+    /// <summary>The member that owns this cross-repository task's shared ticket, if any.</summary>
+    Task<Ulid?> GetTrackerRootTaskIdAsync(Ulid taskId, CancellationToken ct = default);
 
     /// <summary>
     /// A tracker task routing could not place: posts a question offering

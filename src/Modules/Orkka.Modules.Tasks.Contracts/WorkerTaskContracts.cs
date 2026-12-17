@@ -115,7 +115,8 @@ public sealed record TaskSnapshot(
     string? WorkMode = null,
     bool TrialPlan = false,
     bool LocalOnly = false,
-    string? FollowUpBase = null);
+    string? FollowUpBase = null,
+    bool IsTrackerFollowUp = false);
 
 /// <summary>A task the user asked to reset (ResetRequestedAt set) — input for the worker's
 /// reset sweep, which cancels any in-flight run, removes the worktree, and finalizes the

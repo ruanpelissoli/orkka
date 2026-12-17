@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-11-20T18:19:13.081Z",
+  "generatedAt": "2026-12-17T19:12:36.931Z",
   "sources": {
     "ui": {
       "path": "C:\\Projects\\orkka\\orkka\\ui",
-      "sha": "347e7dff5718"
+      "sha": "d044b18cc20e"
     },
     "api": {
       "path": "C:\\Projects\\orkka\\orkka",
-      "sha": "347e7dff5718"
+      "sha": "d044b18cc20e"
     }
   },
   "uiPages": [
@@ -178,6 +178,11 @@
     },
     {
       "app": "local",
+      "route": "/pulls",
+      "file": "apps/local/app/[locale]/(dashboard)/pulls/page.tsx"
+    },
+    {
+      "app": "local",
       "route": "/settings",
       "file": "apps/local/app/[locale]/(dashboard)/settings/page.tsx"
     },
@@ -251,6 +256,14 @@
       "path": "/api/board/search",
       "file": "src/Modules/Orkka.Modules.Tasks/Features/Tasks/SearchBoardTasksEndpoint.cs",
       "class": "SearchWorkspaceBoardTasksEndpoint",
+      "permissions": [],
+      "host": "api"
+    },
+    {
+      "method": "GET",
+      "path": "/api/delivery",
+      "file": "src/Modules/Orkka.Modules.Tasks/Features/Inbox/DeliveryEndpoints.cs",
+      "class": "DeliveryEndpoint",
       "permissions": [],
       "host": "api"
     },
@@ -340,6 +353,16 @@
       "file": "src/Modules/Orkka.Modules.Agents/Features/Models/ListModelsEndpoint.cs",
       "class": "ListModelsEndpoint",
       "permissions": [],
+      "host": "api"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/models/custom",
+      "file": "src/Modules/Orkka.Modules.Agents/Features/Models/SetCustomModelEndpoint.cs",
+      "class": "SetCustomModelEndpoint",
+      "permissions": [
+        "AgentsConfigure"
+      ],
       "host": "api"
     },
     {
@@ -1634,7 +1657,9 @@
       "path": "/api/projects/{projectId}/tracker/preview",
       "file": "src/Modules/Orkka.Modules.Trackers/Features/ProjectConfig/TrackerIntakePreviewEndpoint.cs",
       "class": "TrackerIntakePreviewEndpoint",
-      "permissions": [],
+      "permissions": [
+        "TasksExecute"
+      ],
       "host": "api"
     },
     {
@@ -1837,6 +1862,18 @@
     },
     {
       "method": "POST",
+      "path": "/api/tasks/{id:ulid}/repositories",
+      "file": "src/Modules/Orkka.Modules.Tasks/Features/Tasks/ExtendTaskRepositoriesEndpoint.cs",
+      "class": "ExtendTaskRepositoriesEndpoint",
+      "permissions": [
+        "TasksCreate",
+        "TasksEdit",
+        "TasksExecute"
+      ],
+      "host": "api"
+    },
+    {
+      "method": "POST",
       "path": "/api/tasks/{id:ulid}/reset",
       "file": "src/Modules/Orkka.Modules.Tasks/Features/Tasks/ResetTaskEndpoint.cs",
       "class": "ResetTaskEndpoint",
@@ -1993,6 +2030,17 @@
       "file": "src/Modules/Orkka.Modules.Tasks/Features/CodeChanges/GetCodeChangeSnapshotDiffEndpoint.cs",
       "class": "GetCodeChangeSnapshotDiffEndpoint",
       "permissions": [],
+      "host": "api"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasks/{taskId:ulid}/decision",
+      "file": "src/Modules/Orkka.Modules.Tasks/Features/Inbox/DeliveryEndpoints.cs",
+      "class": "DeliveryDecisionEndpoint",
+      "permissions": [
+        "TasksDelete",
+        "TasksExecute"
+      ],
       "host": "api"
     },
     {
@@ -2675,6 +2723,7 @@
         "errorPage",
         "evidence",
         "executionHistory",
+        "extendRepos",
         "externalTicket",
         "fileViewer",
         "firstRun",
@@ -2752,13 +2801,13 @@
         "workspaces"
       ]
     },
-    "leafCount": 2567
+    "leafCount": 2606
   },
   "counts": {
-    "uiPages": 41,
-    "apiRoutes": 266,
+    "uiPages": 42,
+    "apiRoutes": 270,
     "hubEvents": 20,
     "cliVerbs": 15,
-    "i18nNamespaces": 116
+    "i18nNamespaces": 117
   }
 }

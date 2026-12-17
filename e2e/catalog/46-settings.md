@@ -634,3 +634,21 @@ refs:
 - 1 → 200 with the current choice.
 - 2 → 403 (a key is never Owner); no agent changes.
 **Notes**: like the workspace name (SET-004).
+
+## SET-046 Register an exact model ID for a provider
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/settings/machine
+  - orkka-api:PUT /api/models/custom
+since: 2026-12-17
+```
+**Preconditions**
+Use a local workspace with permission to manage machine models.
+**Steps**
+1. Add a custom model ID for one provider, reload, and select the model on a task.
+2. Remove that model from the custom list.
+**Expected**
+- The ID retains its spelling and provider. Removal leaves the existing assignment intact.

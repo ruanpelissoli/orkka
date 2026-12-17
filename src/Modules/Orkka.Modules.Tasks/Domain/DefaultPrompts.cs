@@ -216,8 +216,7 @@ public static class DefaultPrompts
         RULES:
         - "repo" must EXACTLY match a name under Repositories To Split Across. Never invent one.
         - "dependsOn" lists array indices of EARLIER parts only; [] means it can start at once.
-        - If the request does NOT actually need more than one repository, return
-          {"contract": null, "parts": []} and nothing else. Saying so is a real answer — a split
-          that isn't needed costs two agent runs and a merge gate for no reason.
+        - Include every selected repository. If one may need no change, give it a concrete
+          compatibility check and explain when to report that no change is needed.
         """;
 }

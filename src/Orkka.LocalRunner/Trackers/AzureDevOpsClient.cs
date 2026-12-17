@@ -298,16 +298,41 @@ public sealed class AzureDevOpsClient(HttpClient http) : ITrackerClient, ITracke
     /// a work item already in that state is left alone.</summary>
     public async Task<bool> TransitionAsync(TrackerCredential c, string ticketKey, string ticketId, string targetStatus, CancellationToken ct)
     {
-        var id = AdoQueries.AsWorkItemId(ticketId) ?? AdoQueries.AsWorkItemId(ticketKey)
-            ?? throw new TrackerException($"'{ticketKey}' is not an Azure DevOps work item id.");
+        return (await MoveAsync(c, new TrackerTransition("", "", ticketKey, ticketId, targetStatus, ""), ct)).Moved;
+    }
+
+    public async Task<TrackerMove> MoveAsync(TrackerCredential c, TrackerTransition t, CancellationToken ct)
+    {
+        var id = AdoQueries.AsWorkItemId(t.TicketId) ?? AdoQueries.AsWorkItemId(t.TicketKey)
+            ?? throw new TrackerException($"'{t.TicketKey}' is not an Azure DevOps work item id.");
         var url = $"{c.SiteUrl}/_apis/wit/workitems/{id}";
+        var targets = TrackerStatusNames.Targets(t.TargetStatus);
+        if (targets.Length == 0) throw new TrackerException("Choose an Azure DevOps destination state.");
+        var targetStatus = targets[0];
+        var fields = targets.Length == 1 ? "System.State" : "System.State,System.TeamProject,System.WorkItemType";
 
         var item = TrackerHttp.Parse(
-            await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Get, $"{url}?fields=System.State&{ApiVersion}", c), id, targetStatus, ct),
+            await WriteBackAsync(c, TrackerHttp.Request(HttpMethod.Get, $"{url}?fields={fields}&{ApiVersion}", c), id, targetStatus, ct),
             Name);
         var current = item.Prop("fields").Str("System.State") ?? "";
-        if (string.Equals(current.Trim(), targetStatus.Trim(), StringComparison.OrdinalIgnoreCase))
-            return false;
+        if (targets.Contains(current.Trim(), StringComparer.OrdinalIgnoreCase))
+            return new TrackerMove(false, current);
+
+        // Use the states of this item's type. Never probe alternatives by writing them.
+        if (targets.Length > 1)
+        {
+            var project = item.Prop("fields").Str("System.TeamProject");
+            var type = item.Prop("fields").Str("System.WorkItemType");
+            if (string.IsNullOrWhiteSpace(project) || string.IsNullOrWhiteSpace(type))
+                throw new TrackerException("Azure DevOps did not return the work item project and type.");
+            var types = await GetAsync(c,
+                $"{c.SiteUrl}/{Uri.EscapeDataString(project)}/_apis/wit/workitemtypes?{ApiVersion}", project, ct);
+            var states = types.Prop("value").Items().Where(x => x.Str("name") == type)
+                .SelectMany(x => x.Prop("states").Items()).Select(x => x.Str("name")).OfType<string>().ToList();
+            targetStatus = targets.SelectMany(name => states.Where(s =>
+                string.Equals(name, s, StringComparison.OrdinalIgnoreCase))).FirstOrDefault()
+                ?? throw new TrackerException($"No matching state for {type}. Available states: {string.Join(", ", states)}.");
+        }
 
         var patch = TrackerHttp.Request(HttpMethod.Patch, $"{url}?{ApiVersion}", c);
         patch.Content = new StringContent(
@@ -315,7 +340,7 @@ public sealed class AzureDevOpsClient(HttpClient http) : ITrackerClient, ITracke
             System.Text.Encoding.UTF8);
         patch.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json-patch+json");
         await WriteBackAsync(c, patch, id, targetStatus, ct);
-        return true;
+        return new TrackerMove(true, targetStatus);
     }
 
     private async Task<string> WriteBackAsync(TrackerCredential c, HttpRequestMessage request, int id, string targetStatus, CancellationToken ct)
