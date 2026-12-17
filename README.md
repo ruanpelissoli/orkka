@@ -48,10 +48,11 @@ and runs the whole loop on your laptop:
 
 ### 1. Point Orkka at a folder
 
-Create a project from **one folder on your machine**, either a monorepo or a folder with several repositories.
-Orkka finds the repositories and reads where each one pushes:
-- a repository with an `origin` gets a pull request on your forge;
-- one without an `origin` gets work squash-merged locally.
+Create a project from **one folder on your machine**. You can pick a plain folder, a Git repository, or a folder containing several projects.
+Orkka finds Git repositories automatically. Check any plain folders you also want to include.
+- A plain folder stays Git-free. Orkka keeps snapshots and task history in its local cache and applies finished changes to your files. Overlapping edits can block a merge.
+- A repository with an `origin` gets a pull request on your forge.
+- A Git repository without an `origin` gets work squash-merged locally.
 
 ### 2. Connect your tracker
 
@@ -247,7 +248,7 @@ Orkka installed nothing, so there is nothing to uninstall:
    - macOS: Keychain Access, search "orkka";
    - Linux: `secret-tool search service orkka`.
 
-Linked local folders get task folders next to them (`<repo>-worktrees/`). Delete those too if any are left.
+Git repositories linked individually get task folders next to them (`<repo>-worktrees/`). Delete those too if any are left.
 
 </details>
 

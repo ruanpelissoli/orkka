@@ -71,7 +71,8 @@ public sealed record RelayDiscoveredRepo(
 
 /// <summary>Supported=false: runner offline, or too old to discover repositories.</summary>
 public sealed record RelayDiscoverResponse(
-    bool Supported, string? Path, string? Shape, RelayDiscoveredRepo[] Repos, string[] Areas, string? Error);
+    bool Supported, string? Path, string? Shape, RelayDiscoveredRepo[] Repos, string[] Areas, string? Error,
+    string[]? PlainFolders = null);
 
 public sealed record RelayAttachRemoteRequest(
     string OrgId, string UserId, string RepoToken, string RemoteUrl, bool Push);
@@ -295,7 +296,7 @@ public static class LocalFolderRelayEndpoints
                     [.. result.Repos.Select(r => new RelayDiscoveredRepo(
                         r.RelativePath, r.Name, r.OriginUrl, r.DefaultBranch, r.CurrentBranch,
                         r.IsDirty, r.HasUnpushedCommits, r.HasCommits, r.Description, r.Stack))],
-                    result.Areas, result.Error),
+                    result.Areas, result.Error, result.PlainFolders),
                     Json);
             }
             catch (RunnerUnavailableException)

@@ -139,6 +139,22 @@ describe("LocalRepoRemotePanel", () => {
     );
   }
 
+  it("keeps Git publishing controls off plain folders", async () => {
+    mockApi.repos.syncStatus.mockResolvedValue({
+      supported: true,
+      isGitRepo: false,
+      hasRemote: false,
+      hasUpstream: false,
+      branch: null,
+      ahead: 0,
+      behind: 0,
+      error: null,
+    });
+    render();
+    expect(await screen.findByText("hostedHint")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("asks for the repository URL while the folder has no origin", async () => {
     mockApi.repos.syncStatus.mockResolvedValue({
       supported: true,

@@ -272,34 +272,14 @@ internal sealed class ProjectsApi(
             return ToSummary(existing);
         }
 
-        var isRemote = RepoUrl.Classify(repo.GitUrl) == RepoLocation.Remote;
-        var description = string.IsNullOrWhiteSpace(repo.Description) ? null : repo.Description.Trim();
-        if (description is { Length: > 300 })
-            description = description[..300];
-
-        var entity = new Domain.ProjectRepo
-        {
-            OrgId = orgId,
-            ProjectId = projectId,
-            Name = repo.Name,
-            GitUrl = repo.GitUrl,
-            DefaultBranch = string.IsNullOrWhiteSpace(repo.DefaultBranch) ? "main" : repo.DefaultBranch,
-            // Exactly what the two manual paths write: a remote is detected from its host and
-            // starts Pending; a folder starts Cloning while the runner primes its mirror.
-            ForgeKind = isRemote ? RepoUrl.DetectForge(repo.GitUrl) : ForgeKind.Other,
-            WorkspaceStatus = isRemote ? WorkspaceStatus.Pending : WorkspaceStatus.Cloning,
-            CardColor = Features.ProjectRepos.Mappers.RandomCardColor(),
-            FolderPath = folderPath,
-            Description = description,
-            Project = project,
-        };
+        var entity = Features.ProjectRepos.Mappers.FromDiscovery(project, repo);
 
         db.ProjectRepos.Add(entity);
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation(
             "Registered {Kind} repo {RepoId} ({FolderPath}) from the base folder of project {ProjectId}",
-            isRemote ? "remote" : "local-folder", entity.Id, folderPath, projectId);
+            entity.Location, entity.Id, folderPath, projectId);
 
         return ToSummary(entity);
     }

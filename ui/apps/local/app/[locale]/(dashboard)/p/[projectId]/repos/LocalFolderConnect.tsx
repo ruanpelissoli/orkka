@@ -10,10 +10,8 @@ import { refreshData } from "@/lib/data-refresh";
 /**
  * The "I don't have this on a forge yet" entry point.
  *
- * Sits beside "Add repository by URL" and answers the other direction: the code already
- * exists as a folder on the developer's machine, and the repository — if there is ever going
- * to be one — comes later. Linking git-inits the folder if needed, so "a folder of files" is
- * a valid starting point rather than something to fix in a terminal first.
+ * Link an existing checkout or a plain folder on the developer's machine. Plain folders
+ * keep task history in Orkka's cache and have no publishing controls.
  *
  * Only meaningful with a connected runner; the panel inside each row hides itself when no runner
  * answers, which is the same condition that makes the whole flow unusable.

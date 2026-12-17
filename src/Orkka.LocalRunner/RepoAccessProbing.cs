@@ -36,7 +36,7 @@ public static class RepoAccessProbing
 
         foreach (var repo in repos.Take(MaxRepos))
         {
-            if (string.IsNullOrWhiteSpace(repo.GitUrl))
+            if (string.IsNullOrWhiteSpace(repo.GitUrl) || RunnerOperations.IsPlainFolder(repo.GitUrl))
             {
                 // A local-folder repo has no remote to reach, so there is no credential
                 // question to answer — reporting it as broken would be inventing a problem.

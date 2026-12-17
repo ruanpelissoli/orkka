@@ -69,7 +69,8 @@ public sealed record NewProject(
     string? Locale,
     string Name,
     string? BaseFolder = null,
-    BaseFolderShape? BaseFolderShape = null);
+    BaseFolderShape? BaseFolderShape = null,
+    IReadOnlyList<DiscoveredRepoRegistration>? Repos = null);
 
 /// <summary>Joins a project's base folder with a repo's folder path into the absolute path
 /// of the developer's checkout, in the base folder's own separator style.</summary>

@@ -10,9 +10,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 
 /// <summary>
-/// Exercises InitRepoInPlace — the "link a plain folder" flow that turns an existing
-/// directory into a git repository (init + initial commit) so it can be linked without
-/// the user touching a terminal.
+/// Exercises the explicit InitRepoInPlace operation. Ordinary links keep plain folders Git-free.
 /// </summary>
 [Collection(Orkka.Tests.GitEngineStaticsCollection.Name)]
 public sealed class RunnerOperationsInitInPlaceTests : IDisposable
@@ -187,6 +185,9 @@ public sealed class RunnerOperationsInitInPlaceTests : IDisposable
         await RunGit(parent, "add -A");
         await RunGit(parent, "-c user.name=Orkka -c user.email=orkka@localhost commit -m \"init\"");
 
+        var info = await _ops.ValidateRepoPathAsync(new ValidateRepoPathRequest(child));
+        info.IsGitRepo.Should().BeFalse("a tracked subdirectory must not adopt the parent repository");
+        info.Error.Should().Contain("part of the Git repository");
         var result = await _ops.InitRepoInPlaceAsync(new InitRepoInPlaceRequest(child));
 
         result.Success.Should().BeFalse();

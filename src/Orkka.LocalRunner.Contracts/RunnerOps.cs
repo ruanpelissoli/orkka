@@ -76,12 +76,15 @@ public sealed record DiscoveredRepo(
 
 /// <param name="Shape"><see cref="DiscoveredShapes"/>; null when discovery failed.</param>
 /// <param name="Areas">Monorepo only: its top-level directories.</param>
+/// <param name="PlainFolders">Git-free folders relative to the base. The empty string
+/// represents the base folder itself. Discovery never writes to them.</param>
 public sealed record DiscoverReposResult(
     string? Path,
     string? Shape,
     DiscoveredRepo[] Repos,
     string[] Areas,
-    string? Error);
+    string? Error,
+    string[]? PlainFolders = null);
 
 public static class DiscoveredShapes
 {

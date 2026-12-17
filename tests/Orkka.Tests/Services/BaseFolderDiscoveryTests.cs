@@ -48,6 +48,38 @@ public sealed class BaseFolderDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task PlainFolder_IsOfferedAsOneLocalImportWithoutWritingGitMetadata()
+    {
+        var app = Path.Combine(_root, "app");
+        Directory.CreateDirectory(Path.Combine(app, "src"));
+        await File.WriteAllTextAsync(Path.Combine(app, "src", "index.js"), "hello");
+
+        var result = await RepoDiscovery.DiscoverAsync(_git, app);
+
+        result.Error.Should().BeNull();
+        result.Shape.Should().Be(DiscoveredShapes.Monorepo);
+        result.Repos.Should().BeEmpty();
+        result.PlainFolders.Should().Equal("");
+        result.Areas.Should().Equal("src");
+        Directory.Exists(Path.Combine(app, ".git")).Should().BeFalse();
+        File.Exists(Path.Combine(app, ".gitignore")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task MixedFolder_OffersOnlyPlainSiblingsOfCheckouts()
+    {
+        await InitRepoAsync(Path.Combine(_root, "services", "api"), origin: null);
+        foreach (var dir in new[] { "services/web", "tools/src", "node_modules", "bin", ".cache", "app-worktrees" })
+            Directory.CreateDirectory(Path.Combine(_root, dir));
+
+        var result = await RepoDiscovery.DiscoverAsync(_git, _root);
+
+        result.Repos.Should().ContainSingle().Which.RelativePath.Should().Be("services/api");
+        result.PlainFolders.Should().Equal("services/web", "tools");
+        Directory.Exists(Path.Combine(_root, "tools", ".git")).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task FolderOfRepos_FindsReposToDepthTwo_SkippingDependencyFoldersAndSubmodules()
     {
         await InitRepoAsync(Path.Combine(_root, "api"), origin: "https://github.com/acme/api.git");

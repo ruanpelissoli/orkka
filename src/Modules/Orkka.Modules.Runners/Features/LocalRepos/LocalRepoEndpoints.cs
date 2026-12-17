@@ -76,9 +76,6 @@ file sealed record RelayRepoPathResponse(
     string? DefaultBranch, string? FolderName, string? Error,
     string[]? ExcludedPaths = null, string? SnapshotPath = null);
 
-file sealed record RelayEnsureCloneRequest(
-    string OrgId, string UserId, string RepoId, string CloneUrlOrPath);
-
 file sealed record RelayAttachRemoteRequest(
     string OrgId, string UserId, string RepoToken, string RemoteUrl, bool Push);
 
@@ -109,10 +106,10 @@ internal static class LocalRepoRelay
 
     public static async Task<TResponse?> PostAsync<TRequest, TResponse>(
         IHttpClientFactory httpClientFactory, RunnerRelayTarget relay,
-        string route, TRequest body, CancellationToken ct)
+        string route, TRequest body, CancellationToken ct, string clientName = RunnerRelay.HttpClientName)
     {
-        var client = httpClientFactory.CreateClient(RunnerRelay.HttpClientName);
-        var response = await client.PostAsJsonAsync(
+        var client = httpClientFactory.CreateClient(clientName);
+        using var response = await client.PostAsJsonAsync(
             $"{relay.BaseUrl}{route}", body, Json, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<TResponse>(Json, ct);
@@ -242,11 +239,8 @@ public sealed class InitLocalRepoEndpoint(
 /// <summary>
 /// Links a folder on the caller's machine to a hosted project as a repository.
 ///
-/// A plain directory is fine: the runner git-inits it and commits what is already there, so
-/// "I have a folder, not a repo" is a supported starting point rather than a prerequisite the
-/// user has to satisfy in a terminal first. What lands in the database is
-/// Provider=LocalPath with the absolute path as GitUrl — the same shape Orkka Local uses,
-/// which the execution pipeline already understands end to end.
+/// The database stores the selected path. For a plain directory the runner builds a private
+/// snapshot in its own cache so the source folder stays free of Git metadata.
 /// </summary>
 public sealed class LinkLocalRepoEndpoint(
     IProjectResolver projectResolver,
@@ -286,13 +280,26 @@ public sealed class LinkLocalRepoEndpoint(
             return;
         }
 
-        // One hop: validate, git-init if it isn't a repo yet, and re-validate — all on the
-        // pod next to the socket rather than three round trips from here.
-        var info = await LocalRepoRelay.PostAsync<RelayPrepareRepoRequest, RelayRepoPathResponse>(
-            httpClientFactory, relay, "/internal/runner/fs/prepare-repo",
-            new RelayPrepareRepoRequest(
-                currentUser.OrgId.ToString(), relay.UserId, req.Path, InitIfNeeded: true),
-            ct);
+        // A plain folder uses a private history in the runner cache, never git init in place.
+        RelayRepoPathResponse? info;
+        try
+        {
+            info = await LocalRepoRelay.PostAsync<RelayPrepareRepoRequest, RelayRepoPathResponse>(
+                httpClientFactory, relay, "/internal/runner/fs/prepare-repo",
+                new RelayPrepareRepoRequest(
+                    currentUser.OrgId.ToString(), relay.UserId, req.Path, InitIfNeeded: false),
+                ct, PublicApi.RelayLocalRepoGitOps.HttpClientName);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            ThrowError("Reading the local folder timed out. Check that the folder is accessible and try again.", 422);
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            ThrowError(LocalRepoRelay.RunnerOffline, 422);
+            return;
+        }
 
         if (info is not { Supported: true })
         {
@@ -307,10 +314,9 @@ public sealed class LinkLocalRepoEndpoint(
                 info.Error ?? $"That folder does not exist on your machine: {req.Path}", 422);
             return;
         }
-        if (!info.IsGitRepo)
+        if (!info.IsGitRepo && info.Error is not null)
         {
-            ThrowError(
-                info.Error ?? $"Could not make {req.Path} a git repository.", 422);
+            ThrowError(info.Error, 422);
             return;
         }
 
@@ -329,23 +335,7 @@ public sealed class LinkLocalRepoEndpoint(
 
         // Prime the runner's bare mirror so the repo browser and agents are ready. A failure
         // here is recorded, not fatal: the link is real and the mirror is retried on use.
-        var clone = await LocalRepoRelay.PostAsync<RelayEnsureCloneRequest, RelayOpResponse>(
-            httpClientFactory, relay, "/internal/runner/repo/ensure-clone",
-            new RelayEnsureCloneRequest(
-                currentUser.OrgId.ToString(), relay.UserId, repo.Id.ToString(), req.Path),
-            ct);
-
-        await projectsApi.SetRepoWorkspaceStatusAsync(
-            repo.Id,
-            clone is { Success: true } ? WorkspaceStatus.Ready : WorkspaceStatus.Error,
-            ct);
-
-        if (clone is not { Success: true })
-        {
-            logger.LogWarning(
-                "Local repo {RepoId} linked but the runner could not prepare it: {Error}",
-                repo.Id, clone?.Error);
-        }
+        await BaseFolderSync.PrimeAsync(httpClientFactory, relay, projectsApi, repo, logger, ct);
 
         logger.LogInformation(
             "Linked local folder as repo {RepoId} on project {ProjectId}", repo.Id, projectId);

@@ -42,6 +42,7 @@ export function CreateProjectFromFolder({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [folder, setFolder] = useState<PickedFolder | null>(null);
   const [discovery, setDiscovery] = useState<DiscoverReposResponse | null>(null);
+  const [includeFolders, setIncludeFolders] = useState<string[]>([]);
   const [discovering, setDiscovering] = useState(false);
   /** Set when discovery threw; `discoverDetail` holds the server's words when it gave any. */
   const [discoverFailed, setDiscoverFailed] = useState(false);
@@ -60,6 +61,7 @@ export function CreateProjectFromFolder({
     setFolder(picked);
     if (!nameTouched) setName(picked.name);
     setDiscovery(null);
+    setIncludeFolders([]);
     setDiscoverFailed(false);
     setDiscoverDetail(null);
     setCreateFailed(false);
@@ -84,7 +86,11 @@ export function CreateProjectFromFolder({
     try {
       const token = await getToken();
       const result = await api.projects.createFromFolder(
-        { path: folder.fullPath, name: name.trim() || undefined },
+        {
+          path: folder.fullPath,
+          name: name.trim() || undefined,
+          ...(includeFolders.length > 0 && { includeFolders }),
+        },
         token
       );
       if (result.warnings.length > 0) {
@@ -127,8 +133,11 @@ export function CreateProjectFromFolder({
   const offline = discovery !== null && !discovery.supported;
   const readError = discovery?.supported && discovery.error ? discovery.error : null;
   const repos = discovery?.supported && !discovery.error ? discovery.repos : [];
-  const usable = repos.filter((r) => r.hasCommits);
-  const canCreate = !!folder && usable.length > 0 && !discovering && !creating;
+  const gitRepos = repos.filter((r) => !r.isPlainFolder);
+  const plainFolders = repos.filter((r) => r.isPlainFolder);
+  const usable = gitRepos.some((r) => r.hasCommits)
+    || plainFolders.some((r) => !r.relativePath || includeFolders.includes(r.relativePath));
+  const canCreate = !!folder && usable && !discovering && !creating;
 
   return (
     <div className="space-y-6">
@@ -195,17 +204,43 @@ export function CreateProjectFromFolder({
                     <h2 className="font-display text-sm font-semibold text-white">
                       {t("foundTitle")}
                     </h2>
-                    <Badge variant="primary" size="sm" data-testid="from-folder-shape">
-                      {discovery.shape === "monorepo"
-                        ? t("shapeMonorepo")
-                        : t("shapeMultiRepo", { count: repos.length })}
-                    </Badge>
+                    {gitRepos.length > 0 && (
+                      <Badge variant="primary" size="sm" data-testid="from-folder-shape">
+                        {discovery.shape === "monorepo"
+                          ? t("shapeMonorepo")
+                          : t("shapeMultiRepo", { count: gitRepos.length })}
+                      </Badge>
+                    )}
                   </div>
                   <ul className="space-y-2" data-testid="from-folder-repos">
-                    {repos.map((repo) => (
+                    {gitRepos.map((repo) => (
                       <DiscoveredRepoRow key={repo.relativePath || "."} repo={repo} />
                     ))}
+                    {plainFolders.map(({ relativePath, name }) => (
+                      <li key={relativePath || "."} data-testid="from-folder-repo">
+                        <label className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-sm text-white">
+                          {relativePath && (
+                            <input
+                              type="checkbox"
+                              checked={includeFolders.includes(relativePath)}
+                              disabled={creating}
+                              onChange={(event) => {
+                                const checked = event.target.checked;
+                                setIncludeFolders((prev) => checked
+                                  ? [...prev, relativePath]
+                                  : prev.filter((path) => path !== relativePath));
+                              }}
+                            />
+                          )}
+                          <span className="min-w-0 truncate">{relativePath || name}</span>
+                          <Badge variant="default" size="sm">{t("plainFolder")}</Badge>
+                        </label>
+                      </li>
+                    ))}
                   </ul>
+                  {plainFolders.length > 0 && (
+                    <p className="mt-2 text-xs text-gray-400">{t("plainFolderHint")}</p>
+                  )}
                 </>
               )}
             </>
@@ -214,7 +249,7 @@ export function CreateProjectFromFolder({
       )}
 
       {/* 3. Name it, create it */}
-      {folder && usable.length > 0 && (
+      {folder && usable && (
         <section>
           <Input
             label={t("nameLabel")}

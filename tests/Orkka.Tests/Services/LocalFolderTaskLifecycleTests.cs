@@ -51,6 +51,96 @@ public sealed class LocalFolderTaskLifecycleTests : IDisposable
     }
 
     [Fact]
+    public async Task PlainFolder_TaskLandsWithoutGitMetadataAndLaterEditsArePickedUp()
+    {
+        var (worktree, merge) = await PreparePlainTaskAsync();
+        var result = await _ops.SquashMergeIntoUserRepoAsync(merge);
+        result.Success.Should().BeTrue(result.Error);
+        (await File.ReadAllTextAsync(Path.Combine(UserRepo, "app.txt"))).Trim().Should().Be("task");
+        File.Exists(Path.Combine(UserRepo, "old.txt")).Should().BeFalse();
+        File.Exists(Path.Combine(UserRepo, "new.txt")).Should().BeTrue();
+        (await File.ReadAllTextAsync(Path.Combine(UserRepo, ".env"))).Should().Be("local-only");
+        Directory.GetFileSystemEntries(UserRepo, ".git*").Should().BeEmpty();
+
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "app.txt"), "user edit");
+        var refresh = await _ops.EnsureBareCloneAsync(new EnsureBareCloneRequest(
+            _orgId.ToString(), _repoId.ToString(), UserRepo));
+        refresh.Success.Should().BeTrue(refresh.Error);
+        (await Out(_manager.GetBareRepoPath(_orgId, _repoId), "show origin/main:app.txt")).Should().Be("user edit");
+        (await File.ReadAllTextAsync(Path.Combine(worktree, "app.txt"))).Should().Be("task");
+        Directory.GetFileSystemEntries(UserRepo, ".git*").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PlainFolder_ExistingIgnoreRulesAndUntrackedFilesStayIntact()
+    {
+        Directory.CreateDirectory(UserRepo);
+        var ignore = Path.Combine(UserRepo, ".gitignore");
+        await File.WriteAllTextAsync(ignore, "*.local\n!.env\n");
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "settings.local"), "personal");
+        var repo = _repoId.ToString();
+        var valid = await _ops.ValidateRepoPathAsync(new ValidateRepoPathRequest(UserRepo));
+        valid.IsGitRepo.Should().BeFalse();
+        valid.Error.Should().BeNull();
+        var access = await RepoAccessProbing.ProbeAsync([new RepoAccessProbe(repo, UserRepo)]);
+        access.Results.Single().Ok.Should().BeTrue();
+        var (worktree, merge) = await PreparePlainTaskAsync();
+        File.Exists(Path.Combine(worktree, "settings.local")).Should().BeFalse();
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "new.txt"), "mine");
+        (await _ops.SquashMergeIntoUserRepoAsync(merge)).Success.Should().BeFalse();
+        (await File.ReadAllTextAsync(Path.Combine(UserRepo, "new.txt"))).Should().Be("mine");
+        (await File.ReadAllTextAsync(ignore)).Should().Be("*.local\n!.env\n");
+        Directory.Exists(Path.Combine(UserRepo, ".git")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task PlainFolder_ConcurrentEditsBlockLandingWithoutChangingAnyFiles()
+    {
+        var (_, merge) = await PreparePlainTaskAsync();
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "app.txt"), "my unfinished work");
+
+        var result = await _ops.SquashMergeIntoUserRepoAsync(merge);
+
+        result.Success.Should().BeFalse();
+        (await File.ReadAllTextAsync(Path.Combine(UserRepo, "app.txt"))).Should().Be("my unfinished work");
+        File.Exists(Path.Combine(UserRepo, "old.txt")).Should().BeTrue();
+        File.Exists(Path.Combine(UserRepo, "new.txt")).Should().BeFalse();
+        Directory.GetFileSystemEntries(UserRepo, ".git*").Should().BeEmpty();
+    }
+
+    private async Task<(string Worktree, SquashMergeRequest Merge)> PreparePlainTaskAsync()
+    {
+        var org = _orgId.ToString();
+        var repo = _repoId.ToString();
+        var task = _taskId.ToString();
+        Directory.CreateDirectory(Path.Combine(UserRepo, "node_modules"));
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "node_modules", "dependency.js"), "ignored");
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, ".env"), "local-only");
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "app.txt"), "original");
+        await File.WriteAllTextAsync(Path.Combine(UserRepo, "old.txt"), "old");
+        var mirror = await _ops.EnsureBareCloneAsync(new EnsureBareCloneRequest(org, repo, UserRepo, UserRepo));
+        mirror.Success.Should().BeTrue(mirror.Error);
+        (await _ops.ResolveUserRepoPathAsync(org, repo)).Path.Should().Be(UserRepo);
+        var created = await _ops.CreateWorktreeAsync(new CreateWorktreeRequest(org, repo, task, "orkka/APP-1", "main"));
+        created.Success.Should().BeTrue(created.Error);
+        var worktree = _manager.GetWorktreePath(_orgId, _repoId, _taskId);
+        worktree.Should().StartWith(Path.Combine(_root, "cache"));
+        File.Exists(Path.Combine(worktree, ".env")).Should().BeFalse();
+        Directory.Exists(Path.Combine(worktree, "node_modules")).Should().BeFalse();
+        (await File.ReadAllTextAsync(Path.Combine(worktree, "app.txt"))).Should().Be("original");
+        await File.WriteAllTextAsync(Path.Combine(worktree, "app.txt"), "task");
+        await File.WriteAllTextAsync(Path.Combine(worktree, "new.txt"), "new");
+        File.Delete(Path.Combine(worktree, "old.txt"));
+        await Run(worktree, "add -A");
+        await Run(worktree, "-c user.name=Agent -c user.email=agent@example.test commit -m change");
+        var pushed = await _ops.EnsurePushedAsync(new EnsurePushedRequest(org, repo, task, "orkka/APP-1"));
+        pushed.Success.Should().BeTrue(pushed.Error);
+        Directory.GetFileSystemEntries(UserRepo, ".git").Should().BeEmpty();
+        (await File.ReadAllTextAsync(Path.Combine(UserRepo, "app.txt"))).Should().Be("original");
+        return (worktree, new SquashMergeRequest(RunnerTokens.UserRepo(org, repo), "orkka/APP-1", "main", "Land APP-1"));
+    }
+
+    [Fact]
     public async Task AFolderThatWasNotARepo_IsInitialised_MirroredAndWorkedOn_ThenTheTaskLandsOnMain()
     {
         // "Bring your own folder": AI-generated code, no .git yet. Orkka initialises it.

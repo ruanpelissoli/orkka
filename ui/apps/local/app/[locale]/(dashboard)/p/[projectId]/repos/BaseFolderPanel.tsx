@@ -48,7 +48,12 @@ export function BaseFolderPanel({
     if (next.repos.length > 0) {
       setStatuses(new Map(next.repos.map((s) => [s.repoId, s])));
     }
-    if (!next.skipped && changedRepos(next)) {
+    // Retrying a failed mirror can change its status without changing the repo list.
+    const retried = repos.some((repo) =>
+      (repo.workspaceStatus === "error" || repo.workspaceStatus === "cloning")
+      && next.repos.some((entry) => entry.repoId === repo.id)
+    );
+    if (!next.skipped && (changedRepos(next) || retried)) {
       invalidateApiCache();
       refreshData();
     }

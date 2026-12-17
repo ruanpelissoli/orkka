@@ -17,6 +17,29 @@ internal static class Mappers
     public static string RandomCardColor() =>
         CardColors[Random.Shared.Next(CardColors.Length)];
 
+    public static ProjectRepo FromDiscovery(Project project, DiscoveredRepoRegistration repo)
+    {
+        var isRemote = RepoUrl.Classify(repo.GitUrl) == RepoLocation.Remote;
+        var description = string.IsNullOrWhiteSpace(repo.Description) ? null : repo.Description.Trim();
+        return new ProjectRepo
+        {
+            // EF tracks the whole batch before ModuleDbContext stamps empty IDs on save.
+            Id = Ulid.NewUlid(),
+            OrgId = project.OrgId,
+            ProjectId = project.Id,
+            Project = project,
+            Name = repo.Name,
+            GitUrl = repo.GitUrl,
+            DefaultBranch = string.IsNullOrWhiteSpace(repo.DefaultBranch) ? "main" : repo.DefaultBranch,
+            ForgeKind = isRemote ? RepoUrl.DetectForge(repo.GitUrl) : ForgeKind.Other,
+            WorkspaceStatus = isRemote ? WorkspaceStatus.Pending : WorkspaceStatus.Cloning,
+            CardColor = RandomCardColor(),
+            FolderPath = BaseFolders.NormalizeFolderPath(repo.FolderPath)
+                ?? throw new ArgumentException($"Unsafe folder path: {repo.FolderPath}", nameof(repo)),
+            Description = description is { Length: > 300 } ? description[..300] : description,
+        };
+    }
+
     public static ProjectRepoResponse ToResponse(this ProjectRepo entity) => new(
         entity.Id,
         entity.ProjectId,

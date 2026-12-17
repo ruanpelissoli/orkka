@@ -81,7 +81,9 @@ public static class RepoDiscovery
             }
 
             var found = new List<string>();
-            Scan(root, depth: 1, found);
+            var plain = new List<string>();
+            // Let an unreadable base fail discovery instead of treating it as an empty app.
+            Scan(root, depth: 1, found, plain);
 
             var repos = new List<DiscoveredRepo>(found.Count);
             foreach (var dir in found.OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
@@ -90,21 +92,39 @@ public static class RepoDiscovery
                 repos.Add(await DescribeAsync(git, dir, relative, ct));
             }
 
-            return new DiscoverReposResult(
-                root, DiscoveredShapes.MultiRepo, [.. repos], [],
-                repos.Count == 0
-                    ? "No git repositories were found in that folder or the two levels below it."
-                    : null);
+            var plainPaths = plain.Where(d => RunnerOperations.IsPlainFolder(d) && RunnerOperations.RejectUnsafeInitPath(d) is null)
+                .Select(d => Path.GetRelativePath(root, d).Replace(Path.DirectorySeparatorChar, '/'))
+                .Where(p => BaseFolders.NormalizeFolderPath(p) == p)
+                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            // With no Git checkouts, the picked folder is the app. Keep its top-level
+            // areas for rescans of projects whose last Git checkout disappeared.
+            if (repos.Count == 0)
+            {
+                var allowed = !IsSkipped(root) && RunnerOperations.IsPlainFolder(root)
+                    && RunnerOperations.RejectUnsafeInitPath(root) is null;
+                return new DiscoverReposResult(root, DiscoveredShapes.Monorepo, [], plainPaths,
+                    allowed ? null : "Choose the folder that holds your app.",
+                    allowed ? [""] : []);
+            }
+
+            return new DiscoverReposResult(root, DiscoveredShapes.MultiRepo, [.. repos], [], null, plainPaths);
         }
         catch (UnauthorizedAccessException)
         {
             return new DiscoverReposResult(root, null, [], [], "Access to that folder was denied.");
         }
+        catch (IOException)
+        {
+            return new DiscoverReposResult(root, null, [], [], "That folder could not be read.");
+        }
     }
 
-    private static void Scan(string dir, int depth, List<string> found)
+    private static void Scan(string dir, int depth, List<string> found, List<string> plain)
     {
-        foreach (var child in SafeDirectories(dir))
+        var children = depth == 1 ? Directory.EnumerateDirectories(dir) : SafeDirectories(dir);
+        foreach (var child in children)
         {
             if (IsSkipped(child))
                 continue;
@@ -117,8 +137,20 @@ public static class RepoDiscovery
                 continue;
             }
 
+            // Offer siblings of repositories, never both a folder and its contents.
+            // If services/api is a checkout, offer services/web, not services.
             if (depth < MaxDepth)
-                Scan(child, depth + 1, found);
+            {
+                var before = found.Count;
+                var siblings = new List<string>();
+                Scan(child, depth + 1, found, siblings);
+                if (found.Count > before)
+                {
+                    plain.AddRange(siblings);
+                    continue;
+                }
+            }
+            plain.Add(child);
         }
     }
 

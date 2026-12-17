@@ -114,6 +114,40 @@ describe("CreateProjectFromFolder", () => {
     expect(screen.getByText("rootPath")).toBeInTheDocument();
   });
 
+  it("creates a project from a plain folder without asking for Git history", async () => {
+    mockApi.runnerFs.discover.mockResolvedValue({
+      ...MULTI,
+      shape: "monorepo",
+      repos: [repo({ relativePath: "", name: "acme", location: "local", hasCommits: false, isPlainFolder: true })],
+    });
+    mockApi.projects.createFromFolder.mockResolvedValue({ project: { id: "p1" }, repos: [], warnings: [] });
+    renderWithPermissions(<CreateProjectFromFolder onCreated={() => {}} />);
+    await pickAcme();
+    expect(await screen.findByText("plainFolderHint")).toBeInTheDocument();
+    expect(screen.queryByText("noCommits")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "create" }));
+    await waitFor(() => expect(mockApi.projects.createFromFolder).toHaveBeenCalledWith(
+      { path: LISTING.entries[0].fullPath, name: "acme" }, ""
+    ));
+  });
+
+  it("includes only checked plain folders alongside Git repositories", async () => {
+    const folders = ["tools", "private"].map((name) => repo({
+      relativePath: name, name, location: "local", hasCommits: false, isPlainFolder: true,
+    }));
+    mockApi.runnerFs.discover.mockResolvedValue({ ...MULTI, repos: [...MULTI.repos, ...folders] });
+    mockApi.projects.createFromFolder.mockResolvedValue({ project: { id: "p1" }, repos: [], warnings: [] });
+    renderWithPermissions(<CreateProjectFromFolder onCreated={() => {}} />);
+    await pickAcme();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /tools/ }));
+    expect(screen.getByRole("checkbox", { name: /private/ })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "create" }));
+    await waitFor(() => expect(mockApi.projects.createFromFolder).toHaveBeenCalledWith(
+      { path: LISTING.entries[0].fullPath, name: "acme", includeFolders: ["tools"] }, ""
+    ));
+  });
+
   it("says the runner is offline instead of showing a preview", async () => {
     mockApi.runnerFs.discover.mockResolvedValue({
       supported: false,

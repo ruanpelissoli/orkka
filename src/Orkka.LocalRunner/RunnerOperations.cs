@@ -15,7 +15,7 @@ using Orkka.SharedKernel.Ai;
 /// subscription auth. Worktree/workspace tokens from the wire are resolved to real paths
 /// here and only here.
 /// </summary>
-public sealed class RunnerOperations(
+public sealed partial class RunnerOperations(
     IGitWorkspaceManager git,
     IAiAgentInvoker invoker,
     ProviderDetection detection,
@@ -122,8 +122,15 @@ public sealed class RunnerOperations(
             if (!Directory.Exists(path))
                 return new RepoPathInfo(false, false, null, false, null, "Directory does not exist.");
 
-            var inside = await RunGitAsync(path, "rev-parse --is-inside-work-tree");
-            if (!inside.Success || inside.Value?.Trim() != "true")
+            if (IsPlainFolder(path))
+            {
+                var refusal = await PlainFolderRefusalAsync(path);
+                return new RepoPathInfo(true, false, "main", false,
+                    Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), refusal);
+            }
+
+            var top = await RunGitAsync(path, "rev-parse --show-toplevel");
+            if (!top.Success || string.IsNullOrWhiteSpace(top.Value) || !SamePath(top.Value.Trim(), path))
                 return new RepoPathInfo(true, false, null, false, null,
                     "Not a git repository. Run `git init` and create at least one commit first.");
 
@@ -236,6 +243,9 @@ public sealed class RunnerOperations(
                 ? Path.GetFullPath(toplevel.Value.Trim())
                 : null;
             var isRepo = enclosing is not null && SamePath(enclosing, path);
+
+            if (!isRepo && (Directory.Exists(Path.Combine(path, ".git")) || File.Exists(Path.Combine(path, ".git"))))
+                return new InitLocalRepoResult(false, null, null, "This folder already contains Git metadata that could not be read.");
 
             if (enclosing is not null && !isRepo)
             {
@@ -695,6 +705,9 @@ public sealed class RunnerOperations(
     /// </summary>
     public async Task<RunnerOpResult> EnsureBareCloneAsync(EnsureBareCloneRequest req)
     {
+        if (IsPlainFolder(req.CloneUrlOrPath))
+            return await EnsurePlainFolderAsync(req);
+
         var result = await git.EnsureBareCloneAsync(
             Ulid.Parse(req.OrgId), Ulid.Parse(req.RepoId), req.CloneUrlOrPath, req.LocalCheckoutPath);
         return result.IsSuccess ? RunnerOpResult.Ok(result.Value) : RunnerOpResult.Fail(result.Error!);
@@ -1241,6 +1254,13 @@ public sealed class RunnerOperations(
         // Orkka Local: the mirror's origin IS the user's working folder on this disk.
         if (!IsRemoteUrl(origin))
         {
+            if (SamePath(origin, PlainHistory(bare)))
+            {
+                var source = await PlainSourceAsync(origin);
+                return source is null
+                    ? (null, "The linked folder is missing or has changed. Rescan the project.")
+                    : (source, null);
+            }
             return Directory.Exists(origin)
                 ? (origin, null)
                 : (null, "The repository folder no longer exists at its linked path.");
@@ -1482,7 +1502,7 @@ public sealed class RunnerOperations(
         if (repo is null)
             return new RunnerRemoteSyncStatus(false, false, false, null, 0, 0, resolveError);
         if (!Directory.Exists(Path.Combine(repo, ".git")))
-            return new RunnerRemoteSyncStatus(false, false, false, null, 0, 0, "Not a git repository.");
+            return new RunnerRemoteSyncStatus(false, false, false, null, 0, 0, null);
 
         var branchResult = await RunGitAsync(repo, "rev-parse --abbrev-ref HEAD");
         if (!branchResult.Success)
@@ -1752,6 +1772,16 @@ public sealed class RunnerOperations(
         await gate.WaitAsync();
         try
         {
+            if (IsPlainFolder(repoPath))
+            {
+                if (!RunnerTokens.TryParseUserRepo(req.RepoToken, out var orgId, out var repoId))
+                    return RunnerOpResult.Fail("Invalid local folder reference.");
+                var bare = git.GetBareRepoPath(Ulid.Parse(orgId), Ulid.Parse(repoId));
+                var history = PlainHistory(bare);
+                if (await PlainSourceAsync(history) is not { } source || !SamePath(source, repoPath))
+                    return RunnerOpResult.Fail("The linked folder has changed. Rescan the project.");
+                return await SquashMergeGatedAsync(req, history, repoPath);
+            }
             return await SquashMergeGatedAsync(req, repoPath);
         }
         finally
@@ -1760,7 +1790,8 @@ public sealed class RunnerOperations(
         }
     }
 
-    private async Task<RunnerOpResult> SquashMergeGatedAsync(SquashMergeRequest req, string repoPath)
+    private async Task<RunnerOpResult> SquashMergeGatedAsync(
+        SquashMergeRequest req, string repoPath, string? plainSource = null)
     {
         // The local forge rule: Orkka never merges INSIDE the user's working copy. The merge
         // happens in a scratch clone Orkka owns and lands in the user's repository as a push
@@ -1820,6 +1851,14 @@ public sealed class RunnerOperations(
 
             if (!commit.Success)
                 return RunnerOpResult.Fail($"Commit failed after merge: {commit.Error}");
+
+            if (plainSource is not null && req.BaseBranch == "main")
+            {
+                var landed = await LandPlainFolderAsync(repoPath, plainSource, scratch);
+                if (landed.Success)
+                    op.Complete();
+                return landed;
+            }
 
             // Local transport runs the receiving git through a shell with this exact command, so
             // `updateInstead` applies to this push only (GIT_CONFIG_* would be stripped from it).

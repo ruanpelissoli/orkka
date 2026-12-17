@@ -115,6 +115,9 @@ export function LocalRepoRemotePanel({
       <p className="text-xs text-gray-400">{t("runnerOfflineHint")}</p>
     );
   }
+  if (!status.isGitRepo) {
+    return <p className="text-xs text-gray-400">{status.error || t("hostedHint")}</p>;
+  }
 
   return (
     <div className="space-y-3">

@@ -41,7 +41,7 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
         {
             services.RemoveAll<IRunnerRelayLocator>();
             services.AddSingleton<IRunnerRelayLocator>(new FakeLocator(() => _online));
-            services.AddHttpClient(RunnerRelay.HttpClientName)
+            services.AddHttpClient(Orkka.Modules.Runners.PublicApi.RelayLocalRepoGitOps.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => _runner);
         };
         await _factory.InitializeAsync();
@@ -69,10 +69,10 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
     private void Discovers(string shape, params object[] repos) =>
         _runner.Discover = new { supported = true, path = Base, shape, repos, areas = Array.Empty<string>(), error = (string?)null };
 
-    private async Task<CreateProjectFromFolderResponse> CreateAsync(string? name = null)
+    private async Task<CreateProjectFromFolderResponse> CreateAsync(string? name = null, string[]? include = null)
     {
         var response = await _client.PostAsJsonAsync("/api/projects/from-folder",
-            new CreateProjectFromFolderRequest(Base, name));
+            new CreateProjectFromFolderRequest(Base, name, include));
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<CreateProjectFromFolderResponse>(TestJsonOptions.Default))!;
     }
@@ -142,6 +142,121 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
         Assert.NotNull(repos);
         repos.Single(r => r.Name == "web").Location.Should().Be("local");
         repos.Single(r => r.Name == "api").FolderPath.Should().Be("api");
+    }
+
+    [Fact]
+    public async Task FromFolder_IncludesOnlySelectedPlainFoldersAndRemembersThemOnRescan()
+    {
+        _runner.Discover = new
+        {
+            supported = true, path = Base, shape = "multirepo",
+            repos = new[] { Repo("api", "https://github.com/acme/api.git") },
+            plainFolders = new[] { "tools", "private" },
+        };
+        var preview = await _client.PostAsJsonAsync("/api/runners/fs/discover", new DiscoverReposRequestDto(Base));
+        var body = await preview.Content.ReadFromJsonAsync<DiscoverReposResponseDto>(TestJsonOptions.Default);
+        body!.Repos.Where(r => r.IsPlainFolder).Select(r => r.RelativePath).Should().Equal("tools", "private");
+
+        var created = await CreateAsync(include: ["tools"]);
+
+        created.Repos.Select(r => r.Name).Should().BeEquivalentTo(["api", "tools"]);
+        var tools = created.Repos.Single(r => r.Name == "tools");
+        tools.GitUrl.Should().Be(Base + @"\tools");
+        tools.FolderPath.Should().Be("tools");
+        tools.Location.Should().Be("local");
+        tools.DefaultBranch.Should().Be("main");
+        var rescan = await RescanAsync(created.Project.Id);
+        rescan.Added.Should().BeEmpty();
+        rescan.Missing.Should().BeEmpty();
+        rescan.Repos.Should().HaveCount(2);
+
+        // Losing the last checkout leaves the selected plain folder intact and does
+        // not turn the remote into a local folder or register the whole parent.
+        _runner.Discover = new
+        {
+            supported = true, path = Base, shape = "monorepo", repos = Array.Empty<object>(),
+            areas = new[] { "api", "tools", "private" }, plainFolders = new[] { "" },
+        };
+        var lostCheckout = await RescanAsync(created.Project.Id);
+        lostCheckout.Missing.Should().Equal("api");
+        lostCheckout.OriginUpdated.Should().BeEmpty();
+        lostCheckout.Added.Should().BeEmpty();
+        lostCheckout.Repos.Should().ContainSingle().Which.RepoId.Should().Be(tools.Id);
+    }
+
+    [Fact]
+    public async Task FromFolder_PlainRootIsAStandaloneProject()
+    {
+        _runner.Discover = new
+        {
+            supported = true, path = Base, shape = "monorepo", repos = Array.Empty<object>(),
+            plainFolders = new[] { "" },
+        };
+        var created = await CreateAsync();
+        var repo = created.Repos.Should().ContainSingle().Subject;
+        repo.Name.Should().Be("shop");
+        repo.GitUrl.Should().Be(Base);
+        repo.FolderPath.Should().Be("");
+        repo.WorkspaceStatus.Should().Be("ready");
+        (await RescanAsync(created.Project.Id)).Missing.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task FromFolder_RejectsAChangedOrUnsafeSelectionBeforeAnyImport()
+    {
+        _runner.Discover = new
+        {
+            supported = true, path = Base, shape = "multirepo", repos = new[] { Repo("api", null) },
+            plainFolders = new[] { "tools", "../escape" },
+        };
+        foreach (var path in new[] { "missing", "../escape", "" })
+        {
+            var response = await _client.PostAsJsonAsync("/api/projects/from-folder",
+                new CreateProjectFromFolderRequest(Base, null, ["tools", path]));
+            response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        }
+        _runner.EnsureClones.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LinkPlainFolder_ValidatesWithoutInitializingGitOnDisk()
+    {
+        Discovers("multirepo", Repo("api", null));
+        var created = await CreateAsync();
+        var response = await _client.PostAsJsonAsync($"/api/projects/{created.Project.Id}/repos/local",
+            new LinkLocalRepoRequest(Base + @"\notes"));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        _runner.PrepareRequest!.Value.GetProperty("initIfNeeded").GetBoolean().Should().BeFalse();
+        _runner.EnsureClones.Last().GetProperty("cloneUrlOrPath").GetString().Should().Be(Base + @"\notes");
+    }
+
+    [Fact]
+    public async Task FromFolder_MirrorTimeoutKeepsAllNineReposAndRescanRetriesOnlyTheFailedOne()
+    {
+        _runner.Discover = new
+        {
+            supported = true, path = Base, shape = "multirepo",
+            repos = Enumerable.Range(1, 9).Where(i => i != 4)
+                .Select(i => Repo($"app{i}", $"https://github.com/acme/app{i}.git")).ToArray(),
+            plainFolders = new[] { "app4" },
+        };
+        _runner.TimeoutOnClone = 4;
+
+        var created = await CreateAsync(include: ["app4"]);
+
+        created.Repos.Should().HaveCount(9);
+        created.Repos.Single(r => r.Name == "app4").WorkspaceStatus.Should().Be("error");
+        created.Repos.Count(r => r.WorkspaceStatus == "ready").Should().Be(8);
+        created.Warnings.Should().ContainSingle(w => w.Contains("app4") && w.Contains("timed out"));
+        _runner.EnsureClones.Should().HaveCount(9);
+
+        var result = await RescanAsync(created.Project.Id);
+        result.Added.Should().BeEmpty();
+        _runner.EnsureClones.Should().HaveCount(10);
+        _runner.EnsureClones.Last().GetProperty("cloneUrlOrPath").GetString().Should().Be(@"C:\work\shop\app4");
+        var repos = await _client.GetFromJsonAsync<List<ProjectRepoResponse>>(
+            $"/api/projects/{created.Project.Id}/repos", TestJsonOptions.Default);
+        repos.Should().HaveCount(9).And.OnlyContain(r => r.WorkspaceStatus == "active");
     }
 
     [Fact]
@@ -300,14 +415,22 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
         public object? Discover { get; set; }
         public int DiscoverCalls { get; private set; }
         public List<JsonElement> EnsureClones { get; } = [];
+        public int? TimeoutOnClone { get; set; }
+        public JsonElement? PrepareRequest { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var path = request.RequestUri!.AbsolutePath;
             var body = request.Content is null ? "{}" : await request.Content.ReadAsStringAsync(ct);
+            if (path == "/internal/runner/fs/prepare-repo")
+                PrepareRequest = JsonSerializer.Deserialize<JsonElement>(body);
             object answer = path switch
             {
                 "/internal/runner/fs/discover" => Count(Discover!),
+                "/internal/runner/fs/prepare-repo" => new
+                {
+                    supported = true, exists = true, isGitRepo = false, defaultBranch = "main", folderName = "notes",
+                },
                 "/internal/runner/repo/ensure-clone" => Record(body),
                 _ => throw new InvalidOperationException($"Unexpected relay call {path}"),
             };
@@ -324,6 +447,8 @@ public sealed class BaseFolderProjectTests : IAsyncLifetime
         {
             lock (EnsureClones)
                 EnsureClones.Add(JsonSerializer.Deserialize<JsonElement>(body));
+            if (EnsureClones.Count == TimeoutOnClone)
+                throw new TaskCanceledException("The relay timed out.");
             return new { supported = true, success = true, value = "bare", error = (string?)null };
         }
     }

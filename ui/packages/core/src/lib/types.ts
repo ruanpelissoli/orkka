@@ -376,6 +376,8 @@ export interface DiscoveredRepo {
   hasUnpushedCommits: boolean;
   /** A repository without commits cannot be registered yet. */
   hasCommits: boolean;
+  /** A local folder with no Git metadata. Orkka keeps task history in its cache. */
+  isPlainFolder?: boolean;
   description: string | null;
   /** A short stack hint, e.g. "Next.js" or ".NET". */
   stack: string | null;
@@ -394,6 +396,7 @@ export interface DiscoverReposResponse {
 export interface CreateProjectFromFolderRequest {
   path: string;
   name?: string;
+  includeFolders?: string[];
 }
 
 export interface CreateProjectFromFolderResponse {

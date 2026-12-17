@@ -26,6 +26,7 @@ public sealed class ProjectCreator(
         var hasBaseFolder = !string.IsNullOrWhiteSpace(spec.BaseFolder);
         var entity = new Project
         {
+            Id = Ulid.NewUlid(),
             OrgId = spec.OrgId,
             Name = spec.Name,
             Slug = finalSlug,
@@ -36,6 +37,14 @@ public sealed class ProjectCreator(
             BaseFolder = hasBaseFolder ? spec.BaseFolder!.Trim() : null,
             BaseFolderShape = hasBaseFolder ? spec.BaseFolderShape : null,
         };
+
+        // Persist the entire folder selection in one SaveChanges. A slow or interrupted
+        // mirror operation must never leave just the first few repositories registered.
+        if (spec.Repos is not null)
+        {
+            foreach (var repo in spec.Repos)
+                entity.Repos.Add(ProjectRepos.Mappers.FromDiscovery(entity, repo));
+        }
 
         db.Projects.Add(entity);
         await db.SaveChangesAsync(ct);
