@@ -41,6 +41,11 @@ namespace Orkka.Modules.Trackers.Infrastructure.Migrations
                     b.Property<long>("CreatedAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("DailyLimitMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(480);
+
                     b.Property<Guid?>("DefaultRepoId")
                         .HasColumnType("TEXT");
 
@@ -118,6 +123,14 @@ namespace Orkka.Modules.Trackers.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(1);
+
+                    b.Property<int>("SuggestedMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(120);
+
+                    b.Property<bool>("TimeLoggingEnabled")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TrackerConnectionId")
                         .HasColumnType("TEXT");
@@ -303,6 +316,80 @@ namespace Orkka.Modules.Trackers.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("ticket_links", (string)null);
+                });
+
+            modelBuilder.Entity("Orkka.Modules.Trackers.Domain.TicketWorklog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("OrgId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RemoteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SiteUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StartTime")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TicketId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TicketKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WorkDate")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("OrgId", "UserId", "WorkDate");
+
+                    b.HasIndex("OrgId", "UserId", "Kind", "SiteUrl", "TicketId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" <> 'failed'");
+
+                    b.ToTable("ticket_worklogs", (string)null);
                 });
 
             modelBuilder.Entity("Orkka.Modules.Trackers.Domain.TrackerConnection", b =>

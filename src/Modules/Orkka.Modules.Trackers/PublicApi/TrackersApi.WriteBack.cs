@@ -8,7 +8,7 @@ using Orkka.Modules.Trackers.Domain;
 using Orkka.Modules.Trackers.Features.ProjectConfig;
 
 /// <summary>
-/// Status write-back — the only thing Orkka ever writes to a tracker. There is no event to hook:
+/// Status write-back. Confirmed worklogs use a separate, explicit command. There is no event to hook:
 /// each sync, the host works out how far every tracked ticket's task has got (started, forge
 /// pull request opened, merged), compares it with the furthest status it has already moved the
 /// ticket to, and hands the runner the next move the project's status map defines. The runner

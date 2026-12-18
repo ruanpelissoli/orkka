@@ -92,6 +92,7 @@ public sealed class ProjectTrackerEndpointTests(OrkkaApiFactory factory)
         read!.Scope.Should().Be("SHOP");
         read.OwnerUserId.Should().Be(TestCurrentUser.TestUserId);
         read.Connection!.Key.Should().Be(connection.ConnectionKey);
+        read.TimeLogging.Should().Be(new TimeLogSettings(false, 120, 480));
         read.ExtraClause.Should().Be("labels = backend");
         read.AutoSubmit.Should().BeTrue();
         read.PollIntervalSeconds.Should().Be(ProjectTrackerConfig.DefaultPollIntervalSeconds);
@@ -104,6 +105,25 @@ public sealed class ProjectTrackerEndpointTests(OrkkaApiFactory factory)
             .Should().Be(HttpStatusCode.NoContent);
         (await _client.GetAsync($"/api/projects/{projectId}/tracker")).StatusCode
             .Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task TimeLogging_RequiresValidLimits_AndIsNotAPublicTrackerQuery()
+    {
+        var connection = await SeedConnectionAsync(TestCurrentUser.TestUserId, $"jira-{Ulid.NewUlid()}");
+        var (projectId, repoId) = await SeedProjectAndRepoAsync();
+        var path = $"/api/projects/{projectId}/tracker";
+        var settings = new SaveProjectTrackerRequest(connection.Id, "SHOP",
+            [new TrackerEpicMappingDto("SHOP-12", "Checkout", repoId, null)],
+            TimeLogging: new TimeLogSettings(true, 60, 360));
+        foreach (var bad in new[] { new TimeLogSettings(true, 0), new TimeLogSettings(true, 100, 90),
+                     new TimeLogSettings(true, 60, 1441) })
+            (await _client.PutAsJsonAsync(path, settings with { TimeLogging = bad })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await _client.PutAsJsonAsync(path, settings)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var read = await _client.GetFromJsonAsync<ProjectTrackerConfigResponse>(path, TestJsonOptions.Default);
+        read!.TimeLogging.Should().Be(settings.TimeLogging);
+        (await _client.PostAsJsonAsync($"/api/trackers/connections/{connection.Id}/query",
+            new { kind = "confirmed-worklog" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

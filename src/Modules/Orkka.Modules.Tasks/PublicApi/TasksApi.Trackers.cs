@@ -241,7 +241,8 @@ public sealed partial class TasksApi
                 t.CurrentLane == Lane.CodeReview || t.CurrentLane == Lane.Done
                     || t.Executions.Any(e => e.Lane == Lane.CodeReview),
                 t.GroupId, t.OwnershipLost || t.PendingSpec != null || t.LocalOnly || t.TrialPlan || t.HoldExternal && t.ExternalBlockedBy != null || t.WorkMode == "import" && t.CurrentLane == Lane.Drafting,
-                t.IsMerged && t.PublishedPrUrl != null, true)
+                t.IsMerged && t.PublishedPrUrl != null, true, null, t.PublishedPrUrl != null,
+                t.ExternalRef != null && t.ExternalRef.StartsWith("rework:"))
             })
             .ToListAsync(ct);
 
@@ -267,6 +268,7 @@ public sealed partial class TasksApi
                 Started = group.Any(t => t.Started),
                 Developing = group.Any(t => t.Developing),
                 InReview = group.All(t => t.InReview || t.LandedInFolder || t.PublishedPrUrl != null),
+                HasPublishedMember = group.Any(t => t.PublishedPrUrl != null),
                 PublishedPrUrl = published ? group.FirstOrDefault(t => t.PublishedPrUrl != null)?.PublishedPrUrl : null,
                 LandedInFolder = landed && group.All(t => t.LandedInFolder),
                 ForgeMerged = landed && group.Any(t => t.ForgeMerged),

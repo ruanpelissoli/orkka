@@ -65,6 +65,11 @@ public sealed class ProjectTrackerConfig : TenantEntity
 
     public bool Enabled { get; set; } = true;
 
+    // Independent of status transitions. Opening a PR only unlocks the confirmation form.
+    public bool TimeLoggingEnabled { get; set; }
+    public int SuggestedMinutes { get; set; } = 120;
+    public int DailyLimitMinutes { get; set; } = 480;
+
     public DateTimeOffset? LastPolledAt { get; set; }
 
     public string? LastPollError { get; set; }

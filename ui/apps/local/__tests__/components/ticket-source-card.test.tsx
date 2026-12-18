@@ -154,6 +154,26 @@ describe("TicketSourceCard", () => {
     runnerAnswers();
   });
 
+  it("keeps time logging opt-in and validates the suggestion against the daily limit", async () => {
+    mockApi.trackers.saveProjectConfig.mockResolvedValue(config());
+    await show();
+    await statusesLoaded();
+    const settings = within(screen.getByTestId("ticket-source-time"));
+    const toggle = settings.getByRole("switch");
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+    expect(settings.getByLabelText("suggested")).toHaveValue(120);
+    expect(settings.getByLabelText("limit")).toHaveValue(480);
+    fireEvent.change(settings.getByLabelText("limit"), { target: { value: "90" } });
+    expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
+    fireEvent.change(settings.getByLabelText("suggested"), { target: { value: "45" } });
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(mockApi.trackers.saveProjectConfig).toHaveBeenCalledTimes(1));
+    expect(mockApi.trackers.saveProjectConfig.mock.calls[0][1].timeLogging).toEqual({
+      enabled: true, suggestedMinutes: 45, dailyLimitMinutes: 90,
+    });
+  });
+
   it("points to Settings → Trackers when the viewer has no connections", async () => {
     await show({ connections: [], initialConfig: null });
 
@@ -330,6 +350,7 @@ describe("TicketSourceCard", () => {
           includeDescendants: false,
           autoSubmit: true,
           pollIntervalSeconds: 90,
+          timeLogging: { enabled: false, suggestedMinutes: 120, dailyLimitMinutes: 480 },
           statusMap: {
             pickedUp: null,
             planning: null,

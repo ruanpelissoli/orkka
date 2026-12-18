@@ -46,6 +46,8 @@ public sealed class ProjectTrackerConfigConfiguration : IEntityTypeConfiguration
             .HasDefaultValue(TrackerScopeMode.All);
         builder.Property(c => c.IntakeStatusesJson)
             .HasDefaultValue("[\"To Do\"]");
+        builder.Property(c => c.SuggestedMinutes).HasDefaultValue(120);
+        builder.Property(c => c.DailyLimitMinutes).HasDefaultValue(480);
         builder.Property(c => c.StoryMode).HasDefaultValue(1);
 
         builder.HasIndex(c => c.ProjectId).IsUnique();
@@ -69,6 +71,18 @@ public sealed class TrackerImportConfiguration : IEntityTypeConfiguration<Tracke
         builder.Property(i => i.Error).HasMaxLength(2000);
         builder.HasIndex(i => new { i.ConfigId, i.CompletedAt });
         builder.HasIndex(i => i.ProjectId);
+    }
+}
+
+public sealed class TicketWorklogConfiguration : IEntityTypeConfiguration<TicketWorklog>
+{
+    public void Configure(EntityTypeBuilder<TicketWorklog> builder)
+    {
+        builder.ToTable("ticket_worklogs");
+        builder.HasIndex(w => new { w.OrgId, w.UserId, w.WorkDate });
+        builder.HasIndex(w => w.TaskId);
+        builder.HasIndex(w => new { w.OrgId, w.UserId, w.Kind, w.SiteUrl, w.TicketId })
+            .IsUnique().HasFilter("\"Status\" <> 'failed'");
     }
 }
 

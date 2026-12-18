@@ -32,6 +32,8 @@ public static class TrackersModuleExtensions
         services.AddScoped<ITrackersApi, TrackersApi>();
         services.AddScoped<ITrackerImports, Features.Imports.TrackerImportService>();
         services.AddScoped<IRepoRouter, RunnerRepoRouter>();
+        services.AddScoped<Features.Worklogs.WorklogService>();
+        services.AddScoped<Features.Worklogs.IJiraWorklogRelay, Features.Worklogs.JiraWorklogRelay>();
         services.AddIntegrationEventHandler<ProjectDeleted, TrackerCleanupOnProjectDeleted>();
         return services;
     }

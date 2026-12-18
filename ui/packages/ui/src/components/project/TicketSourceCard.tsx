@@ -168,6 +168,7 @@ export function TicketSourceCard({
 }: TicketSourceCardProps) {
   const t = useTranslations("dashboard.ticketSource");
   const tTrackers = useTranslations("dashboard.trackers");
+  const time = useTranslations("dashboard.worklog");
   const withToken = useClientApi();
   const { has } = usePermissions();
   const canManage = has("ProjectsManage");
@@ -219,6 +220,11 @@ export function TicketSourceCard({
     initialConfig?.branchTemplate ?? TRACKER_DEFAULT_BRANCH_TEMPLATE
   );
   const [enabled, setEnabled] = useState(initialConfig?.enabled ?? true);
+  const [timeEnabled, setTimeEnabled] = useState(initialConfig?.timeLogging?.enabled ?? false);
+  const [suggestion, setSuggestion] = useState(String(initialConfig?.timeLogging?.suggestedMinutes ?? 120));
+  const [dailyLimit, setDailyLimit] = useState(String(initialConfig?.timeLogging?.dailyLimitMinutes ?? 480));
+  const validTime = Number.isInteger(+suggestion) && Number.isInteger(+dailyLimit) &&
+    +suggestion > 0 && +suggestion <= +dailyLimit && +dailyLimit <= 1440;
   const [writeBack, setWriteBack] = useState(initialConfig?.statusMap.writeBack ?? !!initialConfig);
   const [reopenFrom, setReopenFrom] = useState(initialConfig?.statusMap.reopenFrom ?? "");
   const [via, setVia] = useState(initialConfig?.statusMap.via ?? "");
@@ -381,6 +387,7 @@ export function TicketSourceCard({
     if (duplicates.length > 0) list.push(t("errors.duplicateEpic"));
     if (rules.some((r) => !r.value.trim() || !r.repoId)) list.push(t("errors.rule"));
     if (epicSubpathErrors.some(Boolean) || ruleSubpathErrors.some(Boolean)) list.push(t("errors.subpath"));
+    if (timeEnabled && !validTime) list.push(time("invalid"));
     if (!isValidPollInterval(pollSeconds))
       list.push(t("errors.poll", { min: TRACKER_MIN_POLL_SECONDS, max: TRACKER_MAX_POLL_SECONDS }));
     if (!isValidBranchTemplate(branchTemplate)) list.push(t("errors.branch", { key: "{key}" }));
@@ -398,6 +405,9 @@ export function TicketSourceCard({
     epicSubpathErrors,
     ruleSubpathErrors,
     pollSeconds,
+    timeEnabled,
+    validTime,
+    time,
     branchTemplate,
     t,
   ]);
@@ -501,6 +511,11 @@ export function TicketSourceCard({
   }
 
   function buildRequest(): SaveProjectTrackerRequest {
+    const timeLogging = {
+      enabled: timeEnabled,
+      suggestedMinutes: validTime ? +suggestion : 120,
+      dailyLimitMinutes: validTime ? +dailyLimit : 480,
+    };
     if (isGitHub) {
       return {
         trackerConnectionId: connectionId,
@@ -525,6 +540,7 @@ export function TicketSourceCard({
         autoSubmit,
         pollIntervalSeconds: pollSeconds,
         statusMap: statusSettings,
+        timeLogging,
         branchTemplate: branchTemplate.trim() || null,
         enabled,
       };
@@ -555,6 +571,7 @@ export function TicketSourceCard({
       autoSubmit,
       pollIntervalSeconds: pollSeconds,
       statusMap: statusSettings,
+      timeLogging,
       branchTemplate: branchTemplate.trim() || null,
       enabled,
     };
@@ -683,6 +700,7 @@ export function TicketSourceCard({
               value={connectionId}
               onChange={(e) => {
                 setConnectionId(e.target.value);
+                setTimeEnabled(false);
                 setQueryErrors({});
                 setScopes([]);
                 setStatuses([]);
@@ -1273,6 +1291,26 @@ export function TicketSourceCard({
               </div>
             </details>
             </fieldset>
+          </div>
+
+          <div className="space-y-3" data-testid="ticket-source-time">
+            <ToggleRow
+              label={time("enable")}
+              hint={time(kind === "jira" ? "settingJira" : "settingLocal")}
+              checked={timeEnabled}
+              onChange={setTimeEnabled}
+              disabled={!canManage}
+            />
+            {timeEnabled && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input id="suggested-minutes" type="number" min={1} max={1440} step={1}
+                  label={time("suggested")} value={suggestion} disabled={!canManage}
+                  onChange={(e) => setSuggestion(e.target.value)} />
+                <Input id="daily-minutes" type="number" min={1} max={1440} step={1}
+                  label={time("limit")} value={dailyLimit} disabled={!canManage}
+                  onChange={(e) => setDailyLimit(e.target.value)} />
+              </div>
+            )}
           </div>
 
           {/* Behaviour */}

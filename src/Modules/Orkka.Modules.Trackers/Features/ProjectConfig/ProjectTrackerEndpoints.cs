@@ -37,6 +37,8 @@ public sealed record TrackerEpicMappingDto(string EpicKey, string? EpicTitle, Ul
 /// also matches the paths under it).</param>
 public sealed record TrackerRoutingRuleDto(string Kind, string Value, Ulid RepoId, string? Subpath);
 
+public sealed record TimeLogSettings(bool Enabled = false, int SuggestedMinutes = 120, int DailyLimitMinutes = 480);
+
 public sealed record ProjectTrackerConfigResponse(
     Ulid Id,
     Ulid ProjectId,
@@ -68,7 +70,8 @@ public sealed record ProjectTrackerConfigResponse(
     // GitHub: the single-select field holding the status (null = "Status").
     string? StatusField = null,
     // GitHub: intake only from these repositories (owner/name); empty = every repository.
-    string[]? RepoFilter = null);
+    string[]? RepoFilter = null,
+    TimeLogSettings? TimeLogging = null);
 
 public sealed record SaveProjectTrackerRequest(
     Ulid TrackerConnectionId,
@@ -92,7 +95,8 @@ public sealed record SaveProjectTrackerRequest(
     // GitHub: the single-select field holding the status; null = "Status".
     string? StatusField = null,
     // GitHub: owner/name repositories intake is limited to; null or empty = every repository.
-    string[]? RepoFilter = null);
+    string[]? RepoFilter = null,
+    TimeLogSettings? TimeLogging = null);
 
 public sealed class SaveProjectTrackerValidator : Validator<SaveProjectTrackerRequest>
 {
@@ -149,6 +153,9 @@ public sealed class SaveProjectTrackerValidator : Validator<SaveProjectTrackerRe
                 .Must(s => TrackerSubpath.TryNormalize(s, out _))
                 .WithMessage("A subfolder is a relative path inside the repository, like packages/api — no '..', no drive letters.");
         });
+        RuleFor(x => x.TimeLogging).Must(t => t == null || t.DailyLimitMinutes is >= 1 and <= 1440
+                && t.SuggestedMinutes > 0 && t.SuggestedMinutes <= t.DailyLimitMinutes)
+            .WithMessage("Enter a daily limit of 1–1440 minutes and a suggested duration within that limit.");
         RuleFor(x => x.StatusMap!.ReopenFrom).MaximumLength(500).When(x => x.StatusMap is not null);
         RuleFor(x => x.StatusMap!.Via).MaximumLength(500).When(x => x.StatusMap is not null);
         RuleFor(x => x.StatusMap!.PickedUp).MaximumLength(200).When(x => x.StatusMap is not null);
@@ -273,7 +280,8 @@ internal static partial class ProjectTrackerMappers
             c.BoardId,
             c.BoardId is null ? null : c.BoardName,
             c.StatusField,
-            ParseRepoFilter(c.RepoFilterJson));
+            ParseRepoFilter(c.RepoFilterJson),
+            new TimeLogSettings(c.TimeLoggingEnabled, c.SuggestedMinutes, c.DailyLimitMinutes));
     }
 
     /// <summary>The stored intake statuses; an empty or unreadable list means "To Do".</summary>
@@ -442,6 +450,8 @@ public sealed class SaveProjectTrackerEndpoint(
             db.ProjectConfigs.Add(config);
         }
 
+        if (config.TrackerConnectionId != connection.Id || config.OwnerUserId != currentUser.UserId)
+            config.TimeLoggingEnabled = false;
         config.OwnerUserId = currentUser.UserId;
         config.TrackerConnectionId = connection.Id;
         config.Scope = req.Scope.Trim();
@@ -455,6 +465,12 @@ public sealed class SaveProjectTrackerEndpoint(
         config.RepoFilterJson = ProjectTrackerMappers.SerializeRepoFilter(github ? req.RepoFilter : null);
         config.AutoSubmit = req.AutoSubmit;
         config.PollIntervalSeconds = req.PollIntervalSeconds;
+        if (req.TimeLogging is { } timeLogging)
+        {
+            config.TimeLoggingEnabled = timeLogging.Enabled;
+            config.SuggestedMinutes = timeLogging.SuggestedMinutes;
+            config.DailyLimitMinutes = timeLogging.DailyLimitMinutes;
+        }
         var previousMap = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);
         config.StatusMapJson = ProjectTrackerMappers.SerializeStatusMap(req.StatusMap);
         var savedMap = ProjectTrackerMappers.ParseStatusMap(config.StatusMapJson);

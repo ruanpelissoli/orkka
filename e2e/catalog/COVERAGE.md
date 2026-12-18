@@ -1,6 +1,6 @@
 # Catalogue coverage
 
-Generated 2026-12-17T19:13:20.491Z. 768 cases in 38 files; 47 linked to a spec.
+Generated 2026-12-18T14:47:46.193Z. 769 cases in 38 files; 47 linked to a spec.
 
 | Area | Title | Cases | P0 | Linked | P0 linked | automated | planned | manual | blocked |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -40,7 +40,7 @@ Generated 2026-12-17T19:13:20.491Z. 768 cases in 38 files; 47 linked to a spec.
 | TING | Tracker polling and ingestion — tickets become tasks | 34 | 9 | 1 | 1 | 1 | 31 | 2 | 0 |
 | TSK | Tasks — list, create form, detail, actions, sidebar cards | 54 | 6 | 0 | 0 | 0 | 54 | 0 | 0 |
 | TSRC | Ticket source — a project's Jira / Azure DevOps configuration | 29 | 11 | 9 | 7 | 9 | 18 | 2 | 0 |
-| TWB | Tracker status write-back — Started, PR opened, Merged | 17 | 5 | 2 | 2 | 2 | 15 | 0 | 0 |
+| TWB | Tracker status write-back — Started, PR opened, Merged | 18 | 5 | 2 | 2 | 2 | 16 | 0 | 0 |
 | WSP | Workspaces — one Orkka org per job, switcher, X-Orkka-Workspace isolation | 13 | 5 | 7 | 5 | 7 | 5 | 1 | 0 |
 
 ## By mode
@@ -51,4 +51,4 @@ Generated 2026-12-17T19:13:20.491Z. 768 cases in 38 files; 47 linked to a spec.
 | hybrid-folder | 64 |
 | hybrid-repo | 227 |
 | offline | 19 |
-| tracker | 96 |
+| tracker | 97 |

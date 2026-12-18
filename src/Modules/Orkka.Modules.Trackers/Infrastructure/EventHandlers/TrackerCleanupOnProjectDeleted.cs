@@ -18,6 +18,7 @@ public sealed class TrackerCleanupOnProjectDeleted(
 {
     public async Task HandleAsync(ProjectDeleted evt, CancellationToken ct)
     {
+        await db.Worklogs.Where(w => w.ProjectId == evt.ProjectId).ExecuteDeleteAsync(ct);
         var links = await db.TicketLinks.Where(l => l.ProjectId == evt.ProjectId).ExecuteDeleteAsync(ct);
         await db.Imports.Where(i => i.ProjectId == evt.ProjectId).ExecuteDeleteAsync(ct);
         var configIds = db.ProjectConfigs.Where(c => c.ProjectId == evt.ProjectId).Select(c => c.Id);

@@ -377,6 +377,8 @@ export const mockApi = {
     setActive: vi.fn().mockResolvedValue(undefined),
   },
   trackers: {
+    getWorklog: vi.fn().mockResolvedValue(null),
+    confirmWorklog: vi.fn(),
     connections: vi.fn().mockResolvedValue([]),
     addConnection: vi.fn(),
     removeConnection: vi.fn(),

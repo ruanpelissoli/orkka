@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-17T19:13:20.491Z",
+  "generatedAt": "2026-12-18T14:47:46.193Z",
   "counts": {
-    "total": 768,
+    "total": 769,
     "files": 38,
     "byArea": {
       "ONB": 4,
@@ -20,7 +20,7 @@
       "RDK": 21,
       "SES": 15,
       "TING": 34,
-      "TWB": 17,
+      "TWB": 18,
       "AIR": 7,
       "TEAM": 37,
       "DSN": 26,
@@ -44,13 +44,13 @@
       "GRD": 8
     },
     "byAutomation": {
-      "planned": 687,
+      "planned": 688,
       "automated": 47,
       "manual": 33,
       "blocked": 1
     },
     "byPriority": {
-      "P1": 373,
+      "P1": 374,
       "P2": 228,
       "P0": 144,
       "P3": 23
@@ -60,7 +60,7 @@
       "hybrid-repo": 227,
       "hybrid-folder": 64,
       "offline": 19,
-      "tracker": 96
+      "tracker": 97
     },
     "linkedToSpecs": 47
   },
@@ -177,6 +177,7 @@
       "GET /api/tasks/{taskId}/plans",
       "GET /api/tasks/{taskId}/plans/latest",
       "GET /api/tasks/{taskId}/pull-request",
+      "GET /api/tasks/{taskId}/worklog",
       "GET /api/trackers/connections",
       "GET /api/usage/breakdown",
       "GET /api/usage/daily",
@@ -284,6 +285,7 @@
       "POST /api/tasks/{taskId}/resolve-merge",
       "POST /api/tasks/{taskId}/submit",
       "POST /api/tasks/{taskId}/verification",
+      "POST /api/tasks/{taskId}/worklog",
       "POST /api/trackers/connections",
       "POST /api/trackers/connections/{connectionId}/query",
       "POST /api/workspaces",
@@ -463,6 +465,7 @@
       "trackers",
       "uiMisc",
       "usagePage",
+      "worklog",
       "workspaceBoard",
       "workspaceSettings",
       "workspaces"
@@ -8968,6 +8971,30 @@
         "i18n:ticketSource"
       ],
       "since": "2026-12-17",
+      "tests": []
+    },
+    {
+      "id": "TWB-018",
+      "area": "TWB",
+      "title": "Confirm time on delivered tickets",
+      "file": "catalog/28-tracker-writeback.md",
+      "line": 286,
+      "priority": "P1",
+      "modes": [
+        "tracker"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-api:GET /api/tasks/{taskId}/worklog",
+        "orkka-api:POST /api/tasks/{taskId}/worklog",
+        "orkka-ui:packages/ui/src/components/task/TaskWorklog.tsx",
+        "i18n:worklog"
+      ],
+      "since": "2026-12-18",
       "tests": []
     },
     {

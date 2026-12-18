@@ -319,6 +319,12 @@ public static class RunnerRelayEndpoints
             {
                 return Results.Json(new RelayTrackerQueryResponse(false, null), Json);
             }
+            catch (Exception) when (req.Query.Kind == TrackerQueryKinds.Worklog)
+            {
+                // The runner may already have sent the entry. Preserve the reservation
+                // until an explicit read of the ticket reconciles it.
+                return Results.Json(new RelayTrackerQueryResponse(false, null), Json);
+            }
             catch (Exception ex)
             {
                 return Results.Json(new RelayTrackerQueryResponse(true,

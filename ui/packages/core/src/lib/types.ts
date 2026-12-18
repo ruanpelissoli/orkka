@@ -3143,7 +3143,45 @@ export interface TrackerEpicMapping {
 }
 
 /** GET /api/projects/{id}/tracker — the project's ticket source (204 → null when none). */
+export interface TimeLogSettings {
+  enabled: boolean;
+  suggestedMinutes: number;
+  dailyLimitMinutes: number;
+}
+
+export interface WorklogEntry {
+  workDate: string;
+  startTime: string;
+  minutes: number;
+  status: "pending" | "failed" | "local" | "posted" | "existing" | "uncertain";
+  error?: string | null;
+  recordedAt: string;
+}
+
+export interface WorklogCard {
+  ticketKey: string;
+  kind: TrackerKind;
+  connectionId: string;
+  account?: string | null;
+  canLog: boolean;
+  canCheck: boolean;
+  suggestedMinutes: number;
+  dailyLimitMinutes: number;
+  history: WorklogEntry[];
+}
+
+export interface ConfirmWorklogRequest {
+  ticketKey: string;
+  connectionId: string;
+  workDate: string;
+  startTime: string;
+  minutes: number;
+  confirmed: true;
+  checkOnly: boolean;
+}
+
 export interface ProjectTrackerConfig {
+  timeLogging?: TimeLogSettings;
   id: string;
   projectId: string;
   /** User id of the owner — their runner polls with their connection. */
@@ -3179,6 +3217,7 @@ export interface ProjectTrackerConfig {
 
 /** PUT /api/projects/{id}/tracker — the caller becomes the owner and must own the connection. */
 export interface SaveProjectTrackerRequest {
+  timeLogging?: TimeLogSettings;
   trackerConnectionId: string;
   scope: string;
   epics: { epicKey: string; epicTitle?: string | null; repoId?: string | null; subpath?: string | null }[];

@@ -16,6 +16,7 @@ using Orkka.Modules.Tasks.Infrastructure;
 using Orkka.Modules.Trackers.Contracts;
 using Orkka.Modules.Trackers.Domain;
 using Orkka.Modules.Trackers.Infrastructure;
+using Orkka.Modules.Trackers.Features.Worklogs;
 using Orkka.Modules.SourceControl.Contracts;
 using Orkka.Modules.SourceControl.Infrastructure;
 using Orkka.Modules.SourceControl.Infrastructure.Services;
@@ -88,6 +89,131 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
 
     private static TrackerTicketBody Body(string title = "Add invoice export") => new(title, "Bug", "To Do", "todo", "High",
         "Export invoices as CSV.", null, null, ["backend"], [], DateTimeOffset.UtcNow);
+
+    private async Task<(Ulid Project, Ulid TaskId, ConfirmWorklogRequest Request)> WorklogTaskAsync(
+        string kind, string date, bool publish = true)
+    {
+        var (project, _, key) = await SeedSourceAsync();
+        using var scope = factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var db = services.GetRequiredService<TrackersDbContext>();
+        var connection = await db.Connections.IgnoreQueryFilters().SingleAsync(c => c.ConnectionKey == key);
+        connection.Kind = kind;
+        connection.AccountId = "mine";
+        connection.SiteUrl = $"https://{project}.example.org";
+        var config = await db.ProjectConfigs.IgnoreQueryFilters().SingleAsync(c => c.ProjectId == project);
+        config.TimeLoggingEnabled = true;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var trackers = services.GetRequiredService<ITrackersApi>();
+        var org = TestCurrentUser.TestOrgId;
+        var owner = TestCurrentUser.TestUserId;
+        var source = (await trackers.SyncAsync(org, owner, new TrackerSyncRequest([key], "laptop",
+            [TrackerSyncFeatures.Boards, TrackerSyncFeatures.GitHub]))).Assignments.Single();
+        var ack = await trackers.ReportAsync(org, owner, new TrackerTicketReport(
+            source.ConfigId, "laptop", true, null, DateTimeOffset.UtcNow, [Intake("SHOP-52", "SHOP-1", Body())]));
+        ack.Accepted.Should().BeTrue(ack.Error);
+        var tasks = services.GetRequiredService<TasksDbContext>();
+        var task = await tasks.Tasks.IgnoreQueryFilters().SingleAsync(t => t.ProjectId == project);
+        if (publish)
+        {
+            task.CurrentLane = Lane.Done;
+            task.Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Completed;
+            task.PublishedPrUrl = "https://example.test/pull/52";
+            await tasks.SaveChangesAsync();
+        }
+        var state = (await services.GetRequiredService<ITasksApi>().GetTrackerTaskStatesAsync([task.Id])).Single();
+        if (publish) state.HoldWrites.Should().BeFalse($"published work is ready for review ({task.WorkMode}, {task.CurrentLane})");
+        return (project, task.Id, new("SHOP-52", connection.Id, date, "09:15", 120, true));
+    }
+
+    [Theory]
+    [InlineData(TrackerKinds.AzureDevOps, "2025-05-23")]
+    [InlineData(TrackerKinds.GitHub, "2025-05-24")]
+    public async Task Worklog_OnlyOneLocalEntry_AfterPublicationAndExplicitConfirmation(string kind, string date)
+    {
+        var (project, taskId, entry) = await WorklogTaskAsync(kind, date, publish: false);
+        var path = $"/api/tasks/{taskId}/worklog";
+        (await _client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.PostAsJsonAsync(path, entry)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var scope = factory.Services.CreateScope();
+        var tasks = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        var task = await tasks.Tasks.IgnoreQueryFilters().SingleAsync(t => t.Id == taskId);
+        task.CurrentLane = Lane.Done;
+        task.Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Completed;
+        task.PublishedPrUrl = "https://example.test/pull/52";
+        await tasks.SaveChangesAsync();
+        var card = await _client.GetFromJsonAsync<WorklogCard>(path, TestJsonOptions.Default);
+        card!.CanLog.Should().BeTrue();
+        card.SuggestedMinutes.Should().Be(120);
+        card.DailyLimitMinutes.Should().Be(480);
+        foreach (var invalid in new[] { entry with { Confirmed = false }, entry with { TicketKey = "SHOP-99" },
+                     entry with { ConnectionId = Ulid.NewUlid() }, entry with { Minutes = 481 },
+                     entry with { WorkDate = "invalid" }, entry with { CheckOnly = true } })
+            (await _client.PostAsJsonAsync(path, invalid)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var replies = await Task.WhenAll(_client.PostAsJsonAsync(path, entry), _client.PostAsJsonAsync(path, entry));
+        foreach (var response in replies)
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            var saved = await response.Content.ReadFromJsonAsync<WorklogCard>(TestJsonOptions.Default);
+            saved!.CanLog.Should().BeFalse();
+            saved.History.Should().ContainSingle().Which.Status.Should().Be("local");
+        }
+        var db = scope.ServiceProvider.GetRequiredService<TrackersDbContext>();
+        (await db.Worklogs.IgnoreQueryFilters().CountAsync(w => w.ProjectId == project)).Should().Be(1);
+        var (_, another, second) = await WorklogTaskAsync(kind, date);
+        (await _client.PostAsJsonAsync($"/api/tasks/{another}/worklog", second with { Minutes = 361 }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private sealed class WorklogStub : IJiraWorklogRelay
+    {
+        public List<TrackerWorklogCommand> Calls { get; } = [];
+        public Task<TrackerWorklogResult> SendAsync(string key, TrackerWorklogCommand command, CancellationToken ct)
+        {
+            Calls.Add(command);
+            if (Calls.Count == 2) return Task.FromResult(new TrackerWorklogResult("failed", Error: "Offline"));
+            return Task.FromResult(command.CheckOnly
+                ? new TrackerWorklogResult("existing", "47") : new TrackerWorklogResult("uncertain"));
+        }
+    }
+
+    [Fact]
+    public async Task JiraWorklog_ReservesBeforeSending_ThenReconcilesWithoutReposting()
+    {
+        var (_, taskId, request) = await WorklogTaskAsync(TrackerKinds.Jira, "2025-05-25");
+        using var scope = factory.Services.CreateScope();
+        var stub = new WorklogStub();
+        var service = ActivatorUtilities.CreateInstance<WorklogService>(scope.ServiceProvider, stub);
+        (await service.ConfirmAsync(taskId, request, default)).Card!.CanCheck.Should().BeTrue();
+        (await service.ConfirmAsync(taskId, request, default)).Card!.CanLog.Should().BeFalse();
+        stub.Calls.Should().ContainSingle().Which.TicketId.Should().Be("10012");
+        var offline = await service.ConfirmAsync(taskId, request with { CheckOnly = true }, default);
+        offline.Card!.CanCheck.Should().BeTrue();
+        offline.Card.CanLog.Should().BeFalse();
+        var checkedEntry = await service.ConfirmAsync(taskId, request with { CheckOnly = true, Minutes = 1 }, default);
+        checkedEntry.Card!.History.Should().ContainSingle().Which.Status.Should().Be("existing");
+        stub.Calls.Last().Minutes.Should().Be(120, "a check reads the saved reservation");
+        stub.Calls.Select(c => c.CheckOnly).Should().Equal(false, true, true);
+        (await service.ReadAsync(taskId, default))!.CanCheck.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task JiraWorklog_ReturnedTicketDoesNotGetAnotherSuggestion()
+    {
+        var (_, taskId, entry) = await WorklogTaskAsync(TrackerKinds.Jira, "2025-05-26");
+        var path = $"/api/tasks/{taskId}/worklog";
+        (await _client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.OK);
+        using var scope = factory.Services.CreateScope();
+        var tasks = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        var task = await tasks.Tasks.IgnoreQueryFilters().SingleAsync(t => t.Id == taskId);
+        task.ExternalRef = $"rework:{taskId}";
+        await tasks.SaveChangesAsync();
+        (await _client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.PostAsJsonAsync(path, entry)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 
     /// <summary>A restarted runner (new InstanceId, the active connection) takes the lease its
     /// predecessor still held instead of waiting five minutes; the old instance's late report is
@@ -229,6 +355,14 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         await db.SaveChangesAsync();
         var partial = (await tasks.GetTrackerTaskStatesAsync([task.Id])).Single();
         partial.PublishedPrUrl.Should().BeNull();
+        partial.HasPublishedMember.Should().BeTrue();
+        var trackerDb = scope.ServiceProvider.GetRequiredService<TrackersDbContext>();
+        var projectConfig = await trackerDb.ProjectConfigs.IgnoreQueryFilters().SingleAsync(c => c.ProjectId == projectId);
+        projectConfig.TimeLoggingEnabled = true;
+        await trackerDb.SaveChangesAsync();
+        var worklog = await _client.GetFromJsonAsync<WorklogCard>($"/api/tasks/{ids[1]}/worklog", TestJsonOptions.Default);
+        worklog!.TicketKey.Should().Be("SHOP-31");
+        worklog.CanLog.Should().BeTrue();
         partial.ForgeMerged.Should().BeFalse();
         (await tasks.GetTasksWithUnmetDependenciesAsync(ids)).Should().BeEquivalentTo(new[] { ids[2] });
 

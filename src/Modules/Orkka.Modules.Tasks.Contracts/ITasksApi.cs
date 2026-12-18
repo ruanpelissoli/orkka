@@ -92,7 +92,7 @@ public sealed record TrackerTaskState(
     Ulid TaskId, bool Started, string? PublishedPrUrl, bool LandedInFolder, bool IsArchived, Ulid? RepoId = null,
     bool Developing = false, bool InReview = false, Ulid? GroupId = null,
     bool HoldWrites = false, bool ForgeMerged = false, bool Monitored = false,
-    IReadOnlyList<Ulid>? SpansRepoIds = null);
+    IReadOnlyList<Ulid>? SpansRepoIds = null, bool HasPublishedMember = false, bool IsFollowUp = false);
 
 /// <summary>What happened to a task whose ticket left the source.</summary>
 public enum TrackerTaskRetirement

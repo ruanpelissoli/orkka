@@ -13,6 +13,7 @@ import { AttachmentGallery } from "./AttachmentGallery";
 import { TaskDocumentsCard } from "./TaskDocumentsCard";
 import { TaskDocumentationCard } from "./TaskDocumentationCard";
 import { TaskDependenciesCard } from "./TaskDependenciesCard";
+import { TaskWorklog } from "./TaskWorklog";
 import { ExtendTaskRepositories } from "./ExtendTaskRepositories";
 import { TaskGroupPanel } from "./TaskGroupPanel";
 import { ExecutionHistory } from "./ExecutionHistory";
@@ -600,6 +601,11 @@ function TaskDetailLive({
             )}
           </div>
         </GlassCard>
+
+        {(localTask.externalKey || localTask.groupId) && (
+          <TaskWorklog key={localTask.id} taskId={localTask.id} publishedPrUrl={localTask.publishedPrUrl}
+            canExecute={has("TasksExecute")} />
+        )}
 
         {/* The other repositories' halves — the only place the shared contract and the merge
             gate are visible. Renders nothing for an ordinary single-repo task. */}

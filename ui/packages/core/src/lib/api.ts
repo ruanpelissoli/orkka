@@ -84,6 +84,8 @@ import type {
   TrackerQueryResponse,
   ProjectTrackerConfig,
   SaveProjectTrackerRequest,
+  WorklogCard,
+  ConfirmWorklogRequest,
   FileTreeNode,
   PullRequestDetail,
   PrComment,
@@ -1649,6 +1651,13 @@ export const api = {
   // Ticket trackers. Connections live on the caller's own machines (the token never leaves
   // them); queries are answered by the caller's runner, so none of this is cached.
   trackers: {
+    getWorklog: async (taskId: string, token: string) =>
+      (await fetchApi<WorklogCard | undefined>("/api/tasks/" + taskId + "/worklog", token)) ?? null,
+    confirmWorklog: (taskId: string, request: ConfirmWorklogRequest, token: string) =>
+      fetchApi<WorklogCard>("/api/tasks/" + taskId + "/worklog", token, {
+        method: "POST",
+        body: JSON.stringify(request),
+      }),
     connections: (token: string) =>
       fetchApi<TrackerConnection[]>("/api/trackers/connections", token),
     /** The token travels in the body only (never a URL) to the caller's own runner. */

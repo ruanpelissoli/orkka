@@ -16,5 +16,6 @@ public sealed class TrackersDbContext(
     public DbSet<ProjectTrackerConfig> ProjectConfigs => Set<ProjectTrackerConfig>();
     public DbSet<TrackerEpicMapping> EpicMappings => Set<TrackerEpicMapping>();
     public DbSet<TicketLink> TicketLinks => Set<TicketLink>();
+    public DbSet<TicketWorklog> Worklogs => Set<TicketWorklog>();
     public DbSet<TrackerImport> Imports => Set<TrackerImport>();
 }

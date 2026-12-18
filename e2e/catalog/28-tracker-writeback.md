@@ -282,3 +282,27 @@ Use the local Jira test server with a configurable workflow.
 2. Run against a workflow requiring Triage and then one offering only unrelated destinations.
 **Expected**
 - New sources start with status sync off. The first workflow visits Triage once and then moves to In Progress. The second shows the offered destinations after retries without taking an unrelated transition.
+
+## TWB-018 Confirm time on delivered tickets
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-api:GET /api/tasks/{taskId}/worklog
+  - orkka-api:POST /api/tasks/{taskId}/worklog
+  - orkka-ui:packages/ui/src/components/task/TaskWorklog.tsx
+  - i18n:worklog
+since: 2026-12-18
+```
+**Preconditions**
+Use a local tracker fixture, a ticket assigned to you and a project with status sync off.
+**Steps**
+1. Enable time logging. Publish the first PR for a ticket spanning two repositories.
+2. Open either task, change the date and duration, review, then confirm. Repeat on a returned ticket.
+3. Exercise a Jira date with insufficient capacity, an existing personal entry and a lost write response. Check the uncertain submission.
+4. Repeat with Azure DevOps and GitHub Projects.
+**Expected**
+- Logging starts off. No entry is sent before confirmation. Both repositories share one receipt and follow-up work produces no second suggestion.
+- Jira receives the actual date and duration once. No date shifts or repeated POSTs occur. A check only reads Jira.
+- Azure DevOps and GitHub entries stay local, with no tracker writes.

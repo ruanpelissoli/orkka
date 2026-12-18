@@ -158,6 +158,11 @@ public sealed class TrackerService(
             var board = TrackerBoardRef.From(request.BoardId, request.BoardName);
             switch (request.Kind)
             {
+                case TrackerQueryKinds.Worklog:
+                    if (entry.Kind != TrackerKinds.Jira || request.Worklog is not { } command)
+                        return new TrackerQueryResult(false, "Only a confirmed Jira worklog is supported.");
+                    var result = await jira.LogWorkAsync(credential, command, _time.GetUtcNow(), ct);
+                    return new TrackerQueryResult(true, Worklog: result);
                 case TrackerQueryKinds.Scopes:
                     return new TrackerQueryResult(true, Scopes: await client.ScopesAsync(credential, ct));
                 case TrackerQueryKinds.Epics:

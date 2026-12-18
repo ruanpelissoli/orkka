@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-17T19:12:36.931Z",
+  "generatedAt": "2026-12-18T14:47:27.096Z",
   "sources": {
     "ui": {
       "path": "C:\\Projects\\orkka\\orkka\\ui",
-      "sha": "d044b18cc20e"
+      "sha": "5f542917da0a"
     },
     "api": {
       "path": "C:\\Projects\\orkka\\orkka",
-      "sha": "d044b18cc20e"
+      "sha": "5f542917da0a"
     }
   },
   "uiPages": [
@@ -2225,6 +2225,24 @@
     },
     {
       "method": "GET",
+      "path": "/api/tasks/{taskId:ulid}/worklog",
+      "file": "src/Modules/Orkka.Modules.Trackers/Features/Worklogs/WorklogEndpoints.cs",
+      "class": "GetWorklogEndpoint",
+      "permissions": [],
+      "host": "api"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tasks/{taskId:ulid}/worklog",
+      "file": "src/Modules/Orkka.Modules.Trackers/Features/Worklogs/WorklogEndpoints.cs",
+      "class": "ConfirmWorklogEndpoint",
+      "permissions": [
+        "TasksExecute"
+      ],
+      "host": "api"
+    },
+    {
+      "method": "GET",
       "path": "/api/trackers/connections",
       "file": "src/Modules/Orkka.Modules.Trackers/Features/Connections/TrackerConnectionEndpoints.cs",
       "class": "ListMyTrackerConnectionsEndpoint",
@@ -2796,18 +2814,19 @@
         "trackers",
         "uiMisc",
         "usagePage",
+        "worklog",
         "workspaceBoard",
         "workspaceSettings",
         "workspaces"
       ]
     },
-    "leafCount": 2606
+    "leafCount": 2635
   },
   "counts": {
     "uiPages": 42,
-    "apiRoutes": 270,
+    "apiRoutes": 272,
     "hubEvents": 20,
     "cliVerbs": 15,
-    "i18nNamespaces": 117
+    "i18nNamespaces": 118
   }
 }

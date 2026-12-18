@@ -86,6 +86,9 @@ public static class TrackerQueryKinds
     /// fetching comments or remembering anything as delivered. The host decides what would be
     /// imported with the real poll's rules and creates nothing. Capability <c>tracker-dry-run</c>.</summary>
     public const string DryRun = "dry-run";
+
+    // Internal only. Never add this to the public, read-only connection query allowlist.
+    public const string Worklog = "confirmed-worklog";
 }
 
 /// <param name="ConnectionId">A <see cref="RunnerTrackerConnection.Id"/> on this runner.</param>
@@ -124,7 +127,14 @@ public sealed record TrackerQueryRequest(
     string? BoardName = null,
     string? StatusField = null,
     string[]? RepoFilter = null,
-    TrackerPollAssignment? Assignment = null);
+    TrackerPollAssignment? Assignment = null,
+    TrackerWorklogCommand? Worklog = null);
+
+public sealed record TrackerWorklogCommand(
+    string SiteUrl, string AccountId, string TicketId, string WorkDate, string StartTime,
+    int Minutes, int DailyLimitMinutes, bool CheckOnly, Dictionary<string, int> KnownSeconds);
+
+public sealed record TrackerWorklogResult(string Status, string? RemoteId = null, string? Error = null);
 
 /// <summary>Which tickets of a scope a source picks up.</summary>
 public static class TrackerScopeModes
@@ -156,7 +166,8 @@ public sealed record TrackerQueryResult(
     string[]? Repositories = null,
     // Dry run: every ticket the poll read, normalized as a report carries it (no comments,
     // attachments listed but not downloaded).
-    TrackerTicket[]? Tickets = null);
+    TrackerTicket[]? Tickets = null,
+    TrackerWorklogResult? Worklog = null);
 
 public sealed record TrackerScope(string Key, string Name);
 

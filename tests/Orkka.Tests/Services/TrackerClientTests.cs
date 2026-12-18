@@ -548,6 +548,31 @@ public sealed class TrackerStoreAndServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Worklog_RunnerUsesTheConfiguredAccountAndScrubsJiraRejections()
+    {
+        var (service, handler, _, _) = CreateService();
+        service.Store.Upsert(JiraEntry());
+        service.Secrets.Set("jira-acme", Token);
+        handler.On(HttpMethod.Get, "/myself", """{"accountId":"me","timeZone":"UTC"}""")
+            .On(HttpMethod.Get, "/issue/234/worklog", """{"total":0,"worklogs":[]}""")
+            .On(HttpMethod.Post, "/search/jql", """{"issues":[],"isLast":true}""")
+            .On(HttpMethod.Post, "/issue/234/worklog", $$"""{"errorMessages":["permission denied: {{Token}}"]}""",
+                HttpStatusCode.BadRequest);
+
+        var command = new TrackerWorklogCommand("https://acme.atlassian.net", "me", "234", "2026-10-25",
+            "09:30", 90, 480, false, new());
+        var query = new TrackerQueryRequest("jira-acme", TrackerQueryKinds.Worklog, Worklog: command);
+        var result = await service.QueryAsync(query, CancellationToken.None);
+
+        result.Ok.Should().BeTrue();
+        result.Worklog!.Status.Should().Be("failed");
+        result.Worklog.Error.Should().NotBeNullOrEmpty().And.NotContain(Token);
+        handler.Requests.Last().Authorization.Should().StartWith("Basic ");
+        handler.Requests.Last().Body.Should().Contain("5400");
+        handler.Requests.Count(r => r.Method == HttpMethod.Post && r.Url.Contains("/worklog")).Should().Be(1);
+    }
+
+    [Fact]
     public async Task TheToken_NeverReachesAnError_TheLogs_OrTheHello()
     {
         var (service, handler, logger, _) = CreateService();
