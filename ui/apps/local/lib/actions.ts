@@ -310,6 +310,8 @@ export async function removeRepo(repoId: string) {
 export async function updateAgent(projectId: string, agentId: string, formData: FormData) {
   const name = (formData.get("name") as string) || undefined;
   const model = (formData.get("model") as string) || undefined;
+  // "" is a real choice (the CLI's own setting); absent = the picker was not rendered.
+  const reasoningEffort = (formData.get("reasoningEffort") as string | null) ?? undefined;
   const userInstructions = formData.get("userInstructions") as string | null;
   // Repo scope: the checkbox group renders a marker so "none checked" ([] = all repos)
   // is distinguishable from "group not rendered" (undefined = unchanged).
@@ -324,7 +326,14 @@ export async function updateAgent(projectId: string, agentId: string, formData: 
   await api.agents.update(
     projectId,
     agentId,
-    { name, model, userInstructions: userInstructions ?? undefined, repoIds, skillIds },
+    {
+      name,
+      model,
+      reasoningEffort,
+      userInstructions: userInstructions ?? undefined,
+      repoIds,
+      skillIds,
+    },
     token
   );
   refreshData();

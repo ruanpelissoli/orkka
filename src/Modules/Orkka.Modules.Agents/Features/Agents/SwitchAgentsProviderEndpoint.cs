@@ -70,11 +70,11 @@ public sealed class SwitchAgentsProviderEndpoint(
                 continue;
             }
 
-            agent.Model = agent.Role == AgentRole.PM
+            agent.UseModel(agent.Role == AgentRole.PM
                 ? catalog.FastModel(provider)
                 : agent.Role == AgentRole.QA
                     ? catalog.QaModel
-                    : catalog.CapableModel(provider);
+                    : catalog.CapableModel(provider));
             switched++;
         }
 

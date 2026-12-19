@@ -635,7 +635,10 @@ public sealed record RunnerAgentRunRequest(
     // worktree — the project's base folder for a folder-of-repos project, so it can look at the
     // sibling repositories. Claude and Copilot get `--add-dir`; writes stay confined to the
     // worktree by the boundary guard. Null/empty = nothing extra.
-    string[]? ReadOnlyDirs = null);
+    string[]? ReadOnlyDirs = null,
+    // Additive: the agent's reasoning level. Null = the CLI's own setting; a level the model
+    // that runs does not offer is dropped by the invoker.
+    string? ReasoningEffort = null);
 
 /// <summary>ResumeSessionId (additive, defaults null) carries the claude CLI session id of
 /// the conversation's previous turn so the runner resumes the warm session instead of
@@ -657,7 +660,10 @@ public sealed record RunnerChatRunRequest(
     RunnerToolDefinition[]? ProjectTools = null,
     // Additive: folders the chat agent may read besides its workspace (the project's base
     // folder for a folder-of-repos project). See RunnerAgentRunRequest.ReadOnlyDirs.
-    string[]? ReadOnlyDirs = null);
+    string[]? ReadOnlyDirs = null,
+    // Additive: the agent's reasoning level. Null = the CLI's own setting; a level the model
+    // that runs does not offer is dropped by the invoker.
+    string? ReasoningEffort = null);
 
 /// <summary>See <see cref="RunnerProtocol.CancelTaskRuns"/>. The result's Value is the number
 /// of runs that were cancelled (as a string); zero is a perfectly good answer — the run may

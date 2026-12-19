@@ -21,6 +21,9 @@ public sealed class ProjectAgent : TenantEntity
     public AgentRole Role { get; set; }
     public string Avatar { get; set; } = "";
     public string Model { get; set; } = "claude-sonnet-5";
+    /// <summary>Reasoning level for <see cref="Model"/> (see <see cref="ReasoningEfforts"/>).
+    /// Null = whatever the developer's own CLI is set to.</summary>
+    public string? ReasoningEffort { get; set; }
     // Retired: the image-generation provider pin from when Orkka generated raster design
     // assets server-side. Nothing reads or writes it any more; the column stays so existing
     // rows load without a data-dropping migration.
@@ -35,6 +38,14 @@ public sealed class ProjectAgent : TenantEntity
     public decimal TotalCostUsd { get; set; }
     public int TasksCompleted { get; set; }
     public int TasksFailed { get; set; }
+
+    /// <summary>Moves the agent onto a model, keeping its reasoning level only when the new model
+    /// offers it.</summary>
+    public void UseModel(string model)
+    {
+        Model = model;
+        ReasoningEffort = ReasoningEfforts.Resolve(model, ReasoningEffort);
+    }
 
     // Navigation (intra-module)
     public ICollection<ProjectMemory> Memories { get; set; } = [];

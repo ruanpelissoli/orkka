@@ -319,6 +319,25 @@ public sealed class ClaudeAgentInvokerTests
         chunk.SessionId.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("claude-opus-5-5", "xhigh", "xhigh")]
+    [InlineData("claude-sonnet-4-6", "xhigh", null)] // a task override moved the run to this model
+    [InlineData("claude-opus-5-5", null, null)]
+    public async Task InvokeAsync_ReasoningEffort_ReachesOptionsWhenTheModelOffersIt(
+        string model, string? effort, string? expected)
+    {
+        ClaudeAgentOptions? captured = null;
+        _clientMock
+            .Setup(c => c.QueryAsync(
+                It.IsAny<string>(), It.IsAny<ClaudeAgentOptions>(), It.IsAny<CancellationToken>()))
+            .Callback<string, ClaudeAgentOptions, CancellationToken>((_, options, _) => captured = options)
+            .Returns(ToAsyncEnumerable([CreateResultMessage()]));
+
+        await CollectChunks(CreateRequest() with { Model = model, ReasoningEffort = effort });
+
+        captured!.Effort.Should().Be(expected);
+    }
+
     [Fact]
     public async Task InvokeAsync_ResumeSessionId_SetsResumeOnOptions()
     {

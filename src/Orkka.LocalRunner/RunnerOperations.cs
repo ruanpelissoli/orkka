@@ -2003,6 +2003,7 @@ public sealed partial class RunnerOperations(
             Interactive: req.Interactive,
             ApiTesting: req.ApiTesting,
             ReadOnlyDirs: ExistingDirs(req.ReadOnlyDirs),
+            ReasoningEffort: req.ReasoningEffort,
             Workspace: workspaceName)
         { ToolServer = toolServer };
 
@@ -2063,6 +2064,7 @@ public sealed partial class RunnerOperations(
             Phase: AgentPhase.Research,
             ResumeSessionId: req.ResumeSessionId,
             ReadOnlyDirs: ExistingDirs(req.ReadOnlyDirs),
+            ReasoningEffort: req.ReasoningEffort,
             Workspace: workspaceName)
         { ToolServer = chatToolServer };
 

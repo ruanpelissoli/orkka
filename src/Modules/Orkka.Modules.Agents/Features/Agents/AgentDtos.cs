@@ -11,6 +11,8 @@ public sealed record AgentResponse(
     string Role,
     string Avatar,
     string Model,
+    // Null = the CLI's own setting.
+    string? ReasoningEffort,
     string SystemPrompt,
     string UserInstructions,
     bool IsDefault,
@@ -46,4 +48,7 @@ public sealed record UpdateAgentRequest(
     // Repo scope: null = unchanged, [] = clear (all repos), ids = scope to that subset.
     List<string>? RepoIds = null,
     // Assigned skills: null = unchanged, [] = none, ids = exactly that set (project skills only).
-    List<string>? SkillIds = null);
+    List<string>? SkillIds = null,
+    // Reasoning level: null = unchanged (cleared when the new model lacks it), "" = the CLI's own
+    // setting, else one of the levels the model offers.
+    string? ReasoningEffort = null);

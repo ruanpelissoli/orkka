@@ -55,9 +55,22 @@ public sealed class UpdateAgentEndpoint(
             return;
         }
 
+        var model = req.Model ?? entity.Model;
+        if (!string.IsNullOrWhiteSpace(req.ReasoningEffort)
+            && ReasoningEfforts.Resolve(model, req.ReasoningEffort) is null)
+        {
+            var levels = ReasoningEfforts.For(model);
+            ThrowError(levels.Count == 0
+                ? $"'{model}' has no reasoning levels to choose from."
+                : $"'{model}' offers these reasoning levels: {string.Join(", ", levels)}.");
+            return;
+        }
+
         if (req.Name is not null) entity.Name = req.Name;
         if (req.Avatar is not null) entity.Avatar = req.Avatar;
-        if (req.Model is not null) entity.Model = req.Model;
+        if (req.Model is not null) entity.UseModel(req.Model);
+        if (req.ReasoningEffort is not null)
+            entity.ReasoningEffort = ReasoningEfforts.Resolve(model, req.ReasoningEffort);
         if (req.UserInstructions is not null) entity.UserInstructions = req.UserInstructions;
         // Repo scope: null = unchanged, [] = all repos, ids = that subset.
         if (req.RepoIds is not null)

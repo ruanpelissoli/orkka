@@ -1,5 +1,6 @@
 namespace Orkka.Modules.Agents.Infrastructure.Configurations;
 
+using Orkka.Modules.Agents.Contracts;
 using Orkka.Modules.Agents.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,6 +15,7 @@ public sealed class ProjectAgentConfiguration : IEntityTypeConfiguration<Project
         builder.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.Avatar).HasMaxLength(200);
         builder.Property(x => x.Model).HasMaxLength(100);
+        builder.Property(x => x.ReasoningEffort).HasMaxLength(ReasoningEfforts.MaxLength);
         builder.Property(x => x.ImageProvider).HasMaxLength(20);
         builder.Property(x => x.SystemPrompt).HasColumnType("text");
         builder.Property(x => x.UserInstructions).HasColumnType("text");

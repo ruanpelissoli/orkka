@@ -115,7 +115,10 @@ public sealed record AgentRequest(
     IReadOnlyList<string>? ReadOnlyDirs = null,
     // The runner workspace (profile name) the run serves — which workspace's AI sign-in
     // overrides apply (ProviderAuthEnvironment). Set by the runner itself, never by the host.
-    string? Workspace = null)
+    string? Workspace = null,
+    // The agent's reasoning level (ReasoningEfforts). Null = the CLI's own setting; dropped when
+    // the model that runs does not offer it.
+    string? ReasoningEffort = null)
 {
     /// <summary>
     /// Optional in-process MCP tool server for this run — how a pipeline agent reaches

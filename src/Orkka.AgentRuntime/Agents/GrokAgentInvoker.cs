@@ -100,6 +100,7 @@ public sealed class GrokAgentInvoker(
             "--no-alt-screen",
             "--no-auto-update",
         ];
+        args.AddRange(ReasoningEffortArgs.For(AiProvider.XAI, model, request.ReasoningEffort));
 
         // Resume continues the previous run's session, so the caller sends only the new
         // message — no system preamble, no re-injected history.

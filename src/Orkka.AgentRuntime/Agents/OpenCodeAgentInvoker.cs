@@ -109,6 +109,7 @@ public sealed class OpenCodeAgentInvoker(
             "--format", "json",
             "-m", ToCliModel(model),
         ];
+        args.AddRange(ReasoningEffortArgs.For(AiProvider.OpenCode, model, request.ReasoningEffort));
 
         // Phase → agent. OpenCode ships two primary agents: `build` (full tool access) and
         // `plan`, which is read-only by design. Selecting `plan` is how Planning and Review

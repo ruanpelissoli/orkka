@@ -632,7 +632,8 @@ public sealed partial class ChatTurnRunner(
 
             await foreach (var chunk in chatInvoker.InvokeAgentAsync(
                 spec.WorkspacePath, systemPrompt, agentMessage,
-                spec.Model, resumeSessionId, spec.ConversationId, toolServer, toolIdentity, ct))
+                spec.Model, resumeSessionId, spec.ConversationId, toolServer, toolIdentity,
+                spec.ReasoningEffort, ct))
             {
                 // Read off every chunk, not just Done: a run that dies mid-stream still has
                 // its partial tokens billed by RecordAbortedRunUsageAsync, and those are just

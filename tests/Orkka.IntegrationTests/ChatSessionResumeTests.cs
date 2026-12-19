@@ -177,6 +177,7 @@ public sealed class ChatSessionResumeTests : IAsyncLifetime
             string model, string? resumeSessionId = null, Ulid? conversationId = null,
             IChatToolServer? toolServer = null,
             ChatToolServerContext? toolContext = null,
+            string? reasoningEffort = null,
             [EnumeratorCancellation] CancellationToken ct = default)
         {
             Calls.Add((systemPrompt, resumeSessionId));

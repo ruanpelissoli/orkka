@@ -4,6 +4,7 @@ using System.Text.Json;
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using Orkka.LocalRunner.Contracts;
+using Orkka.Modules.Agents.Contracts;
 using Orkka.Modules.Runners.Contracts;
 using Orkka.Modules.Runners.Infrastructure;
 using Orkka.SharedKernel.Security;
@@ -16,7 +17,10 @@ public sealed record RunnerProviderDto(
     string? Detail,
     string? AuthMode = null,
     string? AuthDetail = null,
-    string? CliVersion = null);
+    string? CliVersion = null,
+    // Reasoning levels of the models this machine discovered (Ollama, OpenCode), by model id —
+    // the catalog lists the rest. Computed here, never reported by the runner.
+    IReadOnlyDictionary<string, string[]>? ModelReasoningEfforts = null);
 
 public sealed record MyRunnerResponse(
     bool Online,
@@ -86,12 +90,23 @@ internal static class ProviderJson
     {
         try
         {
-            return JsonSerializer.Deserialize<RunnerProviderDto[]>(json, Options) ?? [];
+            var providers = JsonSerializer.Deserialize<RunnerProviderDto[]>(json, Options) ?? [];
+            return [.. providers.Select(p => p with { ModelReasoningEfforts = EffortsOf(p.Models) })];
         }
         catch (JsonException)
         {
             return [];
         }
+    }
+
+    private static Dictionary<string, string[]>? EffortsOf(string[]? models)
+    {
+        var efforts = (models ?? [])
+            .Distinct(StringComparer.Ordinal)
+            .Select(id => (Id: id, Levels: ReasoningEfforts.For(id).ToArray()))
+            .Where(m => m.Levels.Length > 0)
+            .ToDictionary(m => m.Id, m => m.Levels, StringComparer.Ordinal);
+        return efforts.Count == 0 ? null : efforts;
     }
 
     /// <summary>The wire shape, for callers that reason about readiness rather than render it.</summary>

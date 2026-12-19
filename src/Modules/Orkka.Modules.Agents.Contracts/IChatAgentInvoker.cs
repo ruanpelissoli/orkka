@@ -158,11 +158,13 @@ public interface IChatAgentInvoker
     /// invokers that must REBUILD the tool server somewhere else (the hybrid invoker relays
     /// it to the Worker, which constructs the same server against the same database); the
     /// in-process invoker uses <paramref name="toolServer"/> and ignores this.</param>
+    /// <param name="reasoningEffort">The agent's reasoning level; null = the CLI's own setting.</param>
     IAsyncEnumerable<ChatChunk> InvokeAgentAsync(
         string workspacePath, string systemPrompt, string userMessage,
         string model, string? resumeSessionId = null, Ulid? conversationId = null,
         IChatToolServer? toolServer = null,
         ChatToolServerContext? toolContext = null,
+        string? reasoningEffort = null,
         CancellationToken ct = default);
 
     /// <summary>

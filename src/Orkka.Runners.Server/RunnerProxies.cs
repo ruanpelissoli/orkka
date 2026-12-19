@@ -112,7 +112,8 @@ public sealed class RunnerAgentInvoker(
             request.TicketConnectionKey is { Length: > 0 } ticketConnection && request.TicketKey is { Length: > 0 } ticketKey
                 ? new TrackerTicketRef(ticketConnection, ticketKey)
                 : null,
-            request.ReadOnlyDirs is { Count: > 0 } readOnlyDirs ? [.. readOnlyDirs] : null);
+            request.ReadOnlyDirs is { Count: > 0 } readOnlyDirs ? [.. readOnlyDirs] : null,
+            ReasoningEffort: request.ReasoningEffort);
 
         // Registered for exactly the life of the stream: CallProjectTool answers only while
         // the run that was handed these tools is actually running.
@@ -360,6 +361,7 @@ public sealed class RunnerChatInvoker(
         IChatToolServer? toolServer = null,
         // Unused: the caller (the Worker's relay) built the server and hands it in directly.
         ChatToolServerContext? toolContext = null,
+        string? reasoningEffort = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         // Chat routes per-provider too: chatting with a Gemini-configured agent runs gemini.
@@ -383,7 +385,8 @@ public sealed class RunnerChatInvoker(
 
         var wire = new RunnerChatRunRequest(
             runId, workspacePath, systemPrompt, userMessage, provider.ToString(), model,
-            resumeSessionId, chatTools, readOnlyDirs is { Length: > 0 } ? readOnlyDirs : null);
+            resumeSessionId, chatTools, readOnlyDirs is { Length: > 0 } ? readOnlyDirs : null,
+            ReasoningEffort: reasoningEffort);
 
         runner.OpenRunChannel(runId);
         string? startError = null;

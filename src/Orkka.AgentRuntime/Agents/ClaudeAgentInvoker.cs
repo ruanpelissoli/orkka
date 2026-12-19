@@ -396,6 +396,10 @@ public sealed class ClaudeAgentInvoker(
             .WithSystemPrompt(request.SystemPrompt)
             .WithStderr(onStderr);
 
+        if (ReasoningEfforts.Resolve(
+                _defaultModelOverride ?? request.Model ?? DefaultModel, request.ReasoningEffort) is { } effort)
+            builder.WithEffort(effort);
+
         // Sibling repositories for reference (a folder-of-repos project's base folder). Reads
         // only: the write boundary hook below still refuses anything outside the worktree, and
         // the read guard still refuses dotenv files outside it.

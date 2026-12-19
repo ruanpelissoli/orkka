@@ -12,7 +12,9 @@ public sealed record AgentSummary(
     AgentRole Role,
     string Model,
     string SystemPrompt,
-    string UserInstructions);
+    string UserInstructions,
+    // Null = the CLI's own setting.
+    string? ReasoningEffort = null);
 
 /// <summary>A memory selected for a prompt (or shown by a recall tool). <see cref="AgentId"/>
 /// null = shared by the whole team; otherwise private to that agent.</summary>

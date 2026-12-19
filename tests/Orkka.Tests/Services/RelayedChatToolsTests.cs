@@ -125,6 +125,18 @@ public sealed class RelayedChatToolsTests
             .Should().BeFalse("a malformed list must not be read as capable");
     }
 
+    [Fact]
+    public async Task The_agents_reasoning_level_travels_to_the_runner()
+    {
+        var link = new FakeLink(ChatToolsCapable);
+        await foreach (var _ in NewInvoker(link, new ProjectToolRegistry()).InvokeAgentAsync(
+            Workspace, "system", "hi", "claude-opus-5-5", reasoningEffort: "high"))
+        {
+        }
+
+        link.Sent!.ReasoningEffort.Should().Be("high");
+    }
+
     // ------------------------------------------------------------------ harness
 
     private static readonly Ulid Org = Ulid.NewUlid();

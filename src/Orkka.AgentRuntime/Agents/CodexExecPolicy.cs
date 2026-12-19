@@ -24,7 +24,7 @@ public static class CodexExecPolicy
         var path = Path.Combine(worktreePath, ".codex", "rules", "orkka.rules");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, Render(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        ExcludeFromGit(worktreePath);
+        ExcludeFromGit(worktreePath, RulesPath);
     }
 
     /// <summary>The rules file's content (Starlark).</summary>
@@ -48,12 +48,12 @@ public static class CodexExecPolicy
         "\"" + token.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     /// <summary>
-    /// Adds the rules path to the clone's <c>info/exclude</c>, so <c>git add -A</c> never stages
+    /// Adds a file Orkka writes for a run to the clone's <c>info/exclude</c>, so <c>git add -A</c> never stages
     /// it. A standalone clone keeps it in <c>.git/info/exclude</c>; a legacy linked worktree's
     /// <c>.git</c> is a file pointing at <c>{common}/worktrees/{name}</c>, whose shared
     /// <c>info/exclude</c> lives two levels up.
     /// </summary>
-    internal static void ExcludeFromGit(string worktreePath)
+    internal static void ExcludeFromGit(string worktreePath, string relativePath)
     {
         var dotGit = Path.Combine(worktreePath, ".git");
         string? infoDir = null;
@@ -80,10 +80,10 @@ public static class CodexExecPolicy
         Directory.CreateDirectory(infoDir);
         var exclude = Path.Combine(infoDir, "exclude");
         var existing = File.Exists(exclude) ? File.ReadAllText(exclude) : "";
-        if (existing.Split('\n').Any(l => l.Trim() == "/" + RulesPath))
+        if (existing.Split('\n').Any(l => l.Trim() == "/" + relativePath))
             return;
 
         var prefix = existing.Length > 0 && !existing.EndsWith('\n') ? "\n" : "";
-        File.AppendAllText(exclude, prefix + "/" + RulesPath + "\n");
+        File.AppendAllText(exclude, prefix + "/" + relativePath + "\n");
     }
 }

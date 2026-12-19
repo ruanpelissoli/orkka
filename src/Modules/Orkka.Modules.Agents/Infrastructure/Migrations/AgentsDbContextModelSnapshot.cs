@@ -965,6 +965,10 @@ namespace Orkka.Modules.Agents.Infrastructure.Migrations
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReasoningEffort")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.PrimitiveCollection<string>("RepoIds")
                         .IsRequired()
                         .HasColumnType("TEXT");

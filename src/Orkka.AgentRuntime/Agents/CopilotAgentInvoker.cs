@@ -143,6 +143,7 @@ public sealed class CopilotAgentInvoker(
             "--no-color",
             "--no-auto-update",
         ];
+        args.AddRange(ReasoningEffortArgs.For(Provider, model, request.ReasoningEffort));
 
         // Scaffolded resume (needs real-CLI verification before copilot joins the
         // chat-resume allowlist): continue the previous session instead of cold-booting.

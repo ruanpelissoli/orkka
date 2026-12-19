@@ -52,7 +52,7 @@ internal static class AgentModelBulkUpdate
             }
 
             changed.Add((agent.Id, agent.ProjectId, agent.Name, agent.Role, agent.Model, target));
-            agent.Model = target;
+            agent.UseModel(target);
         }
 
         if (changed.Count > 0)

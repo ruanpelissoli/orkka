@@ -170,6 +170,44 @@ public sealed class AgentEndpointTests(OrkkaApiFactory factory)
         agents.Should().OnlyContain(a => a.Billed == null);
     }
 
+    // ── Reasoning level ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task UpdateAgent_ReasoningLevel_IsValidatedSavedAndFollowsTheModel()
+    {
+        var projectId = await CreateProjectAsync();
+        var agent = (await ListAgentsAsync(projectId)).Single(a => a.Role == "FullStackDev");
+        agent.ReasoningEffort.Should().BeNull("new agents run on the CLI's own setting");
+
+        async Task<HttpResponseMessage> Put(object body) =>
+            await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{agent.Id}", body);
+        async Task<string?> Saved() =>
+            (await ListAgentsAsync(projectId)).Single(a => a.Id == agent.Id).ReasoningEffort;
+
+        (await Put(new { model = "claude-opus-5-5", reasoningEffort = "xhigh" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Saved()).Should().Be("xhigh");
+
+        // Omitted = unchanged.
+        (await Put(new { name = "Nova" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Saved()).Should().Be("xhigh");
+
+        // A level the model lacks is refused, and nothing else in the request is applied.
+        (await Put(new { model = "claude-sonnet-4-6", reasoningEffort = "xhigh" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Saved()).Should().Be("xhigh");
+
+        // "" = back to the CLI's own setting.
+        (await Put(new { reasoningEffort = "" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Saved()).Should().BeNull();
+
+        // A team-wide model change drops a level the new model does not have.
+        (await Put(new { reasoningEffort = "max" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        await _client.PutAsJsonAsync(
+            $"/api/projects/{projectId}/agents/model", new SetAgentsModelRequest("copilot/auto"));
+        (await Saved()).Should().BeNull();
+    }
+
     // ── Team-wide model ("Set every agent's model") ──────────────────────
 
     [Fact]

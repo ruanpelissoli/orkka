@@ -71,6 +71,10 @@ Open **Settings → Machine → Custom models** or click **Add model** on the **
 
 Orkka saves the ID in local SQLite for all workspaces. You can select it immediately for an agent or a task. Adding a model makes no provider request, so check that your CLI and account support it. Removing a manual entry leaves existing assignments unchanged.
 
+#### Choosing a reasoning level
+
+Open a team member on the **Team** page. Under the model, **Reasoning level** lists the levels that model offers through its CLI, for example Low to Max on Claude Opus 5.5 or Low to Ultra on GPT-5.6 Sol. **Default** keeps whatever your own CLI is set to. Models with no levels Orkka knows of, such as Claude Haiku 4.5 or Copilot Auto, show none.
+
 ### 3. Tickets become tasks
 
 Every ticket assigned to you in a pickup status lands on the board.

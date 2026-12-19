@@ -52,6 +52,7 @@ function AgentConfigTab({
   // catalog renders without readiness labels.
   const { models: annotated, coverage } = useSelectableModels(models, agent.model);
   const [selectedModel, setSelectedModel] = useState(agent.model);
+  const [selectedEffort, setSelectedEffort] = useState(agent.reasoningEffort ?? "");
   const annotatedOf = new Map<string, AnnotatedModel>((annotated ?? []).map((m) => [m.id, m]));
   const catalogRows: AiModel[] = annotated ?? models;
 
@@ -75,6 +76,20 @@ function AgentConfigTab({
         },
       ];
   const modelGroups = groupModelsByProvider(modelOptions);
+
+  // The levels follow the CURRENT model selection. The agent's saved level stays listed for its
+  // saved model even when the catalog can't vouch for it, so a save never silently drops it.
+  function effortsFor(modelId: string): string[] {
+    const offered = modelOptions.find((m) => m.id === modelId)?.reasoningEfforts ?? [];
+    const saved = modelId === agent.model ? agent.reasoningEffort : null;
+    return saved && !offered.includes(saved) ? [...offered, saved] : offered;
+  }
+  const efforts = effortsFor(selectedModel);
+
+  function handleModelChange(modelId: string) {
+    setSelectedModel(modelId);
+    if (!effortsFor(modelId).includes(selectedEffort)) setSelectedEffort("");
+  }
 
   // The note under the picker follows the CURRENT selection, not the saved one — the point is
   // to say "this will wait for a sign-in" before Save, not after.
@@ -140,7 +155,7 @@ function AgentConfigTab({
             <Select
               name="model"
               defaultValue={agent.model}
-              onChange={(e) => setSelectedModel(e.target.value)}
+              onChange={(e) => handleModelChange(e.target.value)}
             >
               {modelGroups.map(([provider, groupModels]) => {
                 const items = groupModels.map((m) => {
@@ -189,6 +204,36 @@ function AgentConfigTab({
             </p>
           )}
         </div>
+
+        {/* Reasoning level — only the ones the selected model offers. Not rendered without a
+            catalog, so the saved level is left unchanged like the model. */}
+        {models.length > 0 && (
+          <div>
+            {efforts.length > 0 ? (
+              <>
+                <Select
+                  label={t("agentConfig.reasoningLabel")}
+                  name="reasoningEffort"
+                  value={selectedEffort}
+                  onChange={(e) => setSelectedEffort(e.target.value)}
+                >
+                  <option value="">{t("agentConfig.reasoningDefault")}</option>
+                  {efforts.map((level) => (
+                    <option key={level} value={level}>
+                      {t(`agentConfig.reasoningLevels.${level}`)}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1 text-xs text-gray-400">{t("agentConfig.reasoningHint")}</p>
+              </>
+            ) : (
+              <>
+                <input type="hidden" name="reasoningEffort" value="" />
+                <p className="text-xs text-gray-400">{t("agentConfig.reasoningNone")}</p>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Repo scope (dev roles only) — tasks for a checked repo are routed to this
             agent first; nothing checked = the agent works across all repos. */}

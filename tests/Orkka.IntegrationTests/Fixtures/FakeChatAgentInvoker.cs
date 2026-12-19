@@ -66,6 +66,7 @@ public sealed class FakeChatAgentInvoker : IChatAgentInvoker
         string model, string? resumeSessionId = null, Ulid? conversationId = null,
         IChatToolServer? toolServer = null,
         ChatToolServerContext? toolContext = null,
+        string? reasoningEffort = null,
         CancellationToken ct = default)
     {
         Invocations.Enqueue(new Invocation(workspacePath, systemPrompt, userMessage, model, resumeSessionId, conversationId, toolServer));

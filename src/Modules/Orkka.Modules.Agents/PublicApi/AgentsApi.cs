@@ -168,5 +168,5 @@ internal sealed class AgentsApi(AgentsDbContext db) : IAgentsApi
     // element conversion isn't SQL-translatable.
     private static AgentSummary ToSummary(ProjectAgent a) => new(
         a.Id, a.OrgId, a.ProjectId, a.RepoIds.Select(g => new Ulid(g)).ToList(),
-        a.Name, a.Role, a.Model, a.SystemPrompt, a.UserInstructions);
+        a.Name, a.Role, a.Model, a.SystemPrompt, a.UserInstructions, a.ReasoningEffort);
 }

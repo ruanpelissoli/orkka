@@ -96,6 +96,7 @@ export interface ProviderStatusLike {
   cliFound: boolean;
   authenticated: boolean;
   models?: string[] | null;
+  modelReasoningEfforts?: Record<string, string[]> | null;
 }
 
 /**
@@ -150,6 +151,8 @@ export interface RunnerCoverage {
    * its authenticated providers expose — it ships no models of its own).
    */
   discovered: Record<string, string[]>;
+  /** Reasoning levels of those discovered models, by model id. */
+  discoveredEfforts?: Record<string, string[]>;
 }
 
 /**
@@ -167,9 +170,11 @@ export function runnerCoverage(
 
   const rows = source ?? [];
   const discovered: Record<string, string[]> = {};
+  const discoveredEfforts: Record<string, string[]> = {};
   for (const p of rows) {
     if (DISCOVERED_PROVIDERS.some((d) => d.cli === p.provider) && p.models?.length) {
       discovered[p.provider] = [...p.models];
+      Object.assign(discoveredEfforts, p.modelReasoningEfforts);
     }
   }
   return {
@@ -178,6 +183,7 @@ export function runnerCoverage(
     stale: !live,
     asOf: live ? null : (input.lastKnownAt ?? null),
     discovered,
+    discoveredEfforts,
   };
 }
 
@@ -276,7 +282,12 @@ export function discoveredProviderFor(modelId: string): DiscoveredProvider | und
 }
 
 /** A synthesized catalog row for a discovered id the catalog doesn't list. */
-function discoveredEntry(source: DiscoveredProvider, id: string, description: string): AiModel {
+function discoveredEntry(
+  source: DiscoveredProvider,
+  id: string,
+  description: string,
+  reasoningEfforts?: string[]
+): AiModel {
   return {
     id,
     name: source.label(id),
@@ -287,6 +298,7 @@ function discoveredEntry(source: DiscoveredProvider, id: string, description: st
     isEnabled: true,
     requiresRunner: true,
     sortOrder: 9999,
+    reasoningEfforts,
   };
 }
 
@@ -353,7 +365,7 @@ export function annotateModels(
       (coverage.discovered[source.cli] ?? []).map(
         (id) =>
           chat.find((m) => m.id.toLowerCase() === id.toLowerCase()) ??
-          discoveredEntry(source, id, source.present)
+          discoveredEntry(source, id, source.present, coverage.discoveredEfforts?.[id])
       )
     );
     // Explicit pins survive incomplete discovery (for example a truncated OpenCode list).

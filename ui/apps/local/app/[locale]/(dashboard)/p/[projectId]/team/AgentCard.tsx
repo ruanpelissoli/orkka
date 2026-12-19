@@ -53,6 +53,8 @@ function AgentCard({ agent, repos, models, stats, statsLoading, onClick, onChat 
               </Badge>
               <Badge variant="info" size="sm">
                 {modelInfo?.name ?? agent.model}
+                {agent.reasoningEffort &&
+                  ` · ${t(`agentConfig.reasoningLevels.${agent.reasoningEffort}`)}`}
               </Badge>
             </div>
           </div>

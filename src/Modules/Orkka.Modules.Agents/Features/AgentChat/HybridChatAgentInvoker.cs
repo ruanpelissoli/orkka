@@ -125,6 +125,7 @@ public sealed class HybridChatAgentInvoker(
         string? resumeSessionId = null, Ulid? conversationId = null,
         IChatToolServer? toolServer = null,
         ChatToolServerContext? toolContext = null,
+        string? reasoningEffort = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         RelayTarget relay = default;
@@ -165,7 +166,8 @@ public sealed class HybridChatAgentInvoker(
             RequesterLocale: toolContext?.RequesterLocale,
             AgentRole: toolContext?.AgentRole.ToString(),
             DesignFolderPath: toolContext?.DesignFolderPath,
-            ReadOnlyDirs: await ReadOnlyDirsForAsync(workspacePath, ct));
+            ReadOnlyDirs: await ReadOnlyDirsForAsync(workspacePath, ct),
+            ReasoningEffort: reasoningEffort);
 
         using var request = new HttpRequestMessage(
             HttpMethod.Post, $"{relay.BaseUrl}/internal/runner/chat")
@@ -314,4 +316,6 @@ public sealed record RelayChatRequest(
     // Additive: folders the chat agent may read besides its workspace — the project's base
     // folder for a folder-of-repos project. An older Worker drops it and the turn reads only
     // its workspace, as before.
-    string[]? ReadOnlyDirs = null);
+    string[]? ReadOnlyDirs = null,
+    // Additive: the agent's reasoning level.
+    string? ReasoningEffort = null);

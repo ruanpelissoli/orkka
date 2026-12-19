@@ -51,7 +51,9 @@ public sealed record ChatTurnSpec(
     // filed here; an iteration still follows the asset it is based on.
     string? DesignFolderPath = null,
     // A task's Discuss turn: its usage is attributed to the task.
-    Ulid? TaskId = null);
+    Ulid? TaskId = null,
+    // The agent's reasoning level; null = the CLI's own setting.
+    string? ReasoningEffort = null);
 
 /// <summary>
 /// Live handle to a detached chat run. The run emits SSE payload objects into the channel;

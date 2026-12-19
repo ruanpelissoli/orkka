@@ -77,6 +77,8 @@ public sealed class GeminiAgentInvoker(
         await File.WriteAllTextAsync(systemFile, request.SystemPrompt, ct);
         try
         {
+            GeminiEffortSettings.Apply(request.WorktreePath, ToGeminiCliModel(model),
+                ReasoningEfforts.Resolve(model, request.ReasoningEffort), logger);
             var psi = BuildPsi(request, model, "stream-json", systemFile);
             await foreach (var chunk in RunCliAsync(psi, BuildStdin(request), request, state, outcome, ct))
                 yield return chunk;
@@ -104,6 +106,7 @@ public sealed class GeminiAgentInvoker(
         }
         finally
         {
+            GeminiEffortSettings.Remove(request.WorktreePath);
             try { File.Delete(systemFile); }
             catch { /* temp file — best effort */ }
         }

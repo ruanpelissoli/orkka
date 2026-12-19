@@ -106,10 +106,12 @@ refs:
 1. Open Nova → Configure → "Model".
 2. Pick a Copilot model; read the note; click "Save Changes".
 3. Open Scout (QA) → Model.
+4. Open Nova → pick Claude Opus 5.5 → "Reasoning level" → High → Save; reopen, pick Copilot Auto.
 **Expected**:
 - `<optgroup>` per provider including a Copilot group (present only because the runner reports Copilot); rows read "{model} · your runner, 0 credits" or "{model} — provider not connected" (disabled; there is no cloud option) — except the agent's own saved model, which stays selectable.
 - The note under the picker follows the current selection; Copilot adds "Copilot models spend premium requests on your Copilot plan, never Orkka credits."
 - Save → PUT with `model`; the card's model badge updates.
+- Reasoning level lists Default, Low, Medium, High, Extra high, Max for Claude Opus 5.5; Save → PUT with `reasoningEffort:"high"`, and the card's badge ends in "· High". Picking Copilot Auto replaces the select with "Orkka has no reasoning levels to offer for this model…" and saving clears the level.
 - Scout: non-MCP models read "{name} — no browser tools" and are disabled; hint "QA agents drive a browser through MCP tools…".
 **Notes**: without a catalog the block reads "The model catalog is unavailable right now — this agent keeps its current model…".
 

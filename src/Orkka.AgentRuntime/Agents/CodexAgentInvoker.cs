@@ -68,6 +68,7 @@ public class CodexAgentInvoker : CliAgentInvokerBase
             "--cd", request.WorktreePath,
             "--skip-git-repo-check",
         ]);
+        args.AddRange(ReasoningEffortArgs.For(Provider, model, request.ReasoningEffort));
 
         // Phase → sandbox: Planning/Review must not mutate the worktree; Developing and Testing
         // get Codex's OS sandbox in workspace-write mode — writes confined to the worktree,

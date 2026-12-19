@@ -159,6 +159,8 @@ export interface RunnerProviderStatus {
   authDetail?: string | null;
   /** The installed CLI's version, as `<cli> --version` reports it. */
   cliVersion?: string | null;
+  /** Reasoning levels of the discovered models (Ollama, OpenCode), by model id. */
+  modelReasoningEfforts?: Record<string, string[]> | null;
 }
 
 /** RunnerProviderStatus.authMode values (Orkka.LocalRunner.Contracts.ProviderAuthModes). */
@@ -2013,6 +2015,8 @@ export interface AiModel {
   /** Added by the user in Machine settings. Its name is the exact CLI id. */
   isCustom?: boolean;
   sortOrder: number;
+  /** Reasoning levels the model offers, lowest first; empty/absent = none to choose. */
+  reasoningEfforts?: string[];
 }
 
 // ── Agent types ──────────────────────────────────────────────────────
@@ -2028,6 +2032,8 @@ export interface ProjectAgent {
   role: AgentRoleKey;
   avatar: string;
   model: string;
+  /** Reasoning level for `model`; null = the CLI's own setting. */
+  reasoningEffort?: string | null;
   systemPrompt: string;
   userInstructions: string;
   isDefault: boolean;
@@ -2093,6 +2099,8 @@ export interface UpdateWorkspaceAiProviderResponse {
 export interface UpdateAgentRequest {
   name?: string;
   model?: string;
+  /** undefined = unchanged, "" = the CLI's own setting, else a level the model offers. */
+  reasoningEffort?: string;
   userInstructions?: string;
   /** Repo scope: undefined = unchanged, [] = clear (all repos), ids = scope to that subset. */
   repoIds?: string[];

@@ -19,6 +19,7 @@ internal static class Mappers
             entity.Role.ToString(),
             entity.Avatar,
             entity.Model,
+            entity.ReasoningEffort,
             entity.SystemPrompt,
             entity.UserInstructions,
             entity.IsDefault,

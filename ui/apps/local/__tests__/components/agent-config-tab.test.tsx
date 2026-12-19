@@ -331,4 +331,68 @@ describe("AgentConfigTab runner readiness labels", () => {
     expect(row.disabled).toBe(false);
     expect(select.value).toBe("copilot/auto");
   });
+
+  // ── Reasoning level ───────────────────────────────────────────────────
+
+  const withLevels = [
+    model({ id: "claude-opus-5-5", reasoningEfforts: ["low", "high", "xhigh"] }),
+    model({ id: "gpt-5.5", provider: "OpenAI", reasoningEfforts: ["low", "high"] }),
+    model({ id: "claude-haiku-4-5", reasoningEfforts: [] }),
+  ];
+  const effortValues = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLOptionElement>("select[name='reasoningEffort'] option")].map((o) => o.value);
+
+  it("offers the selected model's reasoning levels and drops one the next model lacks", async () => {
+    const { container } = await renderWithPermissionsAsync(
+      <AgentConfigTab
+        agent={makeAgent({ model: "claude-opus-5-5", reasoningEffort: "xhigh" })}
+        repos={repos}
+        models={withLevels}
+        projectId="proj-1"
+        onClose={() => {}}
+      />
+    );
+    const pick = (value: string) =>
+      fireEvent.change(container.querySelector("select[name='model']")!, { target: { value } });
+    const effort = () => container.querySelector<HTMLSelectElement>("[name='reasoningEffort']")!;
+
+    expect(effortValues(container)).toEqual(["", "low", "high", "xhigh"]);
+    expect(effort().value).toBe("xhigh");
+
+    pick("gpt-5.5");
+    expect(effortValues(container)).toEqual(["", "low", "high"]);
+    expect(effort().value).toBe("");
+
+    // No levels: the hidden "" clears whatever was saved.
+    pick("claude-haiku-4-5");
+    expect(container.querySelector("select[name='reasoningEffort']")).toBeNull();
+    expect(effort().value).toBe("");
+    expect(container.textContent).toContain("agentConfig.reasoningNone");
+  });
+
+  it("keeps a saved level listed when the catalog no longer vouches for it", async () => {
+    const { container } = await renderWithPermissionsAsync(
+      <AgentConfigTab
+        agent={makeAgent({ model: "retired-model", reasoningEffort: "high" })}
+        repos={repos}
+        models={withLevels}
+        projectId="proj-1"
+        onClose={() => {}}
+      />
+    );
+    expect(effortValues(container)).toEqual(["", "high"]);
+  });
+
+  it("sends no reasoning level when the catalog is unavailable", async () => {
+    const { container } = await renderWithPermissionsAsync(
+      <AgentConfigTab
+        agent={makeAgent({ reasoningEffort: "high" })}
+        repos={repos}
+        models={[]}
+        projectId="proj-1"
+        onClose={() => {}}
+      />
+    );
+    expect(container.querySelector("[name='reasoningEffort']")).toBeNull();
+  });
 });

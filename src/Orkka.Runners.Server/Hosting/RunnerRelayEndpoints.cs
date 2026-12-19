@@ -66,7 +66,8 @@ public sealed record RelayChatRequest(
     string? RequesterLocale = null,
     string? AgentRole = null,
     string? DesignFolderPath = null,
-    string[]? ReadOnlyDirs = null);
+    string[]? ReadOnlyDirs = null,
+    string? ReasoningEffort = null);
 
 public sealed record RelayEditorsRequest(string OrgId, string UserId);
 
@@ -543,7 +544,8 @@ public static class RunnerRelayEndpoints
                 {
                     await foreach (var chunk in invoker.InvokeAgentAsync(
                         req.WorkspaceToken, req.SystemPrompt, req.UserMessage, req.Model,
-                        req.ResumeSessionId, conversationId: null, toolServer: toolServer, ct: ct))
+                        req.ResumeSessionId, conversationId: null, toolServer: toolServer,
+                        reasoningEffort: req.ReasoningEffort, ct: ct))
                     {
                         await outbound.Writer.WriteAsync(chunk, ct);
                     }

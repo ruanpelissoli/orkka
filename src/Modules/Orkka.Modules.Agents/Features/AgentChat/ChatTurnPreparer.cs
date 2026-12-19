@@ -249,7 +249,8 @@ public sealed class ChatTurnPreparer(
             InvokedSkillBlock: invokedSkillBlock,
             WorkspaceNotice: workspaceNotice,
             DesignFolderPath: designFolderPath,
-            TaskId: taskTurn?.TaskId);
+            TaskId: taskTurn?.TaskId,
+            ReasoningEffort: agent.ReasoningEffort);
     }
 
     /// <summary>The project's enabled skills — for <c>/slug</c> invocation parsing.</summary>
