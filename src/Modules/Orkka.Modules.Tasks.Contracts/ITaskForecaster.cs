@@ -51,7 +51,8 @@ public sealed record TaskForecastInput(
     bool SkipTesting,
     bool SkipCodeReview,
     /// <summary>Excluded from its own sample set. Null for a task that doesn't exist yet.</summary>
-    Ulid? ExcludeTaskId = null);
+    Ulid? ExcludeTaskId = null,
+    Ulid? RepoId = null);
 
 public interface ITaskForecaster
 {

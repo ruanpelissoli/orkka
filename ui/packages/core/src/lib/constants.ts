@@ -245,15 +245,14 @@ export function agentColorByName(name: string): string {
   return AGENT_NAME_COLORS[name.toLowerCase()] ?? "#9ca3af";
 }
 
-// Roles that write code and can be scoped to a single repository (AgentAssigner
-// prefers a repo-scoped dev agent for that repo's tasks).
-export const DEV_AGENT_ROLE_KEYS: ReadonlySet<AgentRoleKey> = new Set<AgentRoleKey>([
-  "FrontendDev",
-  "BackendDev",
-  "FullStackDev",
-  "GameDev",
-  "MobileDev",
-]);
+// Mirrors DevAgentSelection. Database and infrastructure work require a link or manual pin.
+export const DEV_ROLE_PRIORITY: readonly AgentRoleKey[] = [
+  "DBA", "DevOps", "FullStackDev", "BackendDev", "FrontendDev", "GameDev", "MobileDev",
+];
+export const DEV_AGENT_ROLE_KEYS: ReadonlySet<AgentRoleKey> = new Set(DEV_ROLE_PRIORITY);
+export function requiresRepoLink(role: AgentRoleKey): boolean {
+  return role === "DBA" || role === "DevOps";
+}
 
 export const DIAGRAM_TYPES = [
   { key: "SystemArchitecture", label: "System Architecture" },

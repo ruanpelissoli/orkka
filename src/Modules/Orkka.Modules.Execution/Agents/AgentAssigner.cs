@@ -16,11 +16,6 @@ public interface IAgentAssigner
 
 public sealed class AgentAssigner(ILogger<AgentAssigner> logger) : IAgentAssigner
 {
-    // The dev-role priority and the repo-scope rule live in Agents.Contracts
-    // (DevAgentSelection) because the Tasks module needs the same answer at creation time to
-    // decide where — and whether billed — the task will run.
-    private static readonly AgentRole[] DevRoles = DevAgentSelection.DevRoles;
-
     public async Task<AgentSummary?> AssignAgentAsync(
         IAgentsApi agentsApi, TaskSnapshot task, Lane lane, CancellationToken ct = default)
     {

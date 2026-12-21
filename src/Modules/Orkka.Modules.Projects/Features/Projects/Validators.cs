@@ -65,6 +65,11 @@ public sealed class UpdateProjectValidator : Validator<UpdateProjectRequest>
                 && r.Mode is "import" or "plan" or "work"))))
             .WithMessage("Use limits from 1 to 1000 and up to 50 valid ticket rules.");
 
+        RuleFor(x => x.Settings!.BranchPrefix)
+            .Must(prefix => prefix is null or "auto" or "feature" or "hotfix" or "breaking")
+            .WithMessage("Choose automatic branch naming, feature, hotfix or breaking.")
+            .When(x => x.Settings is not null);
+
         RuleFor(x => x.Settings!.TaskRuntimeLimitMinutes)
             .InclusiveBetween(
                 ProjectSettingsDto.MinTaskRuntimeLimitMinutes,

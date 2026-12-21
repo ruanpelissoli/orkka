@@ -92,7 +92,7 @@ public sealed class AgentSeederTests
             .Should().BeEmpty();
 
     // GameDesigner delivers assets exactly like Designer — via the runtime-injected
-    // design block. Advisory roles (DBA, Legal) and GameDev must not receive
+    // design block. DBA, Legal and GameDev must not receive
     // asset-creation instructions.
     [Theory]
     [InlineData(AgentRole.GameDesigner, true)]

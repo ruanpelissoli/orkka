@@ -7,6 +7,10 @@ namespace Orkka.Modules.Tasks.Contracts;
 // preserve the original single-SaveChanges atomicity units.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// <summary>Branch inputs shared across repositories without duplicating the tracker's ticket link.</summary>
+public sealed record TaskBranchSource(
+    int Number, string Title, string? ExternalKey, TaskType Type, string? Tags, bool IsTrackerFollowUp);
+
 /// <summary>Full scalar snapshot of a task as the Execution module reads it.</summary>
 public sealed record TaskSnapshot(
     Ulid Id,

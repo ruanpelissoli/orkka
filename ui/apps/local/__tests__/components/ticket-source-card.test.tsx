@@ -611,6 +611,13 @@ describe("TicketSourceCard", () => {
     expect(screen.getAllByLabelText("repoColumn")[1]).toHaveValue("");
   });
 
+  it("shows the saved ticket template as inactive when the project sets branch names", async () => {
+    await show({ projectBranchOverride: true });
+    expect(screen.getByLabelText("branchLabel")).toBeDisabled();
+    expect(screen.getByLabelText("branchLabel")).toHaveValue("{type}/{key}-{slug}");
+    expect(screen.getByText("branchOverride")).toBeInTheDocument();
+  });
+
   it("refuses a branch template without {key}", async () => {
     await show();
 

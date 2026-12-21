@@ -3,6 +3,8 @@ import { useTranslations } from "use-intl";
 import { GlassCard } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { ProjectAutomationCard } from "@/components/project/ProjectAutomationCard";
+import { ProjectSettingsEditor } from "@/components/project/ProjectSettingsEditor";
+import { ProjectBranchSetting } from "@/components/project/ProjectBranchSetting";
 import { ProjectLanguageSetting } from "@/components/project/ProjectLanguageSetting";
 import { TicketSourceCard } from "@/components/project/TicketSourceCard";
 import { DashboardSkeleton, PageError } from "@/components/page";
@@ -35,55 +37,60 @@ export default function ProjectSettingsPage() {
   const { project, trackerConfig, trackerConnections, repos } = data;
 
   return (
-    <div className="mx-auto max-w-3xl p-4 lg:p-8 space-y-8">
-      {/* General */}
-      <GlassCard padding="lg">
-        <h2 className="font-display text-lg font-semibold text-white mb-4">
-          {t("settingsPage.general")}
-        </h2>
-        <ProjectSettingsActions project={project} />
-        <div className="mt-6 border-t border-white/10 pt-5">
-          <ProjectLanguageSetting project={project} />
-        </div>
-      </GlassCard>
-
-      {/* The guided setup's checks, any time — and the way back in while it is unfinished. */}
-      <GlassCard padding="md" data-testid="settings-setup-checks">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold text-white">{t("projectSetup.settingsCard.title")}</h2>
-            <p className="mt-1 text-xs text-gray-400">
-              {project.setupCompletedAt === null
-                ? t("projectSetup.settingsCard.unfinished")
-                : t("projectSetup.settingsCard.body")}
-            </p>
+    <ProjectSettingsEditor key={project.id} project={project}>
+      <div className="mx-auto max-w-3xl p-4 lg:p-8 space-y-8">
+        {/* General */}
+        <GlassCard padding="lg">
+          <h2 className="font-display text-lg font-semibold text-white mb-4">
+            {t("settingsPage.general")}
+          </h2>
+          <ProjectSettingsActions project={project} />
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <ProjectLanguageSetting project={project} />
           </div>
-          <Link
-            href={`/p/${project.slug}/setup${project.setupCompletedAt === null ? "" : "?step=review"}`}
-            className="text-sm text-cyan-400 hover:text-cyan-300"
-          >
-            {project.setupCompletedAt === null
-              ? t("projectSetup.settingsCard.finish")
-              : t("projectSetup.settingsCard.rerun")}
-          </Link>
-        </div>
-      </GlassCard>
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <ProjectBranchSetting project={project} />
+          </div>
+        </GlassCard>
 
-      {/* Pipeline automation */}
-      <ProjectAutomationCard project={project} />
+        {/* The guided setup's checks, any time — and the way back in while it is unfinished. */}
+        <GlassCard padding="md" data-testid="settings-setup-checks">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-semibold text-white">{t("projectSetup.settingsCard.title")}</h2>
+              <p className="mt-1 text-xs text-gray-400">
+                {project.setupCompletedAt === null
+                  ? t("projectSetup.settingsCard.unfinished")
+                  : t("projectSetup.settingsCard.body")}
+              </p>
+            </div>
+            <Link
+              href={`/p/${project.slug}/setup${project.setupCompletedAt === null ? "" : "?step=review"}`}
+              className="text-sm text-cyan-400 hover:text-cyan-300"
+            >
+              {project.setupCompletedAt === null
+                ? t("projectSetup.settingsCard.finish")
+                : t("projectSetup.settingsCard.rerun")}
+            </Link>
+          </div>
+        </GlassCard>
 
-      {/* Ticket source — Jira / Azure DevOps epics feeding this project */}
-      <TicketSourceCard
-        projectId={project.id}
-        initialConfig={trackerConfig}
-        connections={trackerConnections}
-        repos={repos}
-        viewerUserId={LOCAL_USER_ID}
-        ownerName={null}
-      />
+        {/* Pipeline automation */}
+        <ProjectAutomationCard project={project} />
 
-      {/* Danger Zone */}
-      <ProjectSettingsActions project={project} dangerZone />
-    </div>
+        {/* Ticket source — Jira / Azure DevOps epics feeding this project */}
+        <TicketSourceCard
+          projectId={project.id}
+          initialConfig={trackerConfig}
+          connections={trackerConnections}
+          repos={repos}
+          viewerUserId={LOCAL_USER_ID}
+          ownerName={null}
+        />
+
+        {/* Danger Zone */}
+        <ProjectSettingsActions project={project} dangerZone />
+      </div>
+    </ProjectSettingsEditor>
   );
 }

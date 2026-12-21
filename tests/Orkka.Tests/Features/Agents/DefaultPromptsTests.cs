@@ -26,6 +26,22 @@ public sealed class DefaultPromptsTests
         => DefaultPrompts.ForRole(role).Should().Be(expected);
 
     [Fact]
+    public void ExistingSage_CanWriteRepositoryScripts_WithoutChangingCustomPromptsOrConnectingToDatabases()
+    {
+        var sage = AgentSeeder.Create(Ulid.NewUlid(), Ulid.NewUlid(), "Sage", AgentRole.DBA, "sage", "model");
+        sage.SystemPrompt = "Old seeded SQL — delivered inline in chat for the team to apply";
+        sage.UserInstructions = "Keep existing file names.";
+        var summary = sage.ToSummary();
+        summary.SystemPrompt.Should().Be(DefaultPrompts.DBA);
+        string.Join(" ", summary.SystemPrompt.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            .Should().Contain("edit the repository files")
+            .And.Contain("stored procedures").And.Contain("no credentials");
+        summary.UserInstructions.Should().Be(sage.UserInstructions);
+        sage.SystemPrompt = "A custom database agent";
+        sage.ToSummary().SystemPrompt.Should().Be(sage.SystemPrompt);
+    }
+
+    [Fact]
     public void ForRole_CoversEveryRole_WithNonEmptyPersona()
     {
         foreach (var role in Enum.GetValues<AgentRole>())
@@ -71,6 +87,7 @@ public sealed class DefaultPromptsTests
     [InlineData(AgentRole.GameDev)]
     [InlineData(AgentRole.MobileDev)]
     [InlineData(AgentRole.DevOps)]
+    [InlineData(AgentRole.DBA)]
     public void CodeWritingPersonas_CarryTheCommentPolicy(AgentRole role)
         => DefaultPrompts.ForRole(role)
             .Should().Contain(SharedPromptBlocks.CodeCommentPolicyMarker);
@@ -83,7 +100,6 @@ public sealed class DefaultPromptsTests
     [InlineData(AgentRole.CodeReviewer)]
     [InlineData(AgentRole.SolutionArchitect)]
     [InlineData(AgentRole.GameDesigner)]
-    [InlineData(AgentRole.DBA)]
     [InlineData(AgentRole.Legal)]
     public void NonCodeWritingPersonas_DoNotCarryTheCommentPolicy(AgentRole role)
         => DefaultPrompts.ForRole(role)
@@ -138,6 +154,7 @@ public sealed class DefaultPromptsTests
     [InlineData(AgentRole.GameDev)]
     [InlineData(AgentRole.MobileDev)]
     [InlineData(AgentRole.DevOps)]
+    [InlineData(AgentRole.DBA)]
     public void CodeWritingPersonas_CarryTheEngineeringBar(AgentRole role)
         => DefaultPrompts.ForRole(role)
             .Should().Contain(SharedPromptBlocks.EngineeringBarMarker);

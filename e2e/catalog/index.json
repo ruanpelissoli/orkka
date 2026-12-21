@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-18T14:47:46.193Z",
+  "generatedAt": "2026-12-21T19:59:48.891Z",
   "counts": {
-    "total": 769,
+    "total": 770,
     "files": 38,
     "byArea": {
       "ONB": 4,
@@ -35,7 +35,7 @@
       "KEY": 19,
       "AUD": 3,
       "RUN": 35,
-      "SET": 33,
+      "SET": 34,
       "NAV": 21,
       "NTF": 11,
       "LWF": 17,
@@ -44,19 +44,19 @@
       "GRD": 8
     },
     "byAutomation": {
-      "planned": 688,
+      "planned": 689,
       "automated": 47,
       "manual": 33,
       "blocked": 1
     },
     "byPriority": {
-      "P1": 374,
+      "P1": 375,
       "P2": 228,
       "P0": 144,
       "P3": 23
     },
     "byMode": {
-      "all": 394,
+      "all": 395,
       "hybrid-repo": 227,
       "hybrid-folder": 64,
       "offline": 19,
@@ -378,6 +378,7 @@
       "boardPage",
       "boardSearch",
       "branchList",
+      "branchNaming",
       "brandKit",
       "brandPanel",
       "codeChanges",
@@ -9272,7 +9273,7 @@
       "area": "TEAM",
       "title": "Edit custom instructions with the 4000-character counter",
       "file": "catalog/30-team-agents.md",
-      "line": 116,
+      "line": 118,
       "priority": "P1",
       "modes": [
         "all"
@@ -9294,7 +9295,7 @@
       "area": "TEAM",
       "title": "Scope a dev agent to repositories",
       "file": "catalog/30-team-agents.md",
-      "line": 135,
+      "line": 137,
       "priority": "P1",
       "modes": [
         "all"
@@ -9316,7 +9317,7 @@
       "area": "TEAM",
       "title": "Assign skills with the skills picker",
       "file": "catalog/30-team-agents.md",
-      "line": 157,
+      "line": 159,
       "priority": "P1",
       "modes": [
         "all"
@@ -9340,7 +9341,7 @@
       "area": "TEAM",
       "title": "Hide Save and return 403 without AgentsConfigure",
       "file": "catalog/30-team-agents.md",
-      "line": 180,
+      "line": 182,
       "priority": "P1",
       "modes": [
         "all"
@@ -9363,7 +9364,7 @@
       "area": "TEAM",
       "title": "Validate agent updates over the API",
       "file": "catalog/30-team-agents.md",
-      "line": 200,
+      "line": 202,
       "priority": "P2",
       "modes": [
         "all"
@@ -9383,7 +9384,7 @@
       "area": "TEAM",
       "title": "Choose the image model for design agents",
       "file": "catalog/30-team-agents.md",
-      "line": 222,
+      "line": 224,
       "priority": "P2",
       "modes": [
         "all"
@@ -9405,7 +9406,7 @@
       "area": "TEAM",
       "title": "Read agent statistics and the system prompt",
       "file": "catalog/30-team-agents.md",
-      "line": 241,
+      "line": 243,
       "priority": "P2",
       "modes": [
         "all"
@@ -9425,7 +9426,7 @@
       "area": "TEAM",
       "title": "Switch the whole team to another provider",
       "file": "catalog/30-team-agents.md",
-      "line": 258,
+      "line": 260,
       "priority": "P2",
       "modes": [
         "hybrid-repo",
@@ -9446,7 +9447,7 @@
       "area": "TEAM",
       "title": "Read windowed ops stats per agent",
       "file": "catalog/30-team-agents.md",
-      "line": 279,
+      "line": 281,
       "priority": "P2",
       "modes": [
         "all"
@@ -9468,7 +9469,7 @@
       "area": "TEAM",
       "title": "Manage conversations: new, list, back, delete",
       "file": "catalog/30-team-agents.md",
-      "line": 298,
+      "line": 300,
       "priority": "P1",
       "modes": [
         "all"
@@ -9492,7 +9493,7 @@
       "area": "TEAM",
       "title": "Send a message and watch the reply stream",
       "file": "catalog/30-team-agents.md",
-      "line": 321,
+      "line": 323,
       "priority": "P0",
       "modes": [
         "hybrid-repo"
@@ -9517,7 +9518,7 @@
       "area": "TEAM",
       "title": "Stop a reply in flight",
       "file": "catalog/30-team-agents.md",
-      "line": 344,
+      "line": 346,
       "priority": "P1",
       "modes": [
         "hybrid-repo"
@@ -9539,7 +9540,7 @@
       "area": "TEAM",
       "title": "Keep the composer disabled while a detached run is still replying",
       "file": "catalog/30-team-agents.md",
-      "line": 362,
+      "line": 364,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -9561,7 +9562,7 @@
       "area": "TEAM",
       "title": "Surface a streamed error in the chat",
       "file": "catalog/30-team-agents.md",
-      "line": 382,
+      "line": 384,
       "priority": "P2",
       "modes": [
         "all"
@@ -9583,7 +9584,7 @@
       "area": "TEAM",
       "title": "Show the \"Preparing the workspace\" notice on a first hybrid chat turn",
       "file": "catalog/30-team-agents.md",
-      "line": 400,
+      "line": 402,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -9604,7 +9605,7 @@
       "area": "TEAM",
       "title": "Load earlier messages in a long conversation",
       "file": "catalog/30-team-agents.md",
-      "line": 418,
+      "line": 420,
       "priority": "P3",
       "modes": [
         "all"
@@ -9626,7 +9627,7 @@
       "area": "TEAM",
       "title": "Autocomplete a skill with the slash menu",
       "file": "catalog/30-team-agents.md",
-      "line": 435,
+      "line": 437,
       "priority": "P2",
       "modes": [
         "all"
@@ -9649,7 +9650,7 @@
       "area": "TEAM",
       "title": "Attach a file to the next chat message",
       "file": "catalog/30-team-agents.md",
-      "line": 454,
+      "line": 456,
       "priority": "P2",
       "modes": [
         "all"
@@ -9672,7 +9673,7 @@
       "area": "TEAM",
       "title": "Link documents and design assets as chat context",
       "file": "catalog/30-team-agents.md",
-      "line": 474,
+      "line": 476,
       "priority": "P2",
       "modes": [
         "all"
@@ -9695,7 +9696,7 @@
       "area": "TEAM",
       "title": "Create tasks from the PM chat and jump to the board",
       "file": "catalog/30-team-agents.md",
-      "line": 494,
+      "line": 496,
       "priority": "P1",
       "modes": [
         "hybrid-repo"
@@ -9720,7 +9721,7 @@
       "area": "TEAM",
       "title": "Create an architecture diagram from Archie's chat",
       "file": "catalog/30-team-agents.md",
-      "line": 517,
+      "line": 519,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -9743,7 +9744,7 @@
       "area": "TEAM",
       "title": "Create an SVG design asset from Muse without an image API key",
       "file": "catalog/30-team-agents.md",
-      "line": 538,
+      "line": 540,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -9766,7 +9767,7 @@
       "area": "TEAM",
       "title": "Save a document from Luna's drawer on the Documents page",
       "file": "catalog/30-team-agents.md",
-      "line": 559,
+      "line": 561,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -9789,7 +9790,7 @@
       "area": "TEAM",
       "title": "Open the designer chat from a Design \"Iterate\" deep link",
       "file": "catalog/30-team-agents.md",
-      "line": 582,
+      "line": 584,
       "priority": "P2",
       "modes": [
         "all"
@@ -9812,7 +9813,7 @@
       "area": "TEAM",
       "title": "Drive conversations over the API and enforce AgentsChat",
       "file": "catalog/30-team-agents.md",
-      "line": 602,
+      "line": 604,
       "priority": "P1",
       "modes": [
         "all"
@@ -9836,7 +9837,7 @@
       "area": "TEAM",
       "title": "Show the provider-mismatch banner and switch the team",
       "file": "catalog/30-team-agents.md",
-      "line": 624,
+      "line": 626,
       "priority": "P2",
       "modes": [
         "hybrid-repo",
@@ -9858,9 +9859,9 @@
     {
       "id": "TEAM-034",
       "area": "TEAM",
-      "title": "Keep DBA and Legal advisory-only",
+      "title": "Route a ticket across database, API, frontend and infrastructure repositories",
       "file": "catalog/30-team-agents.md",
-      "line": 646,
+      "line": 648,
       "priority": "P2",
       "modes": [
         "all"
@@ -9880,7 +9881,7 @@
       "area": "TEAM",
       "title": "List the model catalog",
       "file": "catalog/30-team-agents.md",
-      "line": 664,
+      "line": 668,
       "priority": "P2",
       "modes": [
         "all"
@@ -9899,7 +9900,7 @@
       "area": "TEAM",
       "title": "Use the Architect companion drawer",
       "file": "catalog/30-team-agents.md",
-      "line": 679,
+      "line": 683,
       "priority": "P3",
       "modes": [
         "all"
@@ -9920,7 +9921,7 @@
       "area": "TEAM",
       "title": "Deep-link into an agent, tab, conversation and message",
       "file": "catalog/30-team-agents.md",
-      "line": 697,
+      "line": 701,
       "priority": "P2",
       "modes": [
         "all"
@@ -9939,7 +9940,7 @@
       "area": "TEAM",
       "title": "Set every agent's model at once",
       "file": "catalog/30-team-agents.md",
-      "line": 716,
+      "line": 720,
       "priority": "P2",
       "modes": [
         "hybrid-repo",
@@ -9964,7 +9965,7 @@
       "area": "TEAM",
       "title": "Say on the team page that browser QA needs Claude, and that the provider can be chosen",
       "file": "catalog/30-team-agents.md",
-      "line": 744,
+      "line": 748,
       "priority": "P2",
       "modes": [
         "hybrid-repo",
@@ -15606,6 +15607,29 @@
         "orkka-api:PUT /api/models/custom"
       ],
       "since": "2026-12-17",
+      "tests": []
+    },
+    {
+      "id": "SET-047",
+      "area": "SET",
+      "title": "Set a branch naming rule across project repositories",
+      "file": "catalog/46-settings.md",
+      "line": 656,
+      "priority": "P1",
+      "modes": [
+        "all"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-api:PATCH /api/projects/{id}",
+        "orkka-ui:/p/[projectId]/settings",
+        "i18n:branchNaming"
+      ],
+      "since": "2026-12-21",
       "tests": []
     },
     {

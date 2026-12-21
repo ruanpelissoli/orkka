@@ -31,6 +31,17 @@ public sealed partial class TasksApi
         return task is null ? null : ToSnapshot(task, await AutopilotAnswersEveryQuestionAsync(task, ct));
     }
 
+    public Task<TaskBranchSource?> GetCrossRepoBranchSourceAsync(Ulid groupId, CancellationToken ct = default)
+        // Only the original task has a tracker link. For local work the original task has
+        // the lowest number. The group keeps its title even after each repo gets its own.
+        => _db.Tasks.AsNoTracking()
+            .Where(t => t.GroupId == groupId && t.Group!.Kind == TaskGroupKind.CrossRepo)
+            .OrderByDescending(t => t.ExternalKey != null)
+            .ThenBy(t => t.Number)
+            .Select(t => new TaskBranchSource(t.Number, t.Group!.Title, t.ExternalKey, t.Type, t.Tags,
+                t.ExternalRef != null && t.ExternalRef.StartsWith("rework:")))
+            .FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<TaskAttachmentInfo>> ListTaskAttachmentsAsync(
         Ulid taskId, CancellationToken ct = default)
     {
@@ -778,7 +789,7 @@ public sealed partial class TasksApi
         // (see BuildStoryContextSectionAsync), not on an agreed interface.
         var group = await _db.TaskGroups.AsNoTracking()
             .Where(g => g.Id == id && g.Kind != TaskGroupKind.Story)
-            .Select(g => new { g.Id, g.Title, g.Contract })
+            .Select(g => new { g.Id, g.ProjectId, g.Title, g.Contract, g.Request })
             .FirstOrDefaultAsync(ct);
 
         if (group is null)
@@ -787,12 +798,23 @@ public sealed partial class TasksApi
         var members = await _db.Tasks.AsNoTracking()
             .Where(t => t.GroupId == id && t.Id != taskId)
             .OrderBy(t => t.Number)
-            .Select(t => new { t.Number, t.Title })
+            .Select(t => new { t.Number, t.Title, t.RepoId, t.CurrentLane, t.IsMerged, t.BranchName, t.AssignedAgentId })
             .ToListAsync(ct);
 
+        var repos = (await projectsApi.ListReposAsync(group.ProjectId, ct)).ToDictionary(r => r.Id, r => r.Name);
+        var roster = agentsApi is null ? [] : await agentsApi.ListAgentsAsync(group.ProjectId, ct);
         return new TaskGroupContract(
             group.Id, group.Title, group.Contract,
-            members.Select(m => $"#{m.Number} — {m.Title}").ToList());
+            members.Select(m =>
+            {
+                var repo = m.RepoId is { } rid ? repos.GetValueOrDefault(rid) : null;
+                var branch = string.IsNullOrWhiteSpace(m.BranchName) ? "" : $" ({m.BranchName})";
+                var progress = m.IsMerged ? "merged" : m.CurrentLane.ToString();
+                var owner = roster.FirstOrDefault(a => a.Id == m.AssignedAgentId)
+                    ?? Orkka.Modules.Agents.Contracts.DevAgentSelection.FindDevAgent(roster, m.RepoId);
+                var responsibility = owner is null ? "" : $" · {owner.Name} ({owner.Role})";
+                return $"#{m.Number} {repo}{branch} [{progress}]{responsibility} — {m.Title}";
+            }).ToList(), group.Request);
     }
 
     public async Task<IReadOnlyList<TaskGroupMergeState>> GetGroupMergeStatesAsync(
@@ -1039,26 +1061,36 @@ public sealed partial class TasksApi
         Ulid groupId, int taskNumber, string taskTitle, string apiSurface,
         CancellationToken ct = default)
     {
+        // SQLite serializes writers. Read the latest contract inside the write transaction
+        // so two repositories finishing together cannot overwrite each other's sections.
+        await using var transaction = _db.Database.IsRelational() && _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(ct) : null;
         var group = await _db.TaskGroups.FirstOrDefaultAsync(g => g.Id == groupId, ct);
         if (group is null)
             return;
-
-        var heading = $"### As built — #{taskNumber} {taskTitle}";
-
-        // Idempotent: a re-entered Developing phase publishes its surface again, and a contract
-        // that grew a duplicate section every review bounce would push the real one out of the
-        // prompt budget.
-        if (group.Contract?.Contains(heading, StringComparison.Ordinal) == true)
+        if (transaction is not null)
+            await _db.Entry(group).ReloadAsync(ct);
+        if (group.ContractSource == ContractSource.Human)
             return;
 
-        // Appended, never substituted. The agreed text is what the OTHER members were given and
-        // may already have built against; replacing it would silently move the target under them.
-        // Recording both is what makes a divergence visible instead of authoritative.
-        group.Contract = string.IsNullOrWhiteSpace(group.Contract)
-            ? $"{heading}\n\n{apiSurface}"
-            : $"{group.Contract}\n\n{heading}\n\n{apiSurface}";
-
+        // Replace only this task's previous publication on a review or QA retry. The
+        // agreed text and other members' published interfaces stay intact.
+        var contract = group.Contract ?? "";
+        var prefix = $"### As built — #{taskNumber} ";
+        var section = $"{prefix}{taskTitle}\n\n{apiSurface}";
+        var start = contract.IndexOf("\n\n" + prefix, StringComparison.Ordinal);
+        if (start >= 0) start += 2;
+        else if (contract.StartsWith(prefix, StringComparison.Ordinal)) start = 0;
+        if (start < 0)
+            group.Contract = string.IsNullOrWhiteSpace(contract) ? section : $"{contract}\n\n{section}";
+        else
+        {
+            var end = contract.IndexOf("\n\n### As built — #", start, StringComparison.Ordinal);
+            group.Contract = contract[..start] + section + (end < 0 ? "" : contract[end..]);
+        }
         await _db.SaveChangesAsync(ct);
+        if (transaction is not null)
+            await transaction.CommitAsync(ct);
     }
 
     public async Task<IReadOnlyList<BlockerApiContract>> ListBlockerApiContractsAsync(

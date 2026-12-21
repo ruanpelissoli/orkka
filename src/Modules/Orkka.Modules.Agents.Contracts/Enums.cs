@@ -22,22 +22,17 @@ public static class AgentRoleExtensions
 {
     /// <summary>
     /// Roles that write code and are eligible for Planning/Developing lane assignment.
-    /// Must stay in sync with the ordered priority list in AgentAssigner.DevRoles
-    /// (pinned by AgentAssignerTests).
     /// </summary>
-    public static bool IsDevRole(this AgentRole role) =>
-        role is AgentRole.FrontendDev or AgentRole.BackendDev
-            or AgentRole.FullStackDev or AgentRole.GameDev or AgentRole.MobileDev;
+    public static bool IsDevRole(this AgentRole role) => DevAgentSelection.DevRoles.Contains(role);
+
+    /// <summary>Specialists that must be linked to the repo or pinned to the task.</summary>
+    public static bool RequiresRepoLink(this AgentRole role) => role is AgentRole.DBA or AgentRole.DevOps;
 
     /// <summary>
     /// Roles whose output is code the customer keeps — the audience for prompt rules about how
-    /// code is written (see SharedPromptBlocks.CodeCommentPolicy). Wider than IsDevRole because
-    /// DevOps authors Dockerfiles, workflows and Terraform; narrower than "all agents" because
-    /// QA, CodeReviewer, PM, Designer, SolutionArchitect, DBA and Legal either judge code or
-    /// produce prose, and a writing rule aimed at them would only cost tokens.
+    /// code is written (see SharedPromptBlocks.CodeCommentPolicy).
     /// </summary>
-    public static bool IsCodeWritingRole(this AgentRole role) =>
-        role.IsDevRole() || role is AgentRole.DevOps;
+    public static bool IsCodeWritingRole(this AgentRole role) => role.IsDevRole();
 
     /// <summary>
     /// Roles that render screens the customer's users look at — the audience for the visual

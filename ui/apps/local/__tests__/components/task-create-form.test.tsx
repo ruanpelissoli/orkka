@@ -95,6 +95,40 @@ function renderForm(
 }
 
 describe("TaskCreateForm model picker", () => {
+  it("routes linked repos to Sage and still allows manual assignment for mixed repos", async () => {
+    const sage: ProjectAgent = { ...makeAgent("dba", "Sage", "claude-opus-5"), role: "DBA", repoIds: ["db"] };
+    const pixel: ProjectAgent = { ...makeAgent("ui", "Pixel", "claude-haiku-4-5"), role: "FrontendDev", repoIds: ["web"] };
+    const forge: ProjectAgent = { ...makeAgent("ops", "Forge", "claude-opus-5"), role: "DevOps", repoIds: ["infra"] };
+    const atlas: ProjectAgent = { ...makeAgent("api", "Atlas", "claude-sonnet-4-6"), role: "BackendDev", repoIds: ["db", "r1"] };
+    mockApi.tasks.forecastDraft.mockResolvedValue(null);
+    const { container } = render(
+      <ToastProvider>
+        <TaskCreateForm projectId="proj-1" models={models} agents={[atlas, sage, pixel, forge, ...agents]}
+          repos={[...repos, ...["db", "web", "infra"].map((id) => ({ ...repos[0], id, name: id }))]} />
+      </ToastProvider>
+    );
+    const repo = container.querySelector<HTMLSelectElement>('select[name="repoId"]')!;
+    const agent = container.querySelector<HTMLSelectElement>('select[name="assignedAgentId"]')!;
+    await act(async () => { fireEvent.change(repo, { target: { value: "db" } }); });
+    expect(agent.options[0].textContent).toContain("Sage");
+    expect(screen.getByText("Pixel · claude-haiku-4-5")).toBeInTheDocument();
+    expect(screen.getByText("Forge · claude-opus-5")).toBeInTheDocument();
+    expect(screen.getByText("Atlas · claude-sonnet-4-6")).toBeInTheDocument();
+    expect(agent.value).toBe("");
+    await waitFor(() => expect(mockApi.tasks.forecastDraft).toHaveBeenCalledWith(
+      "proj-1", expect.objectContaining({ repoId: "db" }), expect.any(String)
+    ));
+    await act(async () => { fireEvent.change(repo, { target: { value: "web" } }); });
+    expect(agent.options[0].textContent).toContain("Pixel");
+    await act(async () => { fireEvent.change(repo, { target: { value: "infra" } }); });
+    expect(agent.options[0].textContent).toContain("Forge");
+    await act(async () => { fireEvent.change(repo, { target: { value: "r1" } }); });
+    expect(agent.options[0].textContent).toContain("Atlas");
+    fireEvent.change(agent, { target: { value: "dba" } });
+    expect(agent.value).toBe("dba");
+    expect(container.querySelector<HTMLSelectElement>("select:not([name])")!.value).toBe("claude-opus-5");
+  });
+
   it("starts on the agent default and submits no override", () => {
     const { modelSelect, modelInput } = renderForm();
 

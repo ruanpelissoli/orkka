@@ -128,7 +128,11 @@ public sealed record ProjectSettingsDto(
     bool HoldExternalBlockers = false,
     int? MaxSessionTickets = null,
     int? MaxPendingPlans = null,
-    int? MaxPendingReviews = null)
+    int? MaxPendingReviews = null,
+    // Null keeps each ticket source's template and Orkka's local task names.
+    // "auto" derives the prefix from labels and task type. A fixed prefix wins over both.
+    string? BranchPrefix = null,
+    bool IncludeBranchDescription = true)
 {
     /// <summary>The value the UI proposes when the spend limit is first switched on.</summary>
     public const decimal DefaultTaskSpendLimitUsd = 5m;

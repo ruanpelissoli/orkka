@@ -201,7 +201,12 @@ export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
       </RepoHubLayout>
 
       {/* Manage Repos Modal */}
-      <Modal open={manageOpen} onClose={() => setManageOpen(false)} title={t("manageTitle")}>
+      <Modal
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+        title={t("manageTitle")}
+        className="min-w-0 md:mx-6 md:max-w-6xl"
+      >
         <div className="space-y-3 mb-4">
           {repos.length === 0 && (
             <p className="text-sm text-gray-400">{t("noRepos")}</p>
@@ -209,22 +214,26 @@ export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
           {repos.map((repo) => (
             <div
               key={repo.id}
-              className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3"
+              className="grid grid-cols-1 gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <RepoProviderIcon provider={repo.provider} className="shrink-0 text-gray-400" />
-                  <span className="text-sm font-medium text-white truncate">{repo.name}</span>
-                  <Badge variant="default" size="sm">{repo.defaultBranch}</Badge>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <RepoProviderIcon provider={repo.provider} className="shrink-0 text-gray-400" />
+                    <span className="text-sm font-medium text-white [overflow-wrap:anywhere]">{repo.name}</span>
+                  </div>
+                  <Badge variant="default" size="sm" className="max-w-full">
+                    <span className="truncate" title={repo.defaultBranch}>{repo.defaultBranch}</span>
+                  </Badge>
                 </div>
-                <p className="mt-0.5 text-xs text-gray-400 truncate">
+                <p className="mt-1 select-text text-xs leading-relaxed text-gray-400 [overflow-wrap:anywhere]">
                   {repo.gitUrl}
                   {repo.cliAccount && (
                     <span className="ml-1.5">· {repo.cliAccount}</span>
                   )}
                 </p>
               </div>
-              <div className="flex items-center gap-2 ml-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant={repo.workspaceStatus === "active" ? "success" : "warning"}
                   size="sm"

@@ -98,13 +98,13 @@ public sealed class AgentAssignerTests
     public async Task NonDevSpecialistRoles_AreNeverPickedForDevLanes()
     {
         var assigned = await AssignAsync(
-            MakeTask(), MakeAgent(AgentRole.GameDesigner), MakeAgent(AgentRole.DBA),
+            MakeTask(), MakeAgent(AgentRole.GameDesigner), MakeAgent(AgentRole.QA),
             MakeAgent(AgentRole.Legal));
 
         assigned.Should().BeNull();
     }
 
-    // AgentAssigner.DevRoles (ordered priority list) and AgentRoleExtensions.IsDevRole
+    // DevAgentSelection.DevRoles (ordered priority list) and AgentRoleExtensions.IsDevRole
     // (used by task-assignment validation) must agree on membership — a role the
     // endpoints allow pinning but the assigner won't auto-pick is fine, the reverse
     // silently starves lanes. Pinned behaviorally since DevRoles is private.
@@ -113,7 +113,8 @@ public sealed class AgentAssignerTests
     {
         foreach (var role in Enum.GetValues<AgentRole>())
         {
-            var assigned = await AssignAsync(MakeTask(), MakeAgent(role));
+            var repo = Ulid.NewUlid();
+            var assigned = await AssignAsync(MakeTask(repo), MakeAgent(role, repo));
             (assigned is not null).Should().Be(role.IsDevRole(),
                 $"{role} eligibility must match AgentRoleExtensions.IsDevRole");
         }

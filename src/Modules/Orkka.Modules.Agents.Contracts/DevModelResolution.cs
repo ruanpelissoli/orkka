@@ -10,12 +10,11 @@ namespace Orkka.Modules.Agents.Contracts;
 /// </summary>
 public static class DevAgentSelection
 {
-    /// <summary>Role priority. The generalist FullStackDev outranks specialists, and the niche
-    /// GameDev/MobileDev only pick up unassigned tasks when no other dev agent fits — explicit
-    /// pins and repo scoping still route to them.</summary>
+    /// <summary>Database and infrastructure specialists take priority on their linked repos.
+    /// They never participate in fallback assignment. An explicit task pin wins over this list.</summary>
     public static readonly AgentRole[] DevRoles =
     [
-        AgentRole.FullStackDev, AgentRole.BackendDev, AgentRole.FrontendDev,
+        AgentRole.DBA, AgentRole.DevOps, AgentRole.FullStackDev, AgentRole.BackendDev, AgentRole.FrontendDev,
         AgentRole.GameDev, AgentRole.MobileDev
     ];
 
@@ -27,7 +26,8 @@ public static class DevAgentSelection
         // Role-priority order makes selection deterministic (the agents API returns rows in
         // no guaranteed order).
         var candidates = agents
-            .Where(a => DevRoles.Contains(a.Role))
+            .Where(a => a.Role.IsDevRole())
+            .Where(a => !a.Role.RequiresRepoLink() || repoId is { } id && a.RepoIds.Contains(id))
             .OrderBy(a => Array.IndexOf(DevRoles, a.Role))
             .ToList();
 

@@ -14,6 +14,9 @@ vi.mock("@/hooks/use-client-api", () => ({
 
 import { PermissionsProvider } from "@/components/providers/PermissionsProvider";
 import { ProjectContext, type ProjectContextValue } from "@/components/providers/ProjectProvider";
+import { ProjectSettingsEditor } from "@/components/project/ProjectSettingsEditor";
+import { ProjectBranchSetting } from "@/components/project/ProjectBranchSetting";
+import { ProjectLanguageSetting } from "@/components/project/ProjectLanguageSetting";
 import { PipelineAutomationSettings } from "@/components/project/PipelineAutomationSettings";
 import { ProjectAutomationCard } from "@/components/project/ProjectAutomationCard";
 import type { Project } from "@/lib/types";
@@ -65,6 +68,55 @@ function renderIn(ui: React.ReactElement) {
     </PermissionsProvider>
   );
 }
+
+describe("project branch naming", () => {
+  beforeEach(() => {
+    mockApi.projects.update.mockReset();
+    mockApi.projects.update.mockResolvedValue({});
+  });
+
+  it("previews automatic names, keeps the rule across other settings changes and can return to defaults", async () => {
+    const p = project({ language: "en" });
+    renderIn(
+      <ProjectSettingsEditor project={p}>
+        <ProjectLanguageSetting project={p} />
+        <ProjectBranchSetting project={p} />
+        <PipelineAutomationSettings project={p} />
+      </ProjectSettingsEditor>
+    );
+    const prefix = screen.getByLabelText("label");
+    expect(prefix).toHaveValue("");
+    fireEvent.change(prefix, { target: { value: "auto" } });
+    await waitFor(() => expect(prefix).toBeEnabled());
+    for (const kind of ["feature", "hotfix", "breaking"]) {
+      expect(screen.getByText(kind + "/COMPLIANCE-1234-add-new-field")).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByLabelText("description"));
+    await waitFor(() => expect(prefix).toBeEnabled());
+    expect(screen.getByText("feature/COMPLIANCE-1234")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("settingsPage.language.label"), { target: { value: "pt" } });
+    await waitFor(() => expect(prefix).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("pipelineSettings.parallelTasks"), { target: { value: "2" } });
+    await waitFor(() => expect(prefix).toBeEnabled());
+    expect(mockApi.projects.update.mock.calls.at(-1)?.[1].settings).toMatchObject({
+      language: "pt", branchPrefix: "auto", includeBranchDescription: false, maxParallelTasks: 2,
+    });
+    fireEvent.change(prefix, { target: { value: "" } });
+    await waitFor(() => expect(prefix).toBeEnabled());
+    expect(mockApi.projects.update.mock.calls.at(-1)?.[1].settings.branchPrefix).toBeNull();
+    expect(screen.queryByText("feature/COMPLIANCE-1234")).not.toBeInTheDocument();
+  });
+
+  it("keeps a fixed prefix and restores it when the save fails", async () => {
+    mockApi.projects.update.mockRejectedValueOnce(new Error("offline"));
+    renderIn(<ProjectBranchSetting project={project({ branchPrefix: "hotfix" })} />);
+    const prefix = screen.getByLabelText("label");
+    fireEvent.change(prefix, { target: { value: "breaking" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("saveError");
+    expect(prefix).toHaveValue("hotfix");
+    expect(screen.getByText("hotfix/COMPLIANCE-1234-add-new-field")).toBeInTheDocument();
+  });
+});
 
 describe("PipelineAutomationSettings", () => {
   it("renders the full knob set", () => {

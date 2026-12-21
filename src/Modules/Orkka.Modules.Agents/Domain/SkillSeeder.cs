@@ -536,7 +536,7 @@ internal static class SkillSeeder
                 """,
             DefaultRoles: [
                 AgentRole.FrontendDev, AgentRole.BackendDev, AgentRole.FullStackDev,
-                AgentRole.GameDev, AgentRole.MobileDev, AgentRole.DevOps]),
+                AgentRole.GameDev, AgentRole.MobileDev, AgentRole.DevOps, AgentRole.DBA]),
 
         new(
             Key: "frontend-craft",
@@ -767,7 +767,7 @@ internal static class SkillSeeder
                 """,
             DefaultRoles: [
                 AgentRole.FrontendDev, AgentRole.BackendDev, AgentRole.FullStackDev,
-                AgentRole.GameDev, AgentRole.MobileDev]),
+                AgentRole.GameDev, AgentRole.MobileDev, AgentRole.DBA]),
 
         new(
             Key: "engineering-review",

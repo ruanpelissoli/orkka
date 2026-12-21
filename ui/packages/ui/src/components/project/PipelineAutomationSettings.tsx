@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { Select, Toggle } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
-import { api } from "@/lib/api";
-import { useClientApi } from "@/hooks/use-client-api";
+import { useProjectSettingsEditor } from "./ProjectSettingsEditor";
 import { formatUsd } from "@/lib/utils";
 import { TicketRules } from "./TicketRules";
 import type { Project, ProjectSettings } from "@/lib/types";
@@ -81,15 +80,13 @@ interface PipelineAutomationSettingsProps {
  */
 function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps) {
   const t = useTranslations("dashboard");
-  const withToken = useClientApi();
   const { has } = usePermissions();
   const canManage = has("ProjectsManage");
 
-  const [settings, setSettings] = useState<ProjectSettings>(() =>
-    withoutRetiredFields({ ...SETTINGS_DEFAULTS, ...(project.settings ?? {}) })
+  const { settings: current, saving, saveSettings, error } = useProjectSettingsEditor(
+    project, t("pipelineSettings.saveError")
   );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const settings = withoutRetiredFields({ ...SETTINGS_DEFAULTS, ...current });
   // The minutes box is edited as text so a half-typed value ("1" on the way to "120")
   // is never treated as the number to save. Committed on blur.
   const [limitDraft, setLimitDraft] = useState(
@@ -101,24 +98,8 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
     String(project.settings?.taskSpendLimitUsd ?? SPEND_LIMIT_DEFAULT_USD)
   );
 
-  async function saveSettings(next: ProjectSettings, previous: ProjectSettings) {
-    setSettings(next); // optimistic
-    setSaving(true);
-    setError(null);
-    try {
-      await withToken((token) =>
-        api.projects.update(project.id, { settings: next }, token)
-      );
-    } catch {
-      setSettings(previous); // revert
-      setError(t("pipelineSettings.saveError"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
   async function handleToggle(field: AutomationField, value: boolean) {
-    await saveSettings({ ...settings, [field]: value }, settings);
+    await saveSettings({ ...settings, [field]: value });
   }
 
   /** Turning the limit on carries the current minutes value with it, so the first save
@@ -133,8 +114,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
         ...settings,
         taskRuntimeLimitEnabled: value,
         taskRuntimeLimitMinutes: minutes,
-      },
-      settings
+      }
     );
   }
 
@@ -147,7 +127,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
     const minutes = Number.isFinite(parsed) ? clampMinutes(parsed) : current;
     setLimitDraft(String(minutes));
     if (minutes === current) return;
-    await saveSettings({ ...settings, taskRuntimeLimitMinutes: minutes }, settings);
+    await saveSettings({ ...settings, taskRuntimeLimitMinutes: minutes });
   }
 
   /** Same shape as the runtime limit: the toggle carries the number the box shows. */
@@ -155,8 +135,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
     const usd = clampUsd(settings.taskSpendLimitUsd ?? SPEND_LIMIT_DEFAULT_USD);
     setSpendDraft(String(usd));
     await saveSettings(
-      { ...settings, taskSpendLimitEnabled: value, taskSpendLimitUsd: usd },
-      settings
+      { ...settings, taskSpendLimitEnabled: value, taskSpendLimitUsd: usd }
     );
   }
 
@@ -166,13 +145,13 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
     const usd = Number.isFinite(parsed) ? clampUsd(parsed) : current;
     setSpendDraft(String(usd));
     if (usd === current) return;
-    await saveSettings({ ...settings, taskSpendLimitUsd: usd }, settings);
+    await saveSettings({ ...settings, taskSpendLimitUsd: usd });
   }
 
   async function handleRunCommandBlur(value: string) {
     const command = value.trim() || null;
     if (command === (settings.qaRunCommand ?? null)) return;
-    await saveSettings({ ...settings, qaRunCommand: command }, settings);
+    await saveSettings({ ...settings, qaRunCommand: command });
   }
 
   const spendLimitBox = (
@@ -204,7 +183,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
 
   return (
     <div className="space-y-5">
-      <TicketRules settings={settings} disabled={!canManage || saving} save={(next) => saveSettings(next, settings)} />
+      <TicketRules settings={settings} disabled={!canManage || saving} save={(next) => saveSettings(next)} />
       {/* Concurrency */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -221,8 +200,7 @@ function PipelineAutomationSettings({ project }: PipelineAutomationSettingsProps
             disabled={!canManage || saving}
             onChange={(e) =>
               saveSettings(
-                { ...settings, maxParallelTasks: Number(e.target.value) },
-                settings
+                { ...settings, maxParallelTasks: Number(e.target.value) }
               )
             }
           >

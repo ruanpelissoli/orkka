@@ -4,6 +4,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Button, Input, MentionTextarea, Select, useToast } from "@/components/ui";
 import { RepoFilePickerPanel } from "@/components/repos/RepoFilePickerPanel";
 import { PRIORITIES, TASK_TYPES, DEV_AGENT_ROLE_KEYS, providerLabel } from "@/lib/constants";
+import { findDefaultDevAgent, RepoAgentPreview } from "./RepoAgentPreview";
 import { useLabels } from "@/hooks/use-labels";
 import {
   cn,
@@ -60,27 +61,6 @@ export interface TaskBillingContext {
   coverage: RunnerCoverage | null;
   /** The annotated catalog — looks up an agent default's readiness without re-deciding it. */
   annotated: readonly AnnotatedModel[];
-}
-
-/** Mirrors the backend's `DevAgentSelection.DevRoles` priority: the generalist outranks the
- * specialists, and the niche roles only pick up unassigned tasks when nothing else fits. */
-const DEV_ROLE_PRIORITY = ["FullStackDev", "BackendDev", "FrontendDev", "GameDev", "MobileDev"];
-
-/**
- * The dev agent the assigner would choose for a task in `repoId` when none is pinned — the
- * same rule as the backend's `DevAgentSelection.FindDevAgent`, so the billing note describes
- * the run that will actually happen.
- */
-function findDefaultDevAgent(agents: readonly ProjectAgent[], repoId: string): ProjectAgent | null {
-  const candidates = agents
-    .filter((a) => DEV_ROLE_PRIORITY.includes(a.role))
-    .sort((a, b) => DEV_ROLE_PRIORITY.indexOf(a.role) - DEV_ROLE_PRIORITY.indexOf(b.role));
-  if (candidates.length === 0) return null;
-  return (
-    (repoId ? candidates.find((a) => a.repoIds.includes(repoId)) : undefined) ??
-    candidates.find((a) => a.repoIds.length === 0) ??
-    candidates[0]
-  );
 }
 
 interface BillingNoteState extends ModelBillingDecision {
@@ -177,7 +157,11 @@ function TaskCreateForm({
         const result = await withToken((token) =>
           api.tasks.forecastDraft(
             projectId,
-            { model: selectedModel || undefined, assignedAgentId: selectedAgentId || undefined },
+            {
+              model: selectedModel || undefined,
+              assignedAgentId: selectedAgentId || undefined,
+              repoId: selectedRepoId || undefined,
+            },
             token
           )
         );
@@ -190,7 +174,7 @@ function TaskCreateForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [withToken, projectId, selectedModel, selectedAgentId]);
+  }, [withToken, projectId, selectedModel, selectedAgentId, selectedRepoId]);
 
   const selectedRepo = repos.find((r) => r.id === selectedRepoId) ?? null;
 
@@ -204,6 +188,7 @@ function TaskCreateForm({
       a.name.localeCompare(b.name)
     );
 
+  const automaticAgent = findDefaultDevAgent(agents ?? [], selectedRepoId);
   const selectedAgent = assignableAgents.find((a) => a.id === selectedAgentId) ?? null;
 
   const modelOptions = useMemo<TaskModelOption[]>(() => {
@@ -232,7 +217,7 @@ function TaskCreateForm({
   const effectiveModel =
     selectedModel ||
     selectedAgent?.model ||
-    findDefaultDevAgent(assignableAgents, selectedRepoId)?.model ||
+    automaticAgent?.model ||
     "";
 
   // Readiness note: null without a billing context or with no model to judge.
@@ -499,6 +484,7 @@ function TaskCreateForm({
                     <input
                       type="checkbox"
                       name="spansRepoIds"
+                      aria-label={repo.name}
                       value={repo.id}
                       checked={spannedRepoIds.includes(repo.id)}
                       onChange={(e) =>
@@ -510,7 +496,10 @@ function TaskCreateForm({
                       }
                       className="h-4 w-4 rounded border-white/[0.12] bg-white/[0.03] accent-primary-500"
                     />
-                    <span>{repo.name}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {repo.name}
+                      <RepoAgentPreview agents={agents} repoId={repo.id} modelOverride={modelOverride} />
+                    </span>
                   </label>
                 ))}
             </div>
@@ -574,7 +563,10 @@ function TaskCreateForm({
               );
             }}
           >
-            <option value="">{t("taskCreateForm.assignAgentAuto")}</option>
+            <option value="">
+              {t("taskCreateForm.assignAgentAuto")}
+              {selectedRepoId && automaticAgent && " — " + automaticAgent.name}
+            </option>
             {assignableAgents.map((agent) => (
               <option key={agent.id} value={agent.id}>
                 {agent.name} — {labels.agentRole(agent.role)}

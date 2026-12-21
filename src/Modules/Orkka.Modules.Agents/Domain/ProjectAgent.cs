@@ -39,6 +39,21 @@ public sealed class ProjectAgent : TenantEntity
     public int TasksCompleted { get; set; }
     public int TasksFailed { get; set; }
 
+    // Earlier projects retain the original built-ins in SQLite. Keep team instructions
+    // separate and use the current repository workflow only for legacy seeded personas.
+    internal string EffectivePrompt() => (IsDefault, Role) switch
+    {
+        (true, AgentRole.DBA) when SystemPrompt.Contains("delivered inline in chat for the team to apply", StringComparison.Ordinal)
+            => DefaultPrompts.DBA,
+        (true, AgentRole.DevOps) when SystemPrompt.Contains("Validate Terraform with plan before applying", StringComparison.Ordinal)
+            => DefaultPrompts.DevOps,
+        _ => SystemPrompt,
+    };
+
+    internal AgentSummary ToSummary() => new(
+        Id, OrgId, ProjectId, RepoIds.Select(g => new Ulid(g)).ToList(),
+        Name, Role, Model, EffectivePrompt(), UserInstructions, ReasoningEffort);
+
     /// <summary>Moves the agent onto a model, keeping its reasoning level only when the new model
     /// offers it.</summary>
     public void UseModel(string model)

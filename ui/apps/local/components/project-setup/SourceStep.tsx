@@ -125,6 +125,7 @@ export function SourceStep({
           <TicketSourceCard
             key={`${choice}:${configForKind?.id ?? "new"}`}
             projectId={project.id}
+            projectBranchOverride={!!project.settings?.branchPrefix}
             initialConfig={configForKind}
             connections={kindConnections}
             repos={repos}

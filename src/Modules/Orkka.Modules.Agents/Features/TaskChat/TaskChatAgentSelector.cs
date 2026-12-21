@@ -12,10 +12,6 @@ using Orkka.Modules.Tasks.Contracts;
 /// </summary>
 public static class TaskChatAgentSelector
 {
-    // Same priority the pipeline's AgentAssigner falls back through.
-    private static readonly AgentRole[] DevRolePriority =
-        [AgentRole.FullStackDev, AgentRole.BackendDev, AgentRole.FrontendDev, AgentRole.MobileDev, AgentRole.GameDev];
-
     public static ProjectAgent? Select(TaskSnapshot task, IReadOnlyList<ProjectAgent> agents)
     {
         if (agents.Count == 0)
@@ -44,18 +40,8 @@ public static class TaskChatAgentSelector
         if (task.AssignedAgentId is { } assigned && agents.FirstOrDefault(a => a.Id == assigned) is { } picked)
             return picked;
 
-        var repoGuid = task.RepoId?.ToGuid();
-        foreach (var role in DevRolePriority)
-        {
-            var candidates = agents.Where(a => a.Role == role).ToList();
-            // A dev agent scoped to the task's repo beats one scoped elsewhere.
-            var match = candidates.FirstOrDefault(a => repoGuid is { } g && a.RepoIds.Contains(g))
-                ?? candidates.FirstOrDefault(a => a.RepoIds.Count == 0)
-                ?? candidates.FirstOrDefault();
-            if (match is not null)
-                return match;
-        }
-        return null;
+        var selected = DevAgentSelection.FindDevAgent(agents.Select(a => a.ToSummary()).ToList(), task.RepoId);
+        return selected is null ? null : agents.First(a => a.Id == selected.Id);
     }
 
     private static ProjectAgent? ByRole(IReadOnlyList<ProjectAgent> agents, AgentRole role)

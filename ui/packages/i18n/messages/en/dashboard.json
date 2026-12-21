@@ -74,6 +74,7 @@
       "ultra": "Ultra (max, delegates subtasks)"
     },
     "repositoriesLabel": "Repositories",
+    "specialistRepositoriesHint": "This agent takes all tasks in checked repositories unless you assign someone else. Leave them unchecked to assign individual tasks manually.",
     "repositoriesHint": "Tasks for checked repositories are routed to this agent first. Leave all unchecked to let the agent work across every repo.",
     "customInstructionsLabel": "Custom Instructions",
     "customInstructionsHint": "Appended to the agent's system prompt for this project.",
@@ -129,6 +130,17 @@
       "consecutiveFailures": "Stopped after repeated failures",
       "projectUnavailable": "Stopped — project unavailable"
     }
+  },
+  "branchNaming": {
+    "label": "Pull request branch names",
+    "inherit": "Use existing defaults",
+    "auto": "Automatic",
+    "defaultHint": "Use the ticket source template for imported tickets and Orkka’s names for local tasks.",
+    "scope": "Applies to new branches across all repositories. Local tasks use the project key and task number.",
+    "mapping": "Bugs use hotfix. Other tasks use feature. A breaking, hotfix or feature label on the ticket or task takes priority, in that order.",
+    "description": "Include a short description from the title",
+    "preview": "Example branches",
+    "saveError": "Could not save branch settings. Try again."
   },
   "pipelineSettings": {
     "saveError": "Failed to save settings. Please try again.",
@@ -473,6 +485,7 @@
     "autoSubmitHint": "New tickets go straight to the agents. The plan still waits for your approval unless this project approves plans automatically.",
     "pollLabel": "Check for tickets every (seconds)",
     "branchLabel": "Branch name template",
+    "branchOverride": "Project settings override this template. Select “Use existing defaults” in General to use it again.",
     "branchHint": "{type}, {key} and {slug} are filled in per ticket.",
     "enabled": "Enabled",
     "enabledHint": "Off keeps the configuration but stops picking up tickets.",
@@ -644,6 +657,7 @@
     "live": "Live"
   },
   "agentCard": {
+    "manualOnly": "Manual assignment only",
     "allRepos": "All repos",
     "tokens": "Tokens",
     "tasks": "Tasks",

@@ -89,10 +89,32 @@ describe("AgentConfigTab", () => {
     expect(container.querySelector('input[name="repoIdsPresent"]')).not.toBeNull();
   });
 
+  it.each(["DBA", "DevOps"] as const)("lets %s link multiple repos and clear the links", async (role) => {
+    const { container, getByText } = await renderWithPermissionsAsync(
+      <AgentConfigTab
+        agent={makeAgent({ name: role === "DBA" ? "Sage" : "Forge", role, repoIds: ["r1"] })}
+        repos={[{ ...repos[0], name: "table-scripts" }, { ...repos[1], name: "stored-procedures" }]}
+        models={models}
+        projectId="proj-1"
+        onClose={() => {}}
+      />
+    );
+    getByText("agentConfig.specialistRepositoriesHint");
+    const form = container.querySelector("form")!;
+    const scope = () => new FormData(form).getAll("repoIds");
+    expect(scope()).toEqual(["r1"]);
+    fireEvent.click(getByText("stored-procedures"));
+    expect(scope()).toEqual(["r1", "r2"]);
+    fireEvent.click(getByText("table-scripts"));
+    fireEvent.click(getByText("stored-procedures"));
+    expect(scope()).toEqual([]);
+    expect(new FormData(form).get("repoIdsPresent")).toBe("1");
+  });
+
   it("hides the repository checkboxes for non-dev roles", async () => {
     const { container } = await renderWithPermissionsAsync(
       <AgentConfigTab
-        agent={makeAgent({ name: "Sage", role: "DBA" })}
+        agent={makeAgent({ name: "Lex", role: "Legal" })}
         repos={repos}
         models={models}
         projectId="proj-1"

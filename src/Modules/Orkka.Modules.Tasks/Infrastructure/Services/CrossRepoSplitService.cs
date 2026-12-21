@@ -1,5 +1,6 @@
 namespace Orkka.Modules.Tasks.Infrastructure.Services;
 
+using Orkka.Modules.Agents.Contracts;
 using Orkka.Modules.Tasks.Contracts;
 using Orkka.Modules.Tasks.Domain;
 using Orkka.Modules.Tasks.Infrastructure;
@@ -33,7 +34,8 @@ public sealed class CrossRepoSplitService(
     Orkka.Modules.Projects.Contracts.IProjectsApi projectsApi,
     Orkka.Modules.SourceControl.Contracts.IRepoContextBuilder repoContextBuilder,
     IOptions<AnthropicOptions> anthropicOptions,
-    ILogger<CrossRepoSplitService> logger) : ICrossRepoSplitter
+    ILogger<CrossRepoSplitService> logger,
+    IAgentsApi? agentsApi = null) : ICrossRepoSplitter
 {
     private readonly string _model = anthropicOptions.Value.PlannerModel;
 
@@ -144,7 +146,9 @@ public sealed class CrossRepoSplitService(
         var contract = $"""
             Repository order: {order}.
             Each repository owns only its part of the original request. Preserve existing interfaces
-            where possible. Record any new paths, types, payloads and errors for the next repository.
+            where possible. Record new paths, types, payloads, errors, database schemas and stored
+            procedure signatures for the next repository. Include frontend integration requirements,
+            configuration key names and deployment dependencies where relevant. Omit secret values.
             Follow the completed tasks' as-built interfaces below and test the integration at each
             boundary. If an interface is missing or ambiguous, ask for clarification before coding.
             """;
@@ -233,10 +237,15 @@ public sealed class CrossRepoSplitService(
         }
 
         sb.AppendLine("## Repositories To Split Across").AppendLine();
+        var roster = agentsApi is null ? [] : await agentsApi.ListAgentsAsync(task.ProjectId, ct);
         foreach (var repo in spanned)
         {
             var marker = repo.Id == task.RepoId ? " (the task was filed here originally)" : "";
-            sb.AppendLine($"- {repo.Name}{marker}");
+            var owner = (repo.Id == task.RepoId ? roster.FirstOrDefault(a => a.Id == task.AssignedAgentId) : null)
+                ?? DevAgentSelection.FindDevAgent(roster, repo.Id);
+            var role = owner is not null && (owner.RepoIds.Contains(repo.Id) || owner.Id == task.AssignedAgentId)
+                ? $" [assigned role: {owner.Role}]" : "";
+            sb.AppendLine($"- {repo.Name}{marker}{role}");
         }
         sb.AppendLine();
 

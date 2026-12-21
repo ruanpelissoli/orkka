@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 using Orkka.SharedKernel.Security;
+using Orkka.SharedKernel.Caching;
 using Orkka.Modules.Projects.Infrastructure;
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,8 @@ public sealed class UpdateProjectEndpoint(
     ProjectsDbContext db,
     ICurrentUser currentUser,
     IProjectIdentifierService projectIdentifiers,
-    IAgentAuditLog audit)
+    IAgentAuditLog audit,
+    ICacheInvalidator cacheInvalidator)
     : Endpoint<UpdateProjectRequest, ProjectResponse>
 {
     public override void Configure()
@@ -69,6 +71,8 @@ public sealed class UpdateProjectEndpoint(
         }
 
         await db.SaveChangesAsync(ct);
+        // Intake previews and new worktrees must see a saved branch rule immediately.
+        await cacheInvalidator.RemoveAsync(CacheKeys.ProjectSummary(currentUser.OrgId, entity.Id), ct);
 
         // Settings drive automation, budgets and agent behaviour — worth a trail entry with
         // exactly which keys moved (values included; there are no secrets in this bag).

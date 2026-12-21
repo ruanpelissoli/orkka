@@ -150,7 +150,8 @@ internal sealed partial class TrackersApi
                 revived.Add(child.Key);
         }
 
-        var branch = TrackerBranchName.Render(config.BranchTemplate, MapType(body.Type), ticket.Key, body.Title)
+        var branch = TrackerBranchName.Render(config.BranchTemplate, MapType(body.Type), ticket.Key, body.Title,
+            router.Settings?.BranchPrefix, router.Settings?.IncludeBranchDescription ?? true, body.Labels)
             ?? $"orkka/{ticket.Key}";
         var result = await tasksApi.CreateTrackerStoryAsync(new TrackerStorySpec(
             config.OrgId, config.ProjectId, config.OwnerUserId, ticket.Key, ticket.Url,
@@ -460,7 +461,7 @@ internal sealed partial class TrackersApi
         return new StorySubTaskSpec(
             child.Key, child.Url, ExternalRef(router.Connection, child.Key),
             TaskTitle(child.Key, body.Title), TaskDescription(body),
-            MapType(body.Type), MapPriority(body.Priority), [.. body.Labels.Take(10)],
+            MapType(body.Type), MapPriority(body.Priority), TaskTags(body.Labels),
             repoIds, route.Subpath, decision.Mode, decision.HoldExternal);
     }
 

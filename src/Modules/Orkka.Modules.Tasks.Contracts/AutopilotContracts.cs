@@ -64,7 +64,8 @@ public sealed record TaskGroupContract(
     Ulid GroupId,
     string Title,
     string? Contract,
-    IReadOnlyList<string> MemberSummaries);
+    IReadOnlyList<string> MemberSummaries,
+    string? OriginalRequest = null);
 
 /// <summary>
 /// The interface a completed blocker exposes, for injection into a dependent task's context.

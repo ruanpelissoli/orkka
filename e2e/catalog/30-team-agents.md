@@ -645,7 +645,7 @@ refs:
 - No banner when no agent mismatches.
 **Notes**: the board shows the compact variant (BRD-037).
 
-## TEAM-034 Keep DBA and Legal advisory-only
+## TEAM-034 Route a ticket across database, API, frontend and infrastructure repositories
 ```yaml
 priority: P2
 surface: [ui]
@@ -654,14 +654,16 @@ refs:
   - orkka-ui:/p/[projectId]/team
   - orkka-ui:/p/[projectId]/tasks/new
 ```
-**Preconditions**: team page and create form.
-**Steps**:
-1. Open Sage → Configure and Lex → Configure.
-2. Open `/tasks/new` → "Assign to agent".
-**Expected**:
-- Sage/Lex have Name, Model, Custom Instructions and a Chat tab but no Repositories block.
-- The assign select lists only dev roles (Nova, Pixel, Atlas, Rune, Nomad) — Sage, Lex, Luna, Muse, Scout, Sentinel, Forge, Archie, Sprite are absent.
-**Notes**: they answer in chat like any agent (TEAM-018 applies).
+**Preconditions**
+A project with database, API, frontend and infrastructure repositories.
+**Steps**
+1. In Team, link Sage to the database, Atlas to the API, Pixel to the frontend and Forge to infrastructure. Save and reopen. Check Lex as well.
+2. Create a task spanning the four repositories. Check the automatic assignees and override one manually.
+3. Clear the links for Sage and Forge and open the form again.
+**Expected**
+- The saved links appear for all four agents. Lex has no repository controls.
+- Sage takes the database task, including when Atlas also links that repository. Explicit assignments take precedence.
+- Sage and Forge remain available for manual assignment when unlinked. Lex is absent from the developer picker.
 
 ## TEAM-035 List the model catalog
 ```yaml

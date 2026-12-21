@@ -20,7 +20,7 @@ internal sealed class AgentsApi(AgentsDbContext db) : IAgentsApi
         var agent = await db.ProjectAgents.AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == agentId, ct);
 
-        return agent is null ? null : ToSummary(agent);
+        return agent?.ToSummary();
     }
 
     public async Task<IReadOnlyList<AgentSummary>> GetAgentsAsync(
@@ -28,14 +28,14 @@ internal sealed class AgentsApi(AgentsDbContext db) : IAgentsApi
         => (await db.ProjectAgents.AsNoTracking()
             .Where(a => agentIds.Contains(a.Id))
             .ToListAsync(ct))
-            .Select(ToSummary).ToList();
+            .Select(a => a.ToSummary()).ToList();
 
     public async Task<IReadOnlyList<AgentSummary>> ListAgentsAsync(
         Ulid projectId, CancellationToken ct = default)
         => (await db.ProjectAgents.AsNoTracking()
             .Where(a => a.ProjectId == projectId)
             .ToListAsync(ct))
-            .Select(ToSummary).ToList();
+            .Select(a => a.ToSummary()).ToList();
 
     public async Task RecordAgentRunResultAsync(
         Ulid agentId, long tokensInDelta, long tokensOutDelta,
@@ -163,10 +163,4 @@ internal sealed class AgentsApi(AgentsDbContext db) : IAgentsApi
             .Where(c => c.Id == conversationId && c.OrgId == orgId)
             .Select(c => (Ulid?)c.ProjectId)
             .FirstOrDefaultAsync(ct);
-
-    // In-memory mapping (not an EF projection): RepoIds is a JSON id list and the Guid→Ulid
-    // element conversion isn't SQL-translatable.
-    private static AgentSummary ToSummary(ProjectAgent a) => new(
-        a.Id, a.OrgId, a.ProjectId, a.RepoIds.Select(g => new Ulid(g)).ToList(),
-        a.Name, a.Role, a.Model, a.SystemPrompt, a.UserInstructions, a.ReasoningEffort);
 }

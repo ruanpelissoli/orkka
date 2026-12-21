@@ -20,7 +20,7 @@ internal static class AssignedAgentValidation
             return "The assigned agent does not belong to this project.";
 
         if (!agent.Role.IsDevRole())
-            return $"{agent.Name} is a {agent.Role} agent — only dev agents (Frontend, Backend, Full Stack, Game Dev) can be assigned tasks.";
+            return $"{agent.Name} is a {agent.Role} agent — only dev agents (Frontend, Backend, Full Stack, Game Dev, Mobile Dev, DBA, DevOps) can be assigned tasks.";
 
         return null;
     }

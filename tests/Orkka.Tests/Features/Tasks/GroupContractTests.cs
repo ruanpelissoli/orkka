@@ -37,10 +37,13 @@ public sealed class GroupContractTests : IDisposable
             .Options;
         _db = new TasksDbContext(options, currentUser: null, eventBus: null);
 
+        var projects = new Mock<IProjectsApi>();
+        projects.Setup(p => p.ListReposAsync(It.IsAny<Ulid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<RepoSummary>());
         _api = new TasksApi(
             _db,
             Mock.Of<ITaskNumberService>(),
-            Mock.Of<IProjectsApi>(),
+            projects.Object,
             Mock.Of<ITaskNotifier>(),
             Mock.Of<Orkka.SharedKernel.Events.IEventBus>(),
             new TaskSubmissionService(
@@ -166,6 +169,23 @@ public sealed class GroupContractTests : IDisposable
 
         var occurrences = reloaded.Contract!.Split("As built — #12").Length - 1;
         occurrences.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Retry_RefreshesTheStoredProcedureSignature_AndPreservesTheOtherTasks()
+    {
+        var group = await SeedGroupAsync();
+        await _api.AppendGroupAsBuiltAsync(group.Id, 12, "DB", "dbo.GetScore(@id int)");
+        await _api.AppendGroupAsBuiltAsync(group.Id, 13, "API", "GET /score");
+        await _api.AppendGroupAsBuiltAsync(group.Id, 12, "DB scripts", "dbo.GetScore(@id bigint)");
+        group.Contract.Should().StartWith(Agreed).And.Contain("dbo.GetScore(@id bigint)")
+            .And.NotContain("@id int").And.Contain("GET /score");
+
+        group.Contract = "Human agreement";
+        group.ContractSource = ContractSource.Human;
+        await _db.SaveChangesAsync();
+        await _api.AppendGroupAsBuiltAsync(group.Id, 12, "DB", "dbo.GetScore(@id int)");
+        group.Contract.Should().Be("Human agreement");
     }
 
     [Fact]

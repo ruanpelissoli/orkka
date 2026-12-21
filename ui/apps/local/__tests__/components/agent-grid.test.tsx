@@ -3,7 +3,8 @@ import "../mocks/navigation";
 import "../mocks/intl";
 import "../mocks/i18n-navigation";
 import "../mocks/signalr";
-import { renderWithPermissions } from "../render-with-permissions";
+import "../mocks/api";
+import { renderWithPermissionsAsync } from "../render-with-permissions";
 
 // The detail panel drags in chat/SignalR — out of scope for grid rendering.
 vi.mock(
@@ -64,25 +65,26 @@ const models: AiModel[] = [
 ];
 
 describe("AgentGrid", () => {
-  it("renders a card for every seeded agent", () => {
+  it("renders a card for every seeded agent", async () => {
     const agents = [
       makeAgent({}),
       makeAgent({ id: "a2", name: "Sage", role: "DBA", avatar: "sage" }),
       makeAgent({ id: "a3", name: "Lex", role: "Legal", avatar: "lex" }),
     ];
 
-    const { container } = renderWithPermissions(
+    const { container } = await renderWithPermissionsAsync(
       <AgentGrid agents={agents} repos={[]} models={models} projectId="proj-1" />
     );
 
     expect(container.textContent).toContain("Luna");
     expect(container.textContent).toContain("Sage");
+    expect(container.textContent).toContain("agentCard.manualOnly");
     expect(container.textContent).toContain("Lex");
     expect(container.textContent).toContain("Legal");
   });
 
-  it("has no Add Agent button or Enable ghost cards — the roster is fixed", () => {
-    const { queryByText } = renderWithPermissions(
+  it("has no Add Agent button or Enable ghost cards — the roster is fixed", async () => {
+    const { queryByText } = await renderWithPermissionsAsync(
       <AgentGrid agents={[makeAgent({})]} repos={[]} models={models} projectId="proj-1" />
     );
 
@@ -90,8 +92,8 @@ describe("AgentGrid", () => {
     expect(queryByText("Enable")).toBeNull();
   });
 
-  it("labels the model from the catalog, falling back to the raw id", () => {
-    const { container } = renderWithPermissions(
+  it("labels the model from the catalog, falling back to the raw id", async () => {
+    const { container } = await renderWithPermissionsAsync(
       <AgentGrid
         agents={[makeAgent({}), makeAgent({ id: "a2", name: "Nova", model: "ollama/qwen3-coder:30b" })]}
         repos={[]}

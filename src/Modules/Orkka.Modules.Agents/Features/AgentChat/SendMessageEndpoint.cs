@@ -345,7 +345,7 @@ public sealed partial class SendMessageEndpoint(
         string? taskContext = null)
     {
         var sb = new StringBuilder();
-        sb.Append(agent.SystemPrompt);
+        sb.Append(agent.EffectivePrompt());
 
         if (!string.IsNullOrWhiteSpace(agent.UserInstructions))
         {

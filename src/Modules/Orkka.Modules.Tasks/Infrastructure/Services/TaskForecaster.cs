@@ -45,7 +45,7 @@ public sealed class TaskForecaster(
         return await ForecastDraftAsync(new TaskForecastInput(
             task.OrgId, task.ProjectId, task.Type, task.Model, task.AssignedAgentId,
             task.SkipPmReview, task.SkipPlanning, task.SkipTesting, task.SkipCodeReview,
-            task.Id), ct);
+            task.Id, task.RepoId), ct);
     }
 
     public async Task<TaskForecastResult?> ForecastDraftAsync(
@@ -136,9 +136,7 @@ public sealed class TaskForecaster(
             if (pinned is not null) return pinned.Model;
         }
 
-        // Same pick the orchestrator's AgentAssigner makes, so the lane is priced on the
-        // agent that will actually run it (repo scope is unknown for a draft: null).
-        return DevAgentSelection.FindDevAgent(agents, repoId: null)?.Model ?? UnknownModel;
+        return DevAgentSelection.FindDevAgent(agents, input.RepoId)?.Model ?? UnknownModel;
     }
 
     // Reported as the lane's model when no agent can be resolved for it.

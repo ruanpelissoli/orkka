@@ -1,7 +1,7 @@
 import { useTranslations } from "use-intl";
 import { GlassCard, Avatar, Badge } from "@/components/ui";
 import { AgentOpsStats } from "@/components/team";
-import { AGENT_ROLE_MAP } from "@/lib/constants";
+import { AGENT_ROLE_MAP, requiresRepoLink } from "@/lib/constants";
 import { formatTokenCount } from "@/lib/utils";
 import type { AgentStats, AiModel, ProjectAgent, ProjectRepo } from "@/lib/types";
 import { useLabels } from "@/hooks/use-labels";
@@ -77,8 +77,10 @@ function AgentCard({ agent, repos, models, stats, statsLoading, onClick, onChat 
       </div>
 
       {/* Repo scope */}
-      <p className="mt-3 text-xs text-gray-400">
-        {scopedRepoNames.length > 0 ? scopedRepoNames.join(", ") : t("agentCard.allRepos")}
+      <p className="mt-3 text-xs text-gray-400 [overflow-wrap:anywhere]">
+        {scopedRepoNames.length > 0
+          ? scopedRepoNames.join(", ")
+          : t(requiresRepoLink(agent.role) ? "agentCard.manualOnly" : "agentCard.allRepos")}
       </p>
 
       {/* Stats */}

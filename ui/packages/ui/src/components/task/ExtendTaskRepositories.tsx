@@ -3,15 +3,17 @@ import { useTranslations } from "use-intl";
 import { Button, GlassCard } from "@/components/ui";
 import { useClientApi } from "@/hooks/use-client-api";
 import { api, extractErrorMessage } from "@/lib/api";
-import type { ProjectRepo, Task } from "@/lib/types";
+import type { ProjectAgent, ProjectRepo, Task } from "@/lib/types";
+import { RepoAgentPreview } from "./RepoAgentPreview";
 
 interface Props {
   task: Task;
   repos: ProjectRepo[];
+  agents?: ProjectAgent[];
   onChanged: () => void;
 }
 
-export function ExtendTaskRepositories({ task, repos, onChanged }: Props) {
+export function ExtendTaskRepositories({ task, repos, agents, onChanged }: Props) {
   const t = useTranslations("dashboard.extendRepos");
   const withToken = useClientApi();
   const [picked, setPicked] = useState<string[]>([]);
@@ -51,6 +53,7 @@ export function ExtendTaskRepositories({ task, repos, onChanged }: Props) {
               <label className="flex cursor-pointer items-center gap-2 break-all text-sm text-gray-200">
                 <input
                   type="checkbox"
+                  aria-label={repo.name}
                   checked={order.includes(repo.id)}
                   disabled={pending}
                   onChange={(event) => {
@@ -58,7 +61,10 @@ export function ExtendTaskRepositories({ task, repos, onChanged }: Props) {
                     setPicked((ids) => checked ? [...ids, repo.id] : ids.filter((id) => id !== repo.id));
                   }}
                 />
-                {repo.name}
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {repo.name}
+                  <RepoAgentPreview agents={agents} repoId={repo.id} modelOverride={task.model} />
+                </span>
               </label>
             </li>
           ))}

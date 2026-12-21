@@ -74,6 +74,7 @@
       "ultra": "Ultra (maximal, délègue des sous-tâches)"
     },
     "repositoriesLabel": "Dépôts",
+    "specialistRepositoriesHint": "Cet agent prend toutes les tâches des dépôts cochés, sauf si vous en désignez un autre. Laissez tout décoché pour attribuer les tâches manuellement.",
     "repositoriesHint": "Les tâches des dépôts cochés sont dirigées vers cet agent en priorité. Laissez tout décoché pour que l'agent travaille sur tous les dépôts.",
     "customInstructionsLabel": "Instructions personnalisées",
     "customInstructionsHint": "Ajoutées au system prompt de l'agent pour ce projet.",
@@ -129,6 +130,17 @@
       "consecutiveFailures": "Arrêté après des échecs répétés",
       "projectUnavailable": "Arrêté — projet indisponible"
     }
+  },
+  "branchNaming": {
+    "label": "Noms des branches de pull request",
+    "inherit": "Conserver les valeurs par défaut",
+    "auto": "Automatique",
+    "defaultHint": "Les tickets importés suivent le modèle de la source. Les tâches locales utilisent les noms proposés par Orkka.",
+    "scope": "Ce réglage concerne les nouvelles branches de tous les dépôts. Les tâches locales utilisent la clé du projet et le numéro de tâche.",
+    "mapping": "Les bugs utilisent hotfix et les autres tâches feature. Les étiquettes breaking, hotfix ou feature du ticket ou de la tâche ont priorité dans cet ordre.",
+    "description": "Inclure une courte description tirée du titre",
+    "preview": "Exemples de branches",
+    "saveError": "Impossible d’enregistrer les paramètres des branches. Réessayez."
   },
   "pipelineSettings": {
     "saveError": "Impossible d'enregistrer les réglages. Veuillez réessayer.",
@@ -473,6 +485,7 @@
     "autoSubmitHint": "Les nouveaux tickets partent directement aux agents. Le plan attend toujours votre approbation, sauf si ce projet approuve les plans automatiquement.",
     "pollLabel": "Chercher des tickets toutes les (secondes)",
     "branchLabel": "Modèle de nom de branche",
+    "branchOverride": "Le réglage du projet remplace ce modèle. Pour le réactiver, choisissez « Conserver les valeurs par défaut » dans Général.",
     "branchHint": "{type}, {key} et {slug} sont remplis pour chaque ticket.",
     "enabled": "Activée",
     "enabledHint": "Désactivée, la configuration est conservée mais plus aucun ticket n’est récupéré.",
@@ -644,6 +657,7 @@
     "live": "En direct"
   },
   "agentCard": {
+    "manualOnly": "Attribution manuelle uniquement",
     "allRepos": "Tous les dépôts",
     "tokens": "Tokens",
     "tasks": "Tâches",

@@ -74,6 +74,7 @@
       "ultra": "Ultra (máximo, delega subtareas)"
     },
     "repositoriesLabel": "Repositorios",
+    "specialistRepositoriesHint": "Este agente se encarga de todas las tareas en los repositorios seleccionados, salvo que elijas a otro. Deja todos sin marcar para asignar tareas manualmente.",
     "repositoriesHint": "Las tareas de los repositorios marcados se dirigen primero a este agente. Deja todos sin marcar para que el agente trabaje en cualquier repositorio.",
     "customInstructionsLabel": "Instrucciones personalizadas",
     "customInstructionsHint": "Se añaden al system prompt del agente para este proyecto.",
@@ -129,6 +130,17 @@
       "consecutiveFailures": "Detenido tras fallos repetidos",
       "projectUnavailable": "Detenido — proyecto no disponible"
     }
+  },
+  "branchNaming": {
+    "label": "Nombres de ramas para pull requests",
+    "inherit": "Usar valores actuales",
+    "auto": "Automático",
+    "defaultHint": "Usa la plantilla del origen para los tickets importados y los nombres de Orkka para las tareas locales.",
+    "scope": "Se aplica a las ramas nuevas de todos los repositorios. Las tareas locales usan la clave del proyecto y el número de tarea.",
+    "mapping": "Los errores usan hotfix. Las demás tareas usan feature. Las etiquetas breaking, hotfix o feature del ticket o tarea tienen prioridad, en ese orden.",
+    "description": "Incluir una descripción breve basada en el título",
+    "preview": "Ejemplos de ramas",
+    "saveError": "No se pudo guardar la configuración de ramas. Inténtalo de nuevo."
   },
   "pipelineSettings": {
     "saveError": "No se pudieron guardar los ajustes. Inténtalo de nuevo.",
@@ -473,6 +485,7 @@
     "autoSubmitHint": "Los tickets nuevos van directos a los agentes. El plan sigue esperando tu aprobación salvo que este proyecto apruebe los planes automáticamente.",
     "pollLabel": "Buscar tickets cada (segundos)",
     "branchLabel": "Plantilla del nombre de rama",
+    "branchOverride": "La configuración del proyecto sustituye esta plantilla. Selecciona «Usar valores actuales» en General para volver a usarla.",
     "branchHint": "{type}, {key} y {slug} se rellenan para cada ticket.",
     "enabled": "Activado",
     "enabledHint": "Desactivado conserva la configuración pero deja de tomar tickets.",
@@ -644,6 +657,7 @@
     "live": "En vivo"
   },
   "agentCard": {
+    "manualOnly": "Solo asignación manual",
     "allRepos": "Todos los repos",
     "tokens": "Tokens",
     "tasks": "Tareas",

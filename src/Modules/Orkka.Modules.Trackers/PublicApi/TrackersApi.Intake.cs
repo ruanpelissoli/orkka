@@ -157,7 +157,8 @@ internal sealed partial class TrackersApi
                 members.Add(await PreviewTicketAsync(config, settings, repos, member, assignee, ct));
             stories.Add(new TrackerPreviewStory(
                 PreviewOf(story.Story, assignee, null, "story", null, []),
-                (body is null ? null : TrackerBranchName.Render(config.BranchTemplate, MapType(body.Type), story.Story.Key, body.Title))
+                (body is null ? null : TrackerBranchName.Render(config.BranchTemplate, MapType(body.Type), story.Story.Key, body.Title,
+                    settings?.BranchPrefix, settings?.IncludeBranchDescription ?? true, body.Labels))
                     ?? $"orkka/{story.Story.Key}",
                 [.. members]));
         }

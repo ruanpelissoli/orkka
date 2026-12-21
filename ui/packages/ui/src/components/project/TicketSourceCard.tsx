@@ -12,6 +12,7 @@ import {
 import { TrackerKindIcon } from "@/components/ui/brand-icons";
 import { TrackerAddCommands, trackerSiteLabel } from "@/components/settings/TrackerConnections";
 import { Link } from "@/i18n/navigation";
+import { useBranchOverride } from "./ProjectSettingsEditor";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useClientApi } from "@/hooks/use-client-api";
 import { api, extractErrorMessage } from "@/lib/api";
@@ -59,6 +60,7 @@ interface TicketSourceCardProps {
   viewerUserId: string | null;
   /** Display name of the config's owner when it isn't the viewer. */
   ownerName?: string | null;
+  projectBranchOverride?: boolean;
   /** Told after a save (the saved source) or a removal (null) — the project setup page follows
    * the source this way. */
   onSaved?: (config: ProjectTrackerConfig | null) => void;
@@ -164,9 +166,12 @@ export function TicketSourceCard({
   repos,
   viewerUserId,
   ownerName,
+  projectBranchOverride,
   onSaved,
 }: TicketSourceCardProps) {
   const t = useTranslations("dashboard.ticketSource");
+  const editorOverride = useBranchOverride();
+  const branchOverride = projectBranchOverride ?? editorOverride;
   const tTrackers = useTranslations("dashboard.trackers");
   const time = useTranslations("dashboard.worklog");
   const withToken = useClientApi();
@@ -1363,7 +1368,10 @@ export function TicketSourceCard({
                 <Input
                   id="ticket-source-branch-template"
                   label={t("branchLabel")}
-                  hint={t("branchHint", { type: "{type}", key: "{key}", slug: "{slug}" })}
+                  disabled={branchOverride}
+                  hint={branchOverride
+                    ? t("branchOverride")
+                    : t("branchHint", { type: "{type}", key: "{key}", slug: "{slug}" })}
                   value={branchTemplate}
                   onChange={(e) => setBranchTemplate(e.target.value)}
                   error={isValidBranchTemplate(branchTemplate) ? undefined : t("errors.branch", { key: "{key}" })}

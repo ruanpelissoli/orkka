@@ -66,7 +66,7 @@ public sealed partial class TaskOrchestrator
         // restart reuses the branch and worktree it already had. A conflicted base merge is left
         // staged: the human is right here, driving, and is the best possible resolver.
         var workspace = await SetupGitWorkspaceAsync(
-            scope, tasksApi, task, repo, route, ct, BaseSyncMode.AgentResolves);
+            scope, tasksApi, task, project, repo, route, ct, BaseSyncMode.AgentResolves);
         if (workspace.WorktreePath is null)
         {
             var reason = workspace.Error

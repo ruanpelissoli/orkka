@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-18T14:47:27.096Z",
+  "generatedAt": "2026-12-21T19:59:42.317Z",
   "sources": {
     "ui": {
       "path": "C:\\Projects\\orkka\\orkka\\ui",
-      "sha": "5f542917da0a"
+      "sha": "d559924763df"
     },
     "api": {
       "path": "C:\\Projects\\orkka\\orkka",
-      "sha": "5f542917da0a"
+      "sha": "d559924763df"
     }
   },
   "uiPages": [
@@ -2729,6 +2729,7 @@
         "boardPage",
         "boardSearch",
         "branchList",
+        "branchNaming",
         "brandKit",
         "brandPanel",
         "codeChanges",
@@ -2820,13 +2821,13 @@
         "workspaces"
       ]
     },
-    "leafCount": 2635
+    "leafCount": 2659
   },
   "counts": {
     "uiPages": 42,
     "apiRoutes": 272,
     "hubEvents": 20,
     "cliVerbs": 15,
-    "i18nNamespaces": 118
+    "i18nNamespaces": 119
   }
 }

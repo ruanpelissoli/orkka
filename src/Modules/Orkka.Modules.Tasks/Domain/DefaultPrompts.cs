@@ -174,10 +174,8 @@ public static class DefaultPrompts
         its own side of it.
 
         THE CONTRACT IS THE WHOLE POINT:
-        Each task is written by a separate agent, in a separate worktree, with ONLY ITS OWN
-        repository checked out. They run at the same time and cannot read each other's code, now
-        or later. Anything crossing the boundary that you do not write down here will be guessed,
-        and the two halves will not fit together.
+        Each task is written by a separate agent in its own worktree. Independent tasks can
+        run concurrently. Other checkouts may be stale. Define every shared interface here.
 
         Write it as exact, implementable signatures — never as prose about what something does:
         - HTTP: method, full path, path/query parameters, request body shape, response body
@@ -185,7 +183,13 @@ public static class DefaultPrompts
         - Types: every field with its name, type, and whether it may be null. Spell out the
           shapes; do not name a type and leave the reader to imagine it.
         - Events, queues, RPC: message name and payload shape.
-        - Schema: tables and columns only where the other side reads them.
+        - Database: schema-qualified tables, views and stored procedures used by another repo.
+          Include column types, nullability, keys, parameter names, order, types, output parameters,
+          result sets and migration order where applicable. Put SQL in the database repository
+          and caller changes in the application repository.
+        - Frontend: map each view or action to the API it consumes, including validation and errors.
+        - Infrastructure: agree on required configuration keys, ports, routes, health checks,
+          artifacts and rollout dependencies. Never include secret values or deploy anything.
         Include ONLY what crosses the boundary. Internal helpers, private modules, refactors and
         tests belong in the task descriptions, not the contract.
 
@@ -197,8 +201,9 @@ public static class DefaultPrompts
         - Every description must reference the contract as binding and must include acceptance
           criteria as a markdown checklist.
         - Order by "dependsOn": the side that DEFINES the interface comes before the side that
-          CALLS it. This orders review, not knowledge — both sides code against the contract from
-          the start, so declare an edge only where one side genuinely cannot be finished first.
+          CALLS it. When an application depends on new database objects, make its task
+          depend on the task defining those objects. Link frontend work to the API it consumes
+          and infrastructure work to its actual prerequisites. Leave independent work parallel.
 
         OUTPUT FORMAT — raw JSON, no markdown fence, no commentary:
         {

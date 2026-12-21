@@ -652,3 +652,28 @@ Use a local workspace with permission to manage machine models.
 2. Remove that model from the custom list.
 **Expected**
 - The ID retains its spelling and provider. Removal leaves the existing assignment intact.
+
+## SET-047 Set a branch naming rule across project repositories
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-api:PATCH /api/projects/{id}
+  - orkka-ui:/p/[projectId]/settings
+  - i18n:branchNaming
+since: 2026-12-21
+```
+**Preconditions**
+Use a test project with two repositories and an existing ticket source template.
+**Steps**
+1. In General, set Pull request branch names to Automatic and include a short description.
+2. Change the agent language, reload settings, and check the template in Ticket source.
+3. Import a feature ticket COMPLIANCE-1234 titled “Add new field” across both repositories.
+4. Turn off descriptions, import a story COMPLIANCE-1235 labeled breaking, and open its draft PR.
+5. Choose Use existing defaults and start a fresh ticket.
+**Expected**
+- The selection survives the language change. The original source template remains visible and disabled.
+- Both repositories use `feature/COMPLIANCE-1234-add-new-field`. Their PRs retain the configured target branch.
+- The new story uses `breaking/COMPLIANCE-1235` in the preview and draft PR.
+- Restoring defaults reactivates the saved source template. The earlier branches keep their names.

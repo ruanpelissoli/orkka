@@ -678,6 +678,7 @@ export type KnownCaseId =
   | "SET-044"
   | "SET-045"
   | "SET-046"
+  | "SET-047"
   | "NAV-001"
   | "NAV-004"
   | "NAV-006"

@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useTransition } from "react";
 import { useTranslations } from "use-intl";
+import { findDefaultDevAgent } from "./RepoAgentPreview";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { GlassCard, Badge, Button, MentionTextarea, Markdown, ChipSelect } from "@/components/ui";
@@ -55,6 +56,8 @@ function TaskDetailEditable({ task, projectId, onActionComplete, milestones = []
     () => agents.filter((a) => DEV_AGENT_ROLE_KEYS.has(a.role)),
     [agents]
   );
+
+  const automaticAgent = task.repoId ? findDefaultDevAgent(agents, task.repoId) : null;
 
   // Local state is what renders — the board modal feeds `task` from a client
   // fetch that a save does not re-run, so edits would visually vanish on blur
@@ -271,7 +274,7 @@ function TaskDetailEditable({ task, projectId, onActionComplete, milestones = []
               label={t("taskDetailEditable.agentLabel")}
               value={task.assignedAgentId ?? ""}
               options={devAgents.map((a) => ({ value: a.id, label: a.name }))}
-              placeholder={t("taskDetailEditable.autoAssignAgent")}
+              placeholder={[t("taskDetailEditable.autoAssignAgent"), automaticAgent?.name].filter(Boolean).join(" — ")}
               // "" clears the pin back to auto-assign — the API reads an empty string that
               // way, and omitted as "leave alone".
               onChange={(v) => applyUpdate({ assignedAgentId: v })}

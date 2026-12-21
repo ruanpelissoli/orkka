@@ -579,7 +579,7 @@ internal sealed partial class TrackersApi(
                 + "Reproduce the reported failure on the current base, fix it and verify it with a regression test. "
                 + "Ask for clarification if the reason for return is missing.\n\n" + TaskDescription(body),
             MapType(body.Type), MapPriority(body.Priority),
-            [.. body.Labels.Take(10)],
+            TaskTags(body.Labels),
             epicLabel,
             route.Subpath,
             route.SpansRepoIds.Count >= 2 ? route.SpansRepoIds : null, decision.Mode, decision.HoldExternal), ct);
@@ -827,6 +827,14 @@ internal sealed partial class TrackersApi(
     }
 
     // ── Mapping a ticket onto a task ────────────────────────────────────────
+
+    private static string[] TaskTags(string[] labels)
+    {
+        var tags = labels.Take(10).ToArray();
+        if (labels.Length > tags.Length && TrackerBranchName.BranchLabel(labels).Label is { } label && !tags.Contains(label))
+            tags[^1] = label;
+        return tags;
+    }
 
     internal static string TaskTitle(string key, string title) => $"[{key}] {title.Trim()}";
 

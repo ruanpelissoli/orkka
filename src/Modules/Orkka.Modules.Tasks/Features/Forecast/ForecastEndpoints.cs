@@ -35,7 +35,8 @@ public sealed record DraftForecastRequest(
     bool SkipPmReview = false,
     bool SkipPlanning = false,
     bool SkipTesting = false,
-    bool SkipCodeReview = false);
+    bool SkipCodeReview = false,
+    Ulid? RepoId = null);
 
 /// <summary>Workload left in a milestone. Deliberately not a completion date.</summary>
 public sealed record MilestoneForecastResponse(
@@ -141,7 +142,7 @@ public sealed class PostDraftForecastEndpoint(
             Enum.TryParse<TaskType>(req.Type, ignoreCase: true, out var type) ? type : TaskType.Feature,
             model,
             req.AssignedAgentId,
-            req.SkipPmReview, req.SkipPlanning, req.SkipTesting, req.SkipCodeReview), ct);
+            req.SkipPmReview, req.SkipPlanning, req.SkipTesting, req.SkipCodeReview, RepoId: req.RepoId), ct);
 
         if (forecast is null)
         {

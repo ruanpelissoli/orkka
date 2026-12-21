@@ -52,18 +52,21 @@ public sealed class TaskAssignmentEndpointTests(OrkkaApiFactory factory)
         throw new TimeoutException($"Agents were never seeded for project {projectId}.");
     }
 
-    [Fact]
-    public async Task CreateTask_WithAssignedDevAgent_PersistsAssignment()
+    [Theory]
+    [InlineData("GameDev")]
+    [InlineData("DBA")]
+    [InlineData("DevOps")]
+    public async Task CreateTask_WithAssignedDevAgent_PersistsAssignment(string role)
     {
         var (projectId, repoId) = await SeedProjectAndRepo();
-        var gameDev = await GetGameDev(projectId);
+        var agent = (await WaitForSeededAgents(projectId)).Single(a => a.Role == role);
 
         var resp = await _client.PostAsJsonAsync($"/api/projects/{projectId}/tasks",
-            new CreateTaskRequest(repoId, "Add player dash", "Dash ability", AssignedAgentId: gameDev.Id));
+            new CreateTaskRequest(repoId, "Persist the player score", "Save scores", AssignedAgentId: agent.Id));
 
         resp.StatusCode.Should().Be(HttpStatusCode.Created);
         var task = await resp.Content.ReadFromJsonAsync<TaskResponse>(TestJsonOptions.Default);
-        task!.AssignedAgentId.Should().Be(gameDev.Id);
+        task!.AssignedAgentId.Should().Be(agent.Id);
     }
 
     [Fact]
@@ -120,8 +123,11 @@ public sealed class TaskAssignmentEndpointTests(OrkkaApiFactory factory)
             .AssignedAgentId.Should().BeNull();
     }
 
-    [Fact]
-    public async Task UpdateAgent_RepoScope_SetSubsetAndClear()
+    [Theory]
+    [InlineData("GameDev")]
+    [InlineData("DBA")]
+    [InlineData("DevOps")]
+    public async Task UpdateAgent_RepoScope_SetSubsetAndClear(string role)
     {
         var (projectId, repoId) = await SeedProjectAndRepo();
         var secondRepoResp = await _client.PostAsJsonAsync($"/api/projects/{projectId}/repos",
@@ -129,11 +135,11 @@ public sealed class TaskAssignmentEndpointTests(OrkkaApiFactory factory)
         var secondRepoId = (await secondRepoResp.Content
             .ReadFromJsonAsync<ProjectRepoResponse>(TestJsonOptions.Default))!.Id;
 
-        var gameDev = await GetGameDev(projectId);
-        gameDev.RepoIds.Should().BeEmpty();
+        var agent = (await WaitForSeededAgents(projectId)).Single(a => a.Role == role);
+        agent.RepoIds.Should().BeEmpty();
 
         // Scope to a two-repo subset
-        var scope = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{gameDev.Id}",
+        var scope = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{agent.Id}",
             new UpdateAgentRequest(null, null, null, null,
                 RepoIds: [repoId.ToString(), secondRepoId.ToString()]));
         scope.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -141,13 +147,13 @@ public sealed class TaskAssignmentEndpointTests(OrkkaApiFactory factory)
             .RepoIds.Should().BeEquivalentTo([repoId, secondRepoId]);
 
         // Unrelated update leaves the scope alone
-        var noop = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{gameDev.Id}",
-            new UpdateAgentRequest("Rune Prime", null, null, null));
+        var noop = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{agent.Id}",
+            new UpdateAgentRequest("Specialist", null, null, null));
         (await noop.Content.ReadFromJsonAsync<AgentResponse>(TestJsonOptions.Default))!
             .RepoIds.Should().BeEquivalentTo([repoId, secondRepoId]);
 
-        // Empty list clears back to cross-repo
-        var clear = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{gameDev.Id}",
+        // Empty list removes all links
+        var clear = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{agent.Id}",
             new UpdateAgentRequest(null, null, null, null, RepoIds: []));
         (await clear.Content.ReadFromJsonAsync<AgentResponse>(TestJsonOptions.Default))!
             .RepoIds.Should().BeEmpty();

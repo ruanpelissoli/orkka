@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { Button, Input, Select, Textarea, Badge } from "@/components/ui";
 import { RequirePermission } from "@/components/permissions/RequirePermission";
 import { AgentSkillsPicker } from "@/components/skills";
-import { AGENT_ROLE_MAP, DEV_AGENT_ROLE_KEYS, providerLabel } from "@/lib/constants";
+import { AGENT_ROLE_MAP, DEV_AGENT_ROLE_KEYS, requiresRepoLink, providerLabel } from "@/lib/constants";
 import {
   formatUsdEstimate,
   formatTokenCount,
@@ -235,17 +235,16 @@ function AgentConfigTab({
           </div>
         )}
 
-        {/* Repo scope (dev roles only) — tasks for a checked repo are routed to this
-            agent first; nothing checked = the agent works across all repos. */}
+        {/* Database and infrastructure specialists only auto-assign on linked repos. */}
         {DEV_AGENT_ROLE_KEYS.has(agent.role) && repos.length > 0 && (
           <div>
             <label className="mb-1.5 block text-sm font-medium text-gray-300">
               {t("agentConfig.repositoriesLabel")}
             </label>
-            {/* Marker: lets the updateAgent action tell "none checked" (all repos) apart
+            {/* Marker: lets the updateAgent action tell "none checked" apart
                 from "group not rendered" (leave scope unchanged). */}
             <input type="hidden" name="repoIdsPresent" value="1" />
-            <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+            <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
               {repos.map((repo) => (
                 <label key={repo.id} className="flex cursor-pointer items-center gap-2.5">
                   <input
@@ -255,12 +254,12 @@ function AgentConfigTab({
                     defaultChecked={agent.repoIds.includes(repo.id)}
                     className="h-4 w-4 rounded border-white/20 bg-white/[0.06] accent-primary-500"
                   />
-                  <span className="text-sm text-gray-200">{repo.name}</span>
+                  <span className="text-sm text-gray-200 [overflow-wrap:anywhere]">{repo.name}</span>
                 </label>
               ))}
             </div>
             <p className="mt-1 text-xs text-gray-400">
-              {t("agentConfig.repositoriesHint")}
+              {t(requiresRepoLink(agent.role) ? "agentConfig.specialistRepositoriesHint" : "agentConfig.repositoriesHint")}
             </p>
           </div>
         )}

@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { Select } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
-import { api } from "@/lib/api";
-import { useClientApi } from "@/hooks/use-client-api";
-import type { Project, ProjectSettings } from "@/lib/types";
+import { useProjectSettingsEditor } from "./ProjectSettingsEditor";
+import type { Project } from "@/lib/types";
 
 /** Mirrors AgentLanguage.Names on the API — the languages agents can work in. */
 const AGENT_LANGUAGES = ["en", "es", "pt", "fr", "de"] as const;
@@ -39,35 +37,16 @@ const AUTOMATIC = "";
 function ProjectLanguageSetting({ project }: { project: Project }) {
   const t = useTranslations("dashboard");
   const tc = useTranslations("common");
-  const withToken = useClientApi();
   const { has } = usePermissions();
   const canManage = has("ProjectsManage");
 
-  const [settings, setSettings] = useState<ProjectSettings>(
-    project.settings ?? ({} as ProjectSettings)
+  const { settings, saving, saveSettings, error } = useProjectSettingsEditor(
+    project, t("settingsPage.language.saveError")
   );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const effective = selectedAgentLanguage(settings?.language);
 
-  const effective = selectedAgentLanguage(settings.language);
-
-  async function handleChange(value: string) {
-    const previous = settings;
-    // AUTOMATIC saves null — the explicit "no project language" state, not the string "".
-    const next = { ...settings, language: value === AUTOMATIC ? null : value };
-    setSettings(next); // optimistic
-    setSaving(true);
-    setError(null);
-    try {
-      await withToken((token) =>
-        api.projects.update(project.id, { settings: next }, token)
-      );
-    } catch {
-      setSettings(previous); // revert
-      setError(t("settingsPage.language.saveError"));
-    } finally {
-      setSaving(false);
-    }
+  function handleChange(value: string) {
+    return saveSettings({ ...settings, language: value === AUTOMATIC ? null : value });
   }
 
   return (

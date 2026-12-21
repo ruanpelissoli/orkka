@@ -49,10 +49,10 @@ public sealed class DevModelResolutionTests
         SystemPrompt: "persona", UserInstructions: "");
 
     [Fact]
-    public void DevRoles_AreInPriorityOrder_GeneralistFirst_NicheLast()
+    public void DevRoles_PreferLinkedSpecialistsThenTheGeneralist()
     {
         DevAgentSelection.DevRoles.Should().Equal(
-            AgentRole.FullStackDev, AgentRole.BackendDev, AgentRole.FrontendDev,
+            AgentRole.DBA, AgentRole.DevOps, AgentRole.FullStackDev, AgentRole.BackendDev, AgentRole.FrontendDev,
             AgentRole.GameDev, AgentRole.MobileDev);
     }
 
@@ -68,7 +68,7 @@ public sealed class DevModelResolutionTests
     [Fact]
     public void RoleOrder_DecidesAmongCrossRepoAgents_NotListingOrder()
     {
-        var roles = DevAgentSelection.DevRoles;
+        var roles = DevAgentSelection.DevRoles.Where(r => !r.RequiresRepoLink()).ToArray();
         for (var i = 0; i < roles.Length; i++)
         {
             // Everything from priority i downwards, listed in REVERSE priority.
@@ -148,13 +148,38 @@ public sealed class DevModelResolutionTests
     }
 
     [Fact]
+    public async Task DatabaseWork_UsesTheLinkedSpecialist_WithExplicitPinsTakingPriority()
+    {
+        var scripts = Ulid.NewUlid();
+        var procedures = Ulid.NewUlid();
+        var app = Ulid.NewUlid();
+        var dba = Agent(AgentRole.DBA, scripts, procedures);
+        var backend = Agent(AgentRole.BackendDev, scripts, app);
+        var generalist = Agent(AgentRole.FullStackDev, procedures);
+        AgentSummary[] agents = [generalist, backend, dba];
+
+        (await AssignAsync(Task(scripts), agents))!.Id.Should().Be(dba.Id);
+        (await AssignAsync(Task(procedures), agents))!.Id.Should().Be(dba.Id);
+        (await AssignAsync(Task(app), agents))!.Id.Should().Be(backend.Id);
+        (await AssignAsync(Task(scripts, backend.Id), agents))!.Id.Should().Be(backend.Id);
+        (await AssignAsync(Task(app, dba.Id), agents))!.Id.Should().Be(dba.Id);
+        DevAgentSelection.FindDevAgent([dba], app).Should().BeNull();
+        DevAgentSelection.FindDevAgent([dba], null).Should().BeNull();
+        DevAgentSelection.FindDevAgent([Agent(AgentRole.DBA)], scripts).Should().BeNull();
+        var infrastructure = Agent(AgentRole.DevOps, app);
+        DevAgentSelection.FindDevAgent([infrastructure], scripts).Should().BeNull();
+        DevAgentSelection.FindDevAgent([Agent(AgentRole.DevOps)], null).Should().BeNull();
+        DevAgentSelection.FindDevAgent([generalist, infrastructure], app)!.Id.Should().Be(infrastructure.Id);
+    }
+
+    [Fact]
     public void NonDevRoles_AreNeverPicked_EvenWhenScopedToTheRepo()
     {
         var repo = Ulid.NewUlid();
 
         DevAgentSelection.FindDevAgent(
             [Agent(AgentRole.PM, repo), Agent(AgentRole.QA, repo), Agent(AgentRole.GameDesigner, repo),
-             Agent(AgentRole.DBA), Agent(AgentRole.CodeReviewer)],
+             Agent(AgentRole.Legal), Agent(AgentRole.CodeReviewer)],
             repo).Should().BeNull();
     }
 

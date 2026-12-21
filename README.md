@@ -71,6 +71,36 @@ Open **Settings → Machine → Custom models** or click **Add model** on the **
 
 Orkka saves the ID in local SQLite for all workspaces. You can select it immediately for an agent or a task. Adding a model makes no provider request, so check that your CLI and account support it. Removing a manual entry leaves existing assignments unchanged.
 
+#### Naming pull request branches
+
+In **Project Settings → General → Pull request branch names**, choose **Automatic** for
+`feature/COMPLIANCE-1234-add-new-field`. Bug fixes use `hotfix`, other work uses `feature`.
+A ticket label or task tag of `breaking`, `hotfix` or `feature` overrides that choice in
+that order. You can also force one prefix for the whole project. Uncheck **Include a short
+description from the title** to get `feature/COMPLIANCE-1234`.
+
+All repositories on the same ticket use its original key and title. Azure DevOps work
+items use their number, GitHub issues keep the owner and repository in the key
+(`acme/web#19` becomes `acme-web-19`), and local tasks use the Orkka project key and
+task number. Stories share the parent branch. Resets and follow-ups keep their unique
+suffixes to avoid reusing earlier work. Existing branches and PR targets stay unchanged.
+**Use existing defaults** restores the ticket source template and local naming.
+
+#### Assigning one ticket across repositories
+
+In **Team**, open an agent, choose **Configure → Repositories**, check the repositories and save. For example, a ticket that changes invoice search can span all four repositories.
+
+| Repository | Agent | What the next agent needs |
+| --- | --- | --- |
+| Database scripts | Sage (DBA) | Tables, stored procedure signatures and result columns |
+| Application API | Atlas (Backend) | Request and response shapes, routes and errors |
+| Web client | Pixel (Frontend) | Screens, integration routes and configuration keys |
+| Infrastructure | Forge (DevOps) | Build artifacts, service ports and rollout dependencies |
+
+Select the affected repositories on the task or in the ticket routing rules. Team links determine who works on each part. Linking Sage or Forge gives that specialist automatic priority on the selected repositories. For a mixed repository, leave the specialist unlinked and assign individual tasks manually. A manual assignment takes precedence. Sage and Forge are instructed to prepare changes in Git and leave database execution and deployment to you.
+
+Each part runs in its own worktree with the agent’s model unless the task overrides it. At the start of a phase, agents receive a snapshot of the original request, sibling assignments and progress, the shared agreement and available interface summaries. Summaries depend on the runner reading the diff. Private chats and live edits stay separate. When a consumer needs another repository’s change, make the consumer depend on the task that defines it. A manual addition or fallback split queues the repositories in order.
+
 #### Choosing a reasoning level
 
 Open a team member on the **Team** page. Under the model, **Reasoning level** lists the levels that model offers through its CLI, for example Low to Max on Claude Opus 5.5 or Low to Ultra on GPT-5.6 Sol. **Default** keeps whatever your own CLI is set to. Models with no levels Orkka knows of, such as Claude Haiku 4.5 or Copilot Auto, show none.

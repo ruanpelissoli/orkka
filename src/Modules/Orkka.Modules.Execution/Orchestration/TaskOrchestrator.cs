@@ -302,7 +302,7 @@ public sealed partial class TaskOrchestrator(
         await SendProgressAsync(taskId, agent, $"{agent.Name} (PM) is reviewing the task...");
 
         // PM reads the repo to ground its review
-        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, repo, route, ct);
+        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, project, repo, route, ct);
         if (workspace.WorktreePath is null)
         {
             await FailExecutionAsync(scope, tasksApi, task, executionId, project, agent,
@@ -319,6 +319,8 @@ public sealed partial class TaskOrchestrator(
         contextFiles = ConcatSections(
             contextFiles,
             await BuildTaskAttachmentsSectionAsync(scope, tasksApi, task, ct));
+        if (task.GroupId is not null)
+            contextFiles = ConcatSections(contextFiles, await BuildCrossRepoContextAsync(tasksApi, task, ct));
         contextFiles = ConcatSections(
             contextFiles,
             await BuildStoryContextSectionAsync(scope, tasksApi, task, ct));
@@ -565,6 +567,20 @@ public sealed partial class TaskOrchestrator(
         is no prompt waiting for anyone, and nobody can clear it.
         """;
 
+    internal const string CrossRepoInterfacePrompt = """
+        Extract the interface exposed by this diff for developers working in other repositories.
+        Report only changes supported by the diff. Use exact identifiers, types and paths.
+        Include HTTP endpoints, paths, request and response fields, status codes, auth and events.
+        For database changes include schema-qualified tables, views, columns, keys, types,
+        nullability, functions and stored procedures. Include ordered parameter names and types,
+        output parameters, result sets, script paths and migration order where visible.
+        For frontends include integration routes and API expectations. For infrastructure include
+        configuration key names, ports, health checks, build artifacts and rollout dependencies.
+        Omit private implementation details, credentials, connection strings and row data.
+        Use short Markdown sections for the interfaces present. If nothing crosses a repository
+        boundary, reply with exactly NONE. Never assume a change has been merged or deployed.
+        """;
+
     /// <summary>
     /// Extracts and stores the interface this task exposes to other repositories.
     ///
@@ -613,19 +629,9 @@ public sealed partial class TaskOrchestrator(
             {
                 Model = options.FastUtilityModel,
                 MaxTokens = 1500,
-                System =
-                    "You extract the interface a code change exposes to OTHER services, for a "
-                    + "developer in a different repository who cannot see this code.\n\n"
-                    + "List only what a caller needs: HTTP endpoints (method and full path), "
-                    + "request and response shapes with field names and types, status codes, "
-                    + "auth requirements, and any message or event contracts. Use the exact "
-                    + "names and paths from the diff — a caller cannot guess them.\n\n"
-                    + "Ignore internal implementation: private helpers, database schema, "
-                    + "refactors, tests, and anything not reachable from outside the service.\n\n"
-                    + "Reply in terse markdown under a '### Endpoints' heading. If the change "
-                    + "exposes nothing callable from another service, reply with exactly NONE.",
+                System = PromptSafety.Notice + "\n\n" + CrossRepoInterfacePrompt,
                 Messages = [new Orkka.SharedKernel.Ai.AnthropicMessage("user",
-                    $"Task: {task.Title}\n\nDiff:\n{diffResult.Value}")],
+                    PromptSafety.Wrap("task-title", task.Title) + "\n\n" + PromptSafety.Wrap("diff", diffResult.Value))],
             };
 
             // On the task's own runner (their subscription, $0) — the same machine that just
@@ -687,6 +693,14 @@ public sealed partial class TaskOrchestrator(
         }
     }
 
+    // Capture the latest interfaces for every phase, including a resumed development
+    // session whose previous context may predate another repository's work.
+    private async Task<string?> BuildCrossRepoContextAsync(
+        ITasksApi tasksApi, TaskSnapshot task, CancellationToken ct)
+        => ConcatSections(
+            task.GroupId is null ? null : await BuildGroupContractSectionAsync(tasksApi, task, ct),
+            await BuildBlockerApiContractsSectionAsync(tasksApi, task.Id, ct));
+
     /// <summary>
     /// The agreed contract for a cross-repo group, as a prompt section.
     ///
@@ -700,41 +714,41 @@ public sealed partial class TaskOrchestrator(
     /// break the sibling that already committed to it.
     /// </summary>
     private async Task<string> BuildGroupContractSectionAsync(
-        ITasksApi tasksApi, Ulid taskId, CancellationToken ct)
+        ITasksApi tasksApi, TaskSnapshot task, CancellationToken ct)
     {
+        var taskId = task.Id;
         try
         {
             var group = await tasksApi.GetGroupContractAsync(taskId, ct);
-            if (group is null || string.IsNullOrWhiteSpace(group.Contract))
+            if (group is null)
                 return "";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("## Agreed contract — BINDING").AppendLine();
-            sb.AppendLine(
-                $"This task is one repository's half of \"{group.Title}\". The other halves are "
-                + "being written RIGHT NOW by other agents, in repositories that are NOT checked "
-                + "out here — you cannot read their code, and it does not exist yet.")
-              .AppendLine();
-            sb.AppendLine(
-                "The contract below was agreed before any of you started. Implement your side of "
-                + "it exactly: same paths, same method names, same field names, same types, same "
-                + "status codes. Do NOT redesign it, rename anything, add required fields, or "
-                + "change a shape because a better one occurred to you — the other half has "
-                + "already committed to this one, and a unilateral improvement is indistinguishable "
-                + "from a bug. If it is genuinely impossible to implement, stop and say so via the "
-                + "question protocol rather than deviating.")
-              .AppendLine();
-
+            sb.AppendLine("## Cross-repository task").AppendLine();
+            sb.AppendLine(PromptSafety.Wrap("group-title", group.Title));
+            if (!string.IsNullOrWhiteSpace(group.OriginalRequest)
+                && task.Description?.Contains(group.OriginalRequest, StringComparison.Ordinal) != true)
+            {
+                var request = group.OriginalRequest;
+                sb.AppendLine("Original request for the whole group:");
+                sb.AppendLine(PromptSafety.Wrap("group-request",
+                    request.Length > 6000 ? request[..6000] + "\n[... truncated]" : request));
+            }
+            sb.AppendLine("Implement only your repository's part. This is a snapshot. Other worktrees "
+                + "may be ahead of their checkouts. Never edit a sibling repository.");
             if (group.MemberSummaries.Count > 0)
             {
-                sb.AppendLine("Handled by the other halves — do not build these here:");
-                foreach (var member in group.MemberSummaries)
-                    sb.AppendLine($"- {member}");
-                sb.AppendLine();
+                sb.AppendLine("Other assignments and progress at the start of this phase:");
+                sb.AppendLine(PromptSafety.Wrap("sibling-tasks", string.Join("\n", group.MemberSummaries)));
             }
-
-            sb.AppendLine(group.Contract).AppendLine();
-
+            if (!string.IsNullOrWhiteSpace(group.Contract))
+            {
+                sb.AppendLine("## Agreed contract — BINDING");
+                sb.AppendLine("Use the agreed interface exactly, including database object names, "
+                    + "parameters, types, result sets and HTTP shapes. Compare later as-built summaries "
+                    + "against the agreement. If they conflict, ask for clarification before proceeding.");
+                sb.AppendLine(PromptSafety.Wrap("group-contract", group.Contract));
+            }
             return sb.ToString();
         }
         catch (Exception ex)
@@ -746,11 +760,7 @@ public sealed partial class TaskOrchestrator(
     }
 
     /// <summary>
-    /// The contracts this task's cross-repo blockers published, as a prompt section.
-    ///
-    /// This is the payload the dependency edge exists to deliver. The heading is explicit that
-    /// the code is unreachable, because an agent told about an endpoint will otherwise go
-    /// looking for it and conclude the task is not ready when it cannot find it.
+    /// Published interfaces from earlier tasks, which may still be waiting at a group merge gate.
     /// </summary>
     private async Task<string> BuildBlockerApiContractsSectionAsync(
         ITasksApi tasksApi, Ulid taskId, CancellationToken ct)
@@ -764,16 +774,15 @@ public sealed partial class TaskOrchestrator(
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("## APIs this task depends on").AppendLine();
             sb.AppendLine(
-                "These interfaces were built by other tasks, in repositories NOT checked out "
-                + "here. Their code is already merged and running — you cannot read it, so use "
-                + "the contracts below exactly as written. Do not invent endpoints, rename "
-                + "fields, or assume shapes that are not listed.")
+                "These interfaces were published by earlier tasks. They may still be awaiting "
+                + "merge or deployment. Use the exact names, types and signatures provided. "
+                + "Do not assume a local checkout includes the changes.")
               .AppendLine();
 
             foreach (var contract in contracts)
             {
-                sb.AppendLine($"### From #{contract.Number} — {contract.Title}");
-                sb.AppendLine(contract.ApiSurface).AppendLine();
+                sb.AppendLine(PromptSafety.Wrap("dependency",
+                    $"From #{contract.Number} — {contract.Title}\n{contract.ApiSurface}")).AppendLine();
             }
 
             return sb.ToString();
@@ -908,7 +917,7 @@ public sealed partial class TaskOrchestrator(
         await SendProgressAsync(taskId, agent,
             $"{agent?.Name ?? "Agent"} is exploring the codebase and creating a plan...");
 
-        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, repo, route, ct);
+        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, project, repo, route, ct);
         if (workspace.WorktreePath is null)
         {
             await FailExecutionAsync(scope, tasksApi, task, executionId, project, agent,
@@ -934,15 +943,11 @@ public sealed partial class TaskOrchestrator(
         // the phase where a wrong assumption gets baked into every step that follows. The group's
         // own contract comes first: it is binding on this task, where a blocker's surface only
         // describes what somebody else already shipped.
-        contextFiles = ConcatSections(
-            contextFiles,
-            await BuildGroupContractSectionAsync(tasksApi, taskId, ct));
+        var crossRepoContext = await BuildCrossRepoContextAsync(tasksApi, task, ct);
+        contextFiles = ConcatSections(contextFiles, crossRepoContext);
         contextFiles = ConcatSections(
             contextFiles,
             await BuildStoryContextSectionAsync(scope, tasksApi, task, ct));
-        contextFiles = ConcatSections(
-            contextFiles,
-            await BuildBlockerApiContractsSectionAsync(tasksApi, taskId, ct));
         var memories = agent is not null
             ? await LoadMemoriesSectionAsync(agentsApi, agent, task, _pipelineToolsEnabled, ct)
               + await LoadSkillsSectionAsync(agentsApi, agent, task, repo, route, ct)
@@ -1136,7 +1141,7 @@ public sealed partial class TaskOrchestrator(
             $"{agent?.Name ?? "Agent"} is implementing the approved plan...");
 
         var workspace = await SetupGitWorkspaceAsync(
-            scope, tasksApi, task, repo, route, ct, BaseSyncMode.AgentResolves);
+            scope, tasksApi, task, project, repo, route, ct, BaseSyncMode.AgentResolves);
         if (workspace.WorktreePath is null)
         {
             await FailExecutionAsync(scope, tasksApi, task, executionId, project, agent,
@@ -1167,15 +1172,11 @@ public sealed partial class TaskOrchestrator(
             contextFiles,
             await BuildTaskAttachmentsSectionAsync(scope, tasksApi, task, ct));
         // Binding contract first, then whatever earlier tasks happen to have published.
-        contextFiles = ConcatSections(
-            contextFiles,
-            await BuildGroupContractSectionAsync(tasksApi, taskId, ct));
+        var crossRepoContext = await BuildCrossRepoContextAsync(tasksApi, task, ct);
+        contextFiles = ConcatSections(contextFiles, crossRepoContext);
         contextFiles = ConcatSections(
             contextFiles,
             await BuildStoryContextSectionAsync(scope, tasksApi, task, ct));
-        contextFiles = ConcatSections(
-            contextFiles,
-            await BuildBlockerApiContractsSectionAsync(tasksApi, taskId, ct));
         var memories = agent is not null
             ? await LoadMemoriesSectionAsync(agentsApi, agent, task, _pipelineToolsEnabled, ct)
               + await LoadSkillsSectionAsync(agentsApi, agent, task, repo, route, ct)
@@ -1236,6 +1237,8 @@ public sealed partial class TaskOrchestrator(
                 heading: "New feedback since your last run");
             userMessage = BuildResumeDevelopingUserMessage(
                 task, newConversation, interrupted: resumeSession.Interrupted);
+            if (!string.IsNullOrWhiteSpace(crossRepoContext))
+                userMessage += "\n\n" + crossRepoContext;
         }
 
         // A conflicted base merge is left staged in the worktree, so it is the first thing this
@@ -1867,7 +1870,7 @@ public sealed partial class TaskOrchestrator(
 
         await SendProgressAsync(taskId, agent, $"{agent.Name} is testing the feature end-to-end...");
 
-        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, repo, route, ct);
+        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, project, repo, route, ct);
         if (workspace.WorktreePath is null || repo is null)
         {
             await EscalateToQaReviewAsync(tasksApi, task, agent,
@@ -1924,6 +1927,8 @@ public sealed partial class TaskOrchestrator(
         userBuilder.AppendLine(PromptSafety.Wrap("task-title", task.Title));
         userBuilder.AppendLine("Task description:");
         userBuilder.AppendLine(PromptSafety.Wrap("task-description", task.Description ?? "No description provided."));
+        if (task.GroupId is not null && await BuildCrossRepoContextAsync(tasksApi, task, ct) is { Length: > 0 } crossRepo)
+            userBuilder.AppendLine(crossRepo);
         if (plan is not null)
         {
             userBuilder.AppendLine();
@@ -2163,7 +2168,7 @@ public sealed partial class TaskOrchestrator(
 
         await SendProgressAsync(taskId, agent, $"{agent.Name} is reviewing the pull request...");
 
-        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, repo, route, ct);
+        var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, project, repo, route, ct);
         if (workspace.WorktreePath is null || repo is null || string.IsNullOrEmpty(workspace.BranchName ?? task.BranchName))
         {
             await EscalateToHumanReviewAsync(tasksApi, task, agent,
@@ -2276,6 +2281,8 @@ public sealed partial class TaskOrchestrator(
         userBuilder.AppendLine(PromptSafety.Wrap("task-title", task.Title));
         userBuilder.AppendLine("Task description:");
         userBuilder.AppendLine(PromptSafety.Wrap("task-description", task.Description ?? "No description provided."));
+        if (task.GroupId is not null && await BuildCrossRepoContextAsync(tasksApi, task, ct) is { Length: > 0 } crossRepo)
+            userBuilder.AppendLine(crossRepo);
         if (plan is not null)
         {
             userBuilder.AppendLine();
@@ -3469,8 +3476,8 @@ public sealed partial class TaskOrchestrator(
     /// branch name. Idempotent: re-entering a phase reuses/continues the existing branch.
     /// </summary>
     private async Task<WorkspaceResult> SetupGitWorkspaceAsync(
-        IServiceScope scope, ITasksApi tasksApi, TaskSnapshot task, RepoSummary? repo, ExecutionRoute route,
-        CancellationToken ct, BaseSyncMode baseSync = BaseSyncMode.CleanOnly)
+        IServiceScope scope, ITasksApi tasksApi, TaskSnapshot task, ProjectSummary? project, RepoSummary? repo,
+        ExecutionRoute route, CancellationToken ct, BaseSyncMode baseSync = BaseSyncMode.CleanOnly)
     {
         if (repo is null)
             return new WorkspaceResult(null, null, "Task has no repository assigned.");
@@ -3492,55 +3499,23 @@ public sealed partial class TaskOrchestrator(
                     onUserMachine: true));
         }
 
-        // Friendly naming: branch orkka/{KEY}-{n} and a matching worktree folder, so
-        // "orkka/BRW-7" beats "orkka/task-01KXHV…" in git and on disk. Existing tasks keep
-        // their persisted branch; anything unresolvable falls back to the ULID convention.
-        string? friendlyName = null;
-        try
-        {
-            var projectsApi = scope.ServiceProvider.GetRequiredService<IProjectsApi>();
-            var project = await projectsApi.GetProjectSummaryAsync(task.ProjectId, ct);
-            if (!string.IsNullOrWhiteSpace(project?.Key))
-                friendlyName = $"{project!.Key}-{task.Number}";
-        }
-        catch { /* fall back to ULID naming */ }
-
-        // A reset task must start from a clean branch: reset deletes the worktree but not
-        // the pushed branch (no branch-delete capability), and CreateWorktreeAsync resumes
-        // from an existing remote branch — so the -r{n} suffix makes the name fresh.
-        var resetSuffix = task.ResetCount > 0 ? $"-r{task.ResetCount}" : "";
-
-        // A tracker ticket's branch follows its ticket source's template (default
-        // "{type}/{key}-{slug}") — the key in the name is what links the branch, and the pull
-        // request opened from it, to the ticket in Jira's development panel and ADO.
-        string? ticketBranch = null;
-        // A Story member always works on its Story's shared branch (a reset clears the task's
-        // branch; the story's is where the previous members' code is).
-        if (task.BranchName is null && task.GroupId is not null && task.StoryOrder is not null
-            && await tasksApi.GetStoryForTaskAsync(task.Id, ct) is { BranchName.Length: > 0 } story)
-            task = task with { BranchName = story.BranchName };
-        if (task.BranchName is null && task.ExternalKey is { } ticketKey)
-        {
-            try
+        // The worktree folder stays unique to this task even when sibling repositories
+        // share a ticket number and branch name.
+        var friendlyName = string.IsNullOrWhiteSpace(project?.Key) ? null : $"{project.Key}-{task.Number}";
+        var branchName = await TaskBranchNaming.ResolveAsync(tasksApi, project, task,
+            async () =>
             {
-                var ticket = await (scope.ServiceProvider.GetService<Orkka.Modules.Trackers.Contracts.ITrackersApi>()
-                    ?.GetTicketContextAsync(task.Id, ct) ?? Task.FromResult<Orkka.Modules.Trackers.Contracts.TaskTicketContext?>(null));
-                ticketBranch = TrackerBranchName.Render(ticket?.BranchTemplate, task.Type, ticketKey, task.Title);
-                if (task.IsTrackerFollowUp && ticketBranch is not null)
-                    ticketBranch += $"-follow-up-{task.Number}";
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogWarning(ex, "Task {TaskId}: could not read its ticket's branch template", task.Id);
-            }
-        }
-
-        var branchName = task.BranchName
-            ?? (ticketBranch is not null
-                ? $"{ticketBranch}{resetSuffix}"
-                : friendlyName is not null
-                    ? $"orkka/{friendlyName}{resetSuffix}"
-                    : $"orkka/task-{task.Id}{resetSuffix}");
+                try
+                {
+                    var trackers = scope.ServiceProvider.GetService<Orkka.Modules.Trackers.Contracts.ITrackersApi>();
+                    return trackers is null ? null : (await trackers.GetTicketContextAsync(task.Id, ct))?.BranchTemplate;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogWarning(ex, "Task {TaskId}: could not read its ticket's branch template", task.Id);
+                    return null;
+                }
+            }, ct);
 
         // Every task forks from, and opens its pull request against, the repository's default
         // branch. Orkka creates no branches of its own on anyone's forge.
@@ -4612,11 +4587,13 @@ public sealed partial class TaskOrchestrator(
 
         var repo = task.RepoId is { } repoId ? await projectsApi.GetRepoAsync(repoId, ct) : null;
 
+        var project = await projectsApi.GetProjectSummaryAsync(task.ProjectId, ct);
+
         // Workspace first: on failure the task must stay in its current lane and go Blocked,
         // exactly like the original (whose lane change was only flushed after worktree success).
         if (repo is not null)
         {
-            var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, repo, route, ct);
+            var workspace = await SetupGitWorkspaceAsync(scope, tasksApi, task, project, repo, route, ct);
             if (workspace.WorktreePath is null)
             {
                 await SetTaskErrorAsync(taskId, workspace.Error ?? "Workspace setup failed.");

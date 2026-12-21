@@ -18,6 +18,10 @@ chat. That is exactly how the code-comment policy, the engineering bar and the v
 wired: `SharedPromptBlocks.{CodeCommentPolicy,EngineeringBar,VisualBar}` are concatenated into
 the seeded personas *and* injected at run time when absent (marker-detected).
 
+For Sage, the built-in DBA persona originally limited SQL delivery to chat. ProjectAgent.EffectivePrompt()
+recognizes that older seeded text when loading a task or chat, preserving stored user instructions.
+Repository links enable automatic assignment for Sage and Forge. An explicit task pin wins.
+
 ## Skills are the other half of the bar
 The bars are deliberately short; the playbooks live in `SkillSeeder.BuiltIns` (`code-craft`,
 `frontend-craft`, `testing-craft` for the dev roles, `engineering-review` and `design-review`
@@ -34,7 +38,7 @@ persona edit.
   (`""" … """ + SharedPromptBlocks.X`), which keeps the personas usable as `[InlineData]`
   arguments in the existing tests.
 - Which roles carry the code-comment rule is decided by `AgentRoleExtensions.IsCodeWritingRole`
-  (dev roles + DevOps), and `DefaultPromptsTests` asserts the personas and that predicate agree.
+  (development roles, including DBA and DevOps), and `DefaultPromptsTests` asserts the personas and that predicate agree.
   Add a role to one without the other and agents get the rule twice or not at all.
 - `CodeReviewer` carries the mirror-image clause (flag unclear code, not uncommented code) so
   the reviewer does not ask for the comments the dev agent was told not to write — and a

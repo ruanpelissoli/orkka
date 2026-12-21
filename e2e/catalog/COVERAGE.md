@@ -1,6 +1,6 @@
 # Catalogue coverage
 
-Generated 2026-12-18T14:47:46.193Z. 769 cases in 38 files; 47 linked to a spec.
+Generated 2026-12-21T19:59:48.891Z. 770 cases in 38 files; 47 linked to a spec.
 
 | Area | Title | Cases | P0 | Linked | P0 linked | automated | planned | manual | blocked |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ Generated 2026-12-18T14:47:46.193Z. 769 cases in 38 files; 47 linked to a spec.
 | RUN | Runner — My Runner settings, tokens, presence and the ./orkka CLI | 35 | 6 | 1 | 0 | 1 | 29 | 5 | 0 |
 | RURL | Repositories by URL — any git remote, forge detection, runner access check | 12 | 6 | 0 | 0 | 0 | 12 | 0 | 0 |
 | SES | Interactive sessions — live pair-programming on a real branch | 15 | 3 | 0 | 0 | 0 | 12 | 3 | 0 |
-| SET | Settings — account, preferences, organization, project settings | 33 | 1 | 1 | 0 | 1 | 32 | 0 | 0 |
+| SET | Settings — account, preferences, organization, project settings | 34 | 1 | 1 | 0 | 1 | 33 | 0 | 0 |
 | SKL | Skills — project skill library (SKILL.md playbooks) | 12 | 1 | 0 | 0 | 0 | 12 | 0 | 0 |
 | TCLI | Tracker CLI — `./orkka tracker add|list|test|remove` | 15 | 5 | 7 | 4 | 7 | 6 | 2 | 0 |
 | TEAM | Team — agent roster, configuration, chat | 37 | 2 | 0 | 0 | 0 | 37 | 0 | 0 |
@@ -47,7 +47,7 @@ Generated 2026-12-18T14:47:46.193Z. 769 cases in 38 files; 47 linked to a spec.
 
 | Mode | Cases |
 |---|---:|
-| all | 394 |
+| all | 395 |
 | hybrid-folder | 64 |
 | hybrid-repo | 227 |
 | offline | 19 |

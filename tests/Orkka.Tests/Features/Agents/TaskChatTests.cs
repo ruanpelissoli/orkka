@@ -213,6 +213,19 @@ public sealed class TaskChatTests
     }
 
     [Fact]
+    public void Selection_UsesSageForLinkedDatabaseRepos_ButKeepsThePmAndExplicitAssignments()
+    {
+        var scripts = Ulid.NewUlid();
+        var pm = Agent("Luna", AgentRole.PM);
+        var nova = Agent("Nova", AgentRole.FullStackDev);
+        var dba = Agent("Sage", AgentRole.DBA, repo: scripts.ToGuid());
+        TaskChatAgentSelector.Select(Task(Lane.Developing, repoId: scripts), [nova, dba]).Should().BeSameAs(dba);
+        TaskChatAgentSelector.Select(Task(Lane.Planning, repoId: scripts, assignedAgentId: nova.Id), [nova, dba])
+            .Should().BeSameAs(nova);
+        TaskChatAgentSelector.Select(Task(Lane.Ready, repoId: scripts), [nova, dba, pm]).Should().BeSameAs(pm);
+    }
+
+    [Fact]
     public void Selection_FallsBack_WhenTheCurrentAgentIsGone()
     {
         var pm = Agent("Luna", AgentRole.PM);

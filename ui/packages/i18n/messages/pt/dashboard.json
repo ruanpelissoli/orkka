@@ -74,6 +74,7 @@
       "ultra": "Ultra (máximo, delega subtarefas)"
     },
     "repositoriesLabel": "Repositórios",
+    "specialistRepositoriesHint": "Este agente assume todas as tarefas nos repositórios selecionados, a menos que você escolha outro agente. Deixe todos desmarcados para atribuir tarefas manualmente.",
     "repositoriesHint": "Tarefas dos repositórios marcados são direcionadas a este agente primeiro. Deixe todos desmarcados para o agente trabalhar em qualquer repositório.",
     "customInstructionsLabel": "Instruções personalizadas",
     "customInstructionsHint": "Anexadas ao system prompt do agente para este projeto.",
@@ -129,6 +130,17 @@
       "consecutiveFailures": "Parado após falhas repetidas",
       "projectUnavailable": "Parado — projeto indisponível"
     }
+  },
+  "branchNaming": {
+    "label": "Nomes de branches para pull requests",
+    "inherit": "Usar padrões atuais",
+    "auto": "Automático",
+    "defaultHint": "Usa o modelo da origem para tickets importados e os nomes da Orkka para tarefas locais.",
+    "scope": "Aplica-se às novas branches em todos os repositórios. Tarefas locais usam a chave do projeto e o número da tarefa.",
+    "mapping": "Bugs usam hotfix. As outras tarefas usam feature. As etiquetas breaking, hotfix ou feature do ticket ou da tarefa têm prioridade, nessa ordem.",
+    "description": "Incluir uma descrição curta com base no título",
+    "preview": "Exemplos de branches",
+    "saveError": "Não foi possível salvar as configurações de branch. Tente novamente."
   },
   "pipelineSettings": {
     "saveError": "Não foi possível salvar as configurações. Tente de novo.",
@@ -473,6 +485,7 @@
     "autoSubmitHint": "Tickets novos vão direto para os agentes. O plano continua esperando sua aprovação, a menos que este projeto aprove planos automaticamente.",
     "pollLabel": "Buscar tickets a cada (segundos)",
     "branchLabel": "Modelo do nome da branch",
+    "branchOverride": "A configuração do projeto substitui este modelo. Selecione “Usar padrões atuais” em Geral para voltar a usá-lo.",
     "branchHint": "{type}, {key} e {slug} são preenchidos para cada ticket.",
     "enabled": "Ativado",
     "enabledHint": "Desativado mantém a configuração, mas para de pegar tickets.",
@@ -644,6 +657,7 @@
     "live": "Ao vivo"
   },
   "agentCard": {
+    "manualOnly": "Apenas atribuição manual",
     "allRepos": "Todos os repos",
     "tokens": "Tokens",
     "tasks": "Tarefas",

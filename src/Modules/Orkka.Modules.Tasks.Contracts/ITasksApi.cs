@@ -390,6 +390,9 @@ public interface ITasksApi
     /// <summary>Full scalar snapshot of a task, or null when it does not exist.</summary>
     Task<TaskSnapshot?> GetTaskSnapshotAsync(Ulid taskId, CancellationToken ct = default);
 
+    /// <summary>Original request and ticket identity before a cross-repo split rewrote task titles.</summary>
+    Task<TaskBranchSource?> GetCrossRepoBranchSourceAsync(Ulid groupId, CancellationToken ct = default);
+
     /// <summary>User-uploaded attachments of a task, oldest first, for agent-prompt injection.
     /// Attachments whose stored URL cannot be mapped back to a blob name are omitted.</summary>
     Task<IReadOnlyList<TaskAttachmentInfo>> ListTaskAttachmentsAsync(Ulid taskId, CancellationToken ct = default);

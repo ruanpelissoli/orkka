@@ -8,9 +8,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Orkka.IntegrationTests.Fixtures;
 using Orkka.IntegrationTests.Helpers;
 using Orkka.LocalRunner.Contracts;
+using Orkka.Modules.Execution.Orchestration;
+using Orkka.Modules.Projects.Contracts;
 using Orkka.Modules.Projects.Features.ProjectRepos;
 using Orkka.Modules.Projects.Features.Projects;
 using Orkka.Modules.Tasks.Contracts;
+using Orkka.Modules.Agents.Contracts;
+using Orkka.Modules.Agents.Features.Agents;
 using Orkka.Modules.Tasks.Features.TaskMessages;
 using Orkka.Modules.Tasks.Infrastructure;
 using Orkka.Modules.Trackers.Contracts;
@@ -300,6 +304,138 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         link.AssignedToOwner.Should().BeTrue();
     }
 
+    private async Task ConfigureBranchesAsync(Ulid projectId, string prefix, bool description)
+    {
+        var response = await _client.PatchAsJsonAsync($"/api/projects/{projectId}",
+            new UpdateProjectRequest(null, null, Settings: new ProjectSettingsDto(1, false,
+                BranchPrefix: prefix, IncludeBranchDescription: description)));
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Project_RejectsUnknownBranchPrefixes()
+    {
+        var (projectId, _, _) = await SeedSourceAsync();
+        var response = await _client.PatchAsJsonAsync($"/api/projects/{projectId}",
+            new UpdateProjectRequest(null, null, Settings: new ProjectSettingsDto(1, false, BranchPrefix: "../other")));
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task BranchSettings_KeepLocalKeysSourceDefaultsAndDistinctRetryBranches()
+    {
+        var (projectId, _, key) = await SeedSourceAsync();
+        using var scope = factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var trackers = sp.GetRequiredService<ITrackersApi>();
+        var tasks = sp.GetRequiredService<ITasksApi>();
+        var org = TestCurrentUser.TestOrgId;
+        var user = TestCurrentUser.TestUserId;
+        var source = (await trackers.SyncAsync(org, user, new TrackerSyncRequest([key], "laptop"))).Assignments.Single();
+        await trackers.ReportAsync(org, user, new TrackerTicketReport(source.ConfigId, "laptop", true, null,
+            DateTimeOffset.UtcNow, [Intake("COMPLIANCE-1234", "SHOP-1", Body("Add new field") with { Type = "Task" })]));
+        var id = await sp.GetRequiredService<TasksDbContext>().Tasks.Where(t => t.ProjectId == projectId)
+            .Select(t => t.Id).SingleAsync();
+        var task = (await tasks.GetTaskSnapshotAsync(id))!;
+        var project = (await sp.GetRequiredService<IProjectsApi>().GetProjectSummaryAsync(projectId))!;
+        Task<string> Branch(TaskSnapshot snapshot) =>
+            TaskBranchNaming.ResolveAsync(tasks, project, snapshot, () => Task.FromResult<string?>("custom/{key}"));
+
+        (await Branch(task)).Should().Be("custom/COMPLIANCE-1234");
+        var local = task with { ExternalKey = null, Title = "Add new field" };
+        (await Branch(local)).Should().Be($"orkka/{project.Key}-{task.Number}");
+
+        await ConfigureBranchesAsync(projectId, "auto", description: true);
+        project = (await sp.GetRequiredService<IProjectsApi>().GetProjectSummaryAsync(projectId))!;
+        (await Branch(task)).Should().Be("feature/COMPLIANCE-1234-add-new-field");
+        (await Branch(local)).Should().Be($"feature/{project.Key}-{task.Number}-add-new-field");
+        (await Branch(task with { ResetCount = 2 })).Should().Be("feature/COMPLIANCE-1234-add-new-field-r2");
+        (await Branch(task with { IsTrackerFollowUp = true })).Should().EndWith($"-follow-up-{task.Number}");
+    }
+
+    [Fact]
+    public async Task OneTicket_RoutesDatabaseApiFrontendAndInfrastructure_AndSharesTheLatestInterfaces()
+    {
+        var (projectId, repos, key) = await SeedSourceAsync(true, "stored-procedures", "api", "web", "infra");
+        await ConfigureBranchesAsync(projectId, "auto", description: true);
+        using var scope = factory.Services.CreateScope();
+        var agents = scope.ServiceProvider.GetRequiredService<IAgentsApi>();
+        var trackers = scope.ServiceProvider.GetRequiredService<ITrackersApi>();
+        var tasks = scope.ServiceProvider.GetRequiredService<ITasksApi>();
+        var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
+        var owner = TestCurrentUser.TestUserId;
+        var org = TestCurrentUser.TestOrgId;
+        var source = (await trackers.SyncAsync(org, owner,
+            new TrackerSyncRequest([key], "laptop"))).Assignments.Single();
+        var ack = await trackers.ReportAsync(org, owner, new TrackerTicketReport(
+            source.ConfigId, "laptop", true, null, DateTimeOffset.UtcNow, [Intake("SHOP-45", "SHOP-1",
+                Body("Extend invoice search and its API") with
+                {
+                    Type = "Story", Labels = [.. Enumerable.Range(1, 10).Select(n => $"tag{n}"), "hotfix"],
+                })]));
+        ack.Accepted.Should().BeTrue(ack.Error);
+        var proc = await db.Tasks.IgnoreQueryFilters().SingleAsync(t => t.ProjectId == projectId);
+        proc.CurrentLane = Lane.Developing;
+        proc.Status = Orkka.Modules.Tasks.Contracts.TaskStatus.Active;
+        await db.SaveChangesAsync();
+        var added = await _client.PostAsJsonAsync($"/api/tasks/{proc.Id}/repositories", new { repoIds = repos[1..] });
+        added.StatusCode.Should().Be(HttpStatusCode.NoContent, await added.Content.ReadAsStringAsync());
+        db.ChangeTracker.Clear();
+
+        var roster = await agents.ListAgentsAsync(projectId);
+        var sage = roster.Single(a => a.Role == AgentRole.DBA);
+        var atlas = roster.Single(a => a.Role == AgentRole.BackendDev);
+        var pixel = roster.Single(a => a.Role == AgentRole.FrontendDev);
+        var forge = roster.Single(a => a.Role == AgentRole.DevOps);
+        foreach (var (agent, repo) in new[] { (sage, repos[0]), (atlas, repos[1]), (pixel, repos[2]), (forge, repos[3]) })
+        {
+            var saved = await _client.PutAsJsonAsync($"/api/projects/{projectId}/agents/{agent.Id}",
+                new UpdateAgentRequest(null, null, null, null, RepoIds: [repo.ToString()]));
+            saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        }
+        roster = await agents.ListAgentsAsync(projectId);
+        var members = await db.Tasks.IgnoreQueryFilters().Where(t => t.ProjectId == projectId).OrderBy(t => t.Number).ToListAsync();
+        members.Should().HaveCount(4);
+        var (api, web, infra) = (members[1], members[2], members[3]);
+        var project = await scope.ServiceProvider.GetRequiredService<IProjectsApi>().GetProjectSummaryAsync(projectId);
+        foreach (var member in members)
+        {
+            var snapshot = (await tasks.GetTaskSnapshotAsync(member.Id))!;
+            var branch = await TaskBranchNaming.ResolveAsync(tasks, project, snapshot,
+                () => throw new InvalidOperationException("Project policy should override the source"));
+            branch.Should().Be("hotfix/SHOP-45-extend-invoice-search-and-its-api");
+        }
+        // Changing a project later cannot rename a checked-out branch or an existing PR.
+        var existing = (await tasks.GetTaskSnapshotAsync(web.Id))! with { BranchName = "custom/already-running" };
+        (await TaskBranchNaming.ResolveAsync(tasks, project, existing, () => throw new InvalidOperationException()))
+            .Should().Be(existing.BranchName);
+        DevAgentSelection.FindDevAgent(roster, web.RepoId)!.Id.Should().Be(pixel.Id);
+        DevAgentSelection.FindDevAgent(roster, infra.RepoId)!.Id.Should().Be(forge.Id);
+        DevAgentSelection.FindDevAgent(roster, proc.RepoId)!.Id.Should().Be(sage.Id);
+        DevAgentSelection.FindDevAgent(roster, api.RepoId)!.Id.Should().Be(atlas.Id);
+        var group = api.GroupId!.Value;
+        const string signature = "dbo.FindInvoices(@customerId bigint) returns Id, Amount";
+        await tasks.AppendGroupAsBuiltAsync(group, proc.Number, proc.Title, "dbo.FindInvoices(@customerId int)");
+        await tasks.SetApiSurfaceAsync(proc.Id, signature);
+        await tasks.AppendGroupAsBuiltAsync(group, proc.Number, proc.Title, signature);
+
+        var next = await tasks.GetGroupContractAsync(api.Id);
+        next!.Contract.Should().Contain(signature).And.NotContain("customerId int");
+        next.MemberSummaries.Should().HaveCount(3);
+        next.MemberSummaries.Should().Contain(s => s.Contains("stored-procedures") && s.Contains("Developing") && s.Contains("Sage"));
+        next.MemberSummaries.Should().Contain(s => s.Contains("Pixel"));
+        next.MemberSummaries.Should().Contain(s => s.Contains("Forge"));
+        next.OriginalRequest.Should().Be(proc.Description);
+        (await tasks.ListBlockerApiContractsAsync(api.Id)).Should().ContainSingle().Which.ApiSurface.Should().Be(signature);
+        const string endpoint = "GET /api/invoices returns Id, Amount";
+        await tasks.AppendGroupAsBuiltAsync(group, api.Number, api.Title, endpoint);
+        (await tasks.GetGroupContractAsync(web.Id))!.Contract.Should().Contain(endpoint).And.Contain(signature);
+        await tasks.AppendGroupAsBuiltAsync(group, web.Number, web.Title, "Route /invoices needs INVOICE_API_URL");
+        var deployment = await tasks.GetGroupContractAsync(infra.Id);
+        deployment!.Contract.Should().Contain("INVOICE_API_URL").And.Contain(endpoint).And.Contain(signature);
+        deployment.MemberSummaries.Should().NotContain(s => s.Contains("Forge"));
+    }
+
     [Fact]
     public async Task AnImportedTask_CanExpandInPlace_AndOnlyReportsTheWholeGroupPublishedAndMerged()
     {
@@ -519,10 +655,15 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
     /// releases the second, the second landing marks it ready — and write-back then moves the
     /// Story and both sub-tasks to Code Review together.
     /// </summary>
-    [Fact]
-    public async Task AStoryWithTwoSubTasks_LandsAsOneDraftThenReadyPullRequest_AndMovesAllThreeTicketsTogether()
+    [Theory]
+    [InlineData(false, "feature/SHOP-10-checkout-v2")]
+    [InlineData(true, "breaking/SHOP-10")]
+    public async Task AStoryWithTwoSubTasks_LandsAsOneDraftThenReadyPullRequest_AndMovesAllThreeTicketsTogether(
+        bool projectNaming, string expectedBranch)
     {
         var (projectId, repoIds, connectionKey) = await SeedSourceAsync(withEpic: false, "storefront");
+        if (projectNaming)
+            await ConfigureBranchesAsync(projectId, "auto", description: false);
         using var scope = factory.Services.CreateScope();
         var trackersDb = scope.ServiceProvider.GetRequiredService<TrackersDbContext>();
         var config = await trackersDb.ProjectConfigs.IgnoreQueryFilters().SingleAsync(c => c.ProjectId == projectId);
@@ -539,19 +680,21 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
             key, key, $"https://acme.atlassian.net/browse/{key}", null, $"h-{key}", Body(title), [],
             Status: "To Do", StatusCategory: "todo", AssignedToMe: true, InIntake: false, ParentKey: "SHOP-10", ParentType: "Story");
         var story = new TrackerTicket("SHOP-10", "10010", "https://acme.atlassian.net/browse/SHOP-10", null, "h-10",
-            Body("Checkout v2") with { Type = "Story" }, [],
+            Body("Checkout v2") with { Type = "Story", Labels = ["breaking"] }, [],
             Status: "To Do", StatusCategory: "todo", AssignedToMe: true, InIntake: true, ChildKeys: ["SHOP-11", "SHOP-12"]);
 
+        TrackerTicket[] tickets = [Child("SHOP-12", "Pay"), story, Child("SHOP-11", "Cart")];
+        var preview = await trackers.PreviewIntakeAsync(projectId, tickets);
+        preview!.Stories.Should().ContainSingle().Which.Branch.Should().Be(expectedBranch);
         var ack = await trackers.ReportAsync(TestCurrentUser.TestOrgId, TestCurrentUser.TestUserId,
-            new TrackerTicketReport(assignment.ConfigId, "laptop-runner", true, null, DateTimeOffset.UtcNow,
-                [Child("SHOP-12", "Pay"), story, Child("SHOP-11", "Cart")]));
+            new TrackerTicketReport(assignment.ConfigId, "laptop-runner", true, null, DateTimeOffset.UtcNow, tickets));
         ack.Accepted.Should().BeTrue(ack.Error);
 
         var tasksDb = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
         var group = await tasksDb.TaskGroups.IgnoreQueryFilters().AsNoTracking().Include(g => g.Branches)
             .SingleAsync(g => g.ProjectId == projectId);
         group.Kind.Should().Be(TaskGroupKind.Story);
-        group.BranchName.Should().StartWith("feature/SHOP-10");
+        group.BranchName.Should().Be(expectedBranch);
         group.Branches.Should().ContainSingle().Which.RepoId.Should().Be(repoIds[0]);
         var members = await tasksDb.Tasks.IgnoreQueryFilters().AsNoTracking()
             .Where(t => t.GroupId == group.Id).OrderBy(t => t.StoryOrder).ToListAsync();
@@ -588,7 +731,7 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         }
 
         await LandAsync(members[0], "1111111111111111111111111111111111111111");
-        git.Drafts.Should().ContainSingle();
+        git.Drafts.Should().ContainSingle().Which.Should().Be(expectedBranch);
         git.Readied.Should().BeEmpty();
         (await tasksApi.GetTasksWithUnmetDependenciesAsync([members[1].Id])).Should().NotContain(members[1].Id,
             "the first sub-task passed review and is on the shared branch");

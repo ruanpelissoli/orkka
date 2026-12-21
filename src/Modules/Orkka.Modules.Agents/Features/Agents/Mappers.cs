@@ -20,7 +20,7 @@ internal static class Mappers
             entity.Avatar,
             entity.Model,
             entity.ReasoningEffort,
-            entity.SystemPrompt,
+            entity.EffectivePrompt(),
             entity.UserInstructions,
             entity.IsDefault,
             entity.TotalTokensIn,

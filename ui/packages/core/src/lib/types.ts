@@ -450,6 +450,9 @@ export interface TicketRule {
 }
 
 export interface ProjectSettings {
+  /** A null prefix keeps the ticket source template and Orkka's local task names. */
+  branchPrefix?: "auto" | "feature" | "hotfix" | "breaking" | null;
+  includeBranchDescription?: boolean;
   ticketRules?: TicketRule[] | null;
   scheduledIntake?: boolean;
   holdExternalBlockers?: boolean;
@@ -1780,6 +1783,7 @@ export interface TaskForecast {
 
 /** Everything the create form knows that moves the estimate. */
 export interface DraftForecastRequest {
+  repoId?: string;
   type?: TaskTypeKey;
   model?: string;
   assignedAgentId?: string;
