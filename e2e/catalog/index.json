@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T19:59:48.891Z",
+  "generatedAt": "2026-12-21T21:30:48.832Z",
   "counts": {
     "total": 770,
     "files": 38,
@@ -5980,7 +5980,7 @@
       "area": "TSK",
       "title": "Query task forecasts",
       "file": "catalog/21-tasks.md",
-      "line": 965,
+      "line": 966,
       "priority": "P3",
       "modes": [
         "all"
@@ -6000,7 +6000,7 @@
       "area": "TSK",
       "title": "Return 403 for task writes without the matching permission",
       "file": "catalog/21-tasks.md",
-      "line": 982,
+      "line": 983,
       "priority": "P1",
       "modes": [
         "all"
@@ -6026,7 +6026,7 @@
       "area": "TSK",
       "title": "List waiting items in the inbox",
       "file": "catalog/21-tasks.md",
-      "line": 1008,
+      "line": 1009,
       "priority": "P1",
       "modes": [
         "all"
@@ -6048,7 +6048,7 @@
       "area": "TSK",
       "title": "Create notifications when a task starts waiting on a human",
       "file": "catalog/21-tasks.md",
-      "line": 1030,
+      "line": 1031,
       "priority": "P1",
       "modes": [
         "hybrid-repo"
@@ -6073,7 +6073,7 @@
       "area": "TSK",
       "title": "Follow the Agent Activity feed while a run streams",
       "file": "catalog/21-tasks.md",
-      "line": 1053,
+      "line": 1054,
       "priority": "P1",
       "modes": [
         "hybrid-repo"
@@ -6097,7 +6097,7 @@
       "area": "TSK",
       "title": "Update the live working-tree diff via WorkspaceChanged",
       "file": "catalog/21-tasks.md",
-      "line": 1077,
+      "line": 1078,
       "priority": "P2",
       "modes": [
         "hybrid-repo"
@@ -6123,7 +6123,7 @@
       "area": "TSK",
       "title": "Spend checkpoint endpoints refuse a task that is not at a checkpoint",
       "file": "catalog/21-tasks.md",
-      "line": 1101,
+      "line": 1102,
       "priority": "P2",
       "modes": [
         "all"
@@ -6144,7 +6144,7 @@
       "area": "TSK",
       "title": "Extend a submitted ticket across repositories",
       "file": "catalog/21-tasks.md",
-      "line": 1117,
+      "line": 1118,
       "priority": "P1",
       "modes": [
         "all"
@@ -6168,7 +6168,7 @@
       "area": "TSK",
       "title": "Check the delivery report and respond to review feedback",
       "file": "catalog/21-tasks.md",
-      "line": 1139,
+      "line": 1140,
       "priority": "P1",
       "modes": [
         "all"

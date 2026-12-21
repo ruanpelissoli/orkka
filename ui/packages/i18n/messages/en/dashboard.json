@@ -2583,6 +2583,14 @@
     "error": "Could not add repositories. Refresh the task and try again."
   },
   "taskGroup": {
+    "status": {
+      "Splitting": "Splitting",
+      "Active": "Active",
+      "AwaitingMerge": "Awaiting merge",
+      "Merged": "Merged",
+      "PartiallyMerged": "Partially merged",
+      "Cancelled": "Cancelled"
+    },
     "title": "Cross-repo task",
     "crossRepo": "Cross-repo",
     "merged": "Merged",

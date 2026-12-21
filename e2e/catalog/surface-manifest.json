@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-21T19:59:42.317Z",
+  "generatedAt": "2026-12-21T21:30:37.471Z",
   "sources": {
     "ui": {
       "path": "C:\\Projects\\orkka\\orkka\\ui",
-      "sha": "d559924763df"
+      "sha": "3ba9d85d5cd3"
     },
     "api": {
       "path": "C:\\Projects\\orkka\\orkka",
-      "sha": "d559924763df"
+      "sha": "3ba9d85d5cd3"
     }
   },
   "uiPages": [
@@ -2821,7 +2821,7 @@
         "workspaces"
       ]
     },
-    "leafCount": 2659
+    "leafCount": 2665
   },
   "counts": {
     "uiPages": 42,

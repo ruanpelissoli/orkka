@@ -585,9 +585,9 @@ function TaskDetailLive({
                 </span>
               </div>
             )}
-            <div className="flex justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <span className="text-gray-400">{t("taskDetailLive.repository")}</span>
-              <span className="text-gray-300 text-xs">
+              <span className="min-w-0 text-xs text-gray-300 [overflow-wrap:anywhere]">
                 {localTask.repoName ?? "—"}
               </span>
             </div>

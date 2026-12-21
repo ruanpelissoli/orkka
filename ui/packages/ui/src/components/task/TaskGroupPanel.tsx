@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "use-intl";
-import { Link } from "@/i18n/navigation";
+import { TaskGroupMemberRow } from "./TaskGroupMemberRow";
 import { cn } from "@/lib/utils";
 import { GlassCard } from "@/components/ui";
 import { api } from "@/lib/api";
 import { getDataVersion, subscribeDataRefresh } from "@/lib/data-refresh";
 import { useClientApi } from "@/hooks/use-client-api";
-import type { TaskGroup, TaskGroupMember } from "@/lib/types";
+import type { TaskGroup } from "@/lib/types";
 import { StoryPanel } from "./StoryPanel";
 
 /**
@@ -25,53 +25,8 @@ interface TaskGroupPanelProps {
   groupId: string | null | undefined;
   projectId: string;
   canEdit: boolean;
-  /** The task being viewed — a Story marks it as "this one". */
+  /** The task being viewed in the modal or detail page. */
   currentTaskId?: string | null;
-}
-
-function MemberRow({ member, projectId }: { member: TaskGroupMember; projectId: string }) {
-  const t = useTranslations("dashboard.taskGroup");
-
-  // Three states worth telling apart, because each needs a different response: landed, never
-  // going to land on its own, still on its way.
-  const stuck = member.prClosed || member.mergeFailureReason !== null;
-
-  return (
-    <li className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.03]">
-      <span
-        className="h-2 w-2 shrink-0 rounded-full"
-        style={{ backgroundColor: member.repoColor ?? "#6b7280" }}
-        aria-hidden
-      />
-      <Link
-        href={`/p/${projectId}/tasks/${member.number}`}
-        className="min-w-0 flex-1"
-        title={member.title}
-      >
-        <span className="font-mono text-xs text-gray-400">{member.code}</span>
-        <span className="ml-1.5 text-xs text-gray-300 transition-colors hover:text-white">
-          {member.title}
-        </span>
-      </Link>
-
-      {member.repoName && (
-        <span className="shrink-0 text-label text-gray-400">{member.repoName}</span>
-      )}
-
-      <span
-        className={cn(
-          "shrink-0 rounded-full px-2 py-0.5 text-label",
-          member.isMerged
-            ? "bg-emerald-500/10 text-emerald-300"
-            : stuck
-              ? "bg-red-500/10 text-red-300"
-              : "bg-white/[0.06] text-gray-300"
-        )}
-      >
-        {member.isMerged ? t("merged") : stuck ? t("stuck") : member.currentLane}
-      </span>
-    </li>
-  );
 }
 
 function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGroupPanelProps) {
@@ -151,15 +106,12 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
   };
 
   return (
-    <GlassCard padding="md">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h4 className="text-label">{t("title")}</h4>
-          <p className="mt-0.5 text-sm text-gray-300">{group.title}</p>
-        </div>
+    <GlassCard padding="md" className="[overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <h4 className="text-label">{t("title")}</h4>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-label",
+            "max-w-full rounded-full px-2 py-0.5 text-xs font-medium",
             group.status === "Merged"
               ? "bg-emerald-500/10 text-emerald-300"
               : group.status === "PartiallyMerged"
@@ -167,9 +119,10 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
                 : "bg-white/[0.06] text-gray-300"
           )}
         >
-          {group.status}
+          {t(`status.${group.status}`)}
         </span>
       </div>
+      <p className="mt-1.5 mb-3 text-sm font-medium text-gray-200">{group.title}</p>
 
       {/* The honest caveat, stated where the consequence lands rather than in a doc nobody
           opens: a merged pull request cannot be un-merged, so a group can genuinely end up
@@ -180,9 +133,14 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
         </p>
       )}
 
-      <ul className="space-y-0.5">
+      <ul className="space-y-2">
         {group.members.map((member) => (
-          <MemberRow key={member.id} member={member} projectId={projectId} />
+          <TaskGroupMemberRow
+            key={member.id}
+            member={member}
+            projectId={projectId}
+            current={member.id === currentTaskId}
+          />
         ))}
       </ul>
 
@@ -201,7 +159,7 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
               </p>
               <p className="mt-1 text-xs text-gray-300">{request.reason}</p>
               {canEdit && (
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
                     disabled={resolving !== null}
@@ -236,7 +194,7 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
       )}
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-label">{t("contract")}</span>
           {canEdit && !settled && !editing && (
             <button
@@ -255,17 +213,18 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
         {editing ? (
           <div className="space-y-2">
             <textarea
+              aria-label={t("contract")}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               rows={12}
               className={cn(
-                "w-full rounded-xl px-3 py-2 font-mono text-xs text-gray-100",
+                "w-full resize-y rounded-xl px-3 py-2 font-mono text-xs text-gray-100 [overflow-wrap:anywhere]",
                 "bg-white/[0.03] border border-white/[0.06]",
                 "focus:bg-white/[0.06] focus:border-primary-500/50 focus:outline-none"
               )}
             />
             <p className="text-xs text-gray-400">{t("editHint")}</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleSave}
@@ -285,7 +244,7 @@ function TaskGroupPanel({ groupId, projectId, canEdit, currentTaskId }: TaskGrou
             </div>
           </div>
         ) : group.contract ? (
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-white/[0.02] px-3 py-2 font-mono text-xs text-gray-300">
+          <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-white/[0.02] px-3 py-2 font-mono text-xs text-gray-300">
             {group.contract}
           </pre>
         ) : (

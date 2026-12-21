@@ -952,12 +952,13 @@ refs:
 ```
 **Preconditions**: task created with `spansRepoIds` (TSK-009) so a group exists.
 **Steps**:
-1. Open the task; read the "Cross-repo task" card (members, status pill, "Agreed contract").
+1. Open the task modal on desktop and at 320px wide. Include a long repository name, a member in Pending Questions and a contract with a long unbroken identifier.
 2. Click "Edit", type a contract, click "Save"; click "Edit" then "Cancel".
 3. `POST …/task-groups/{id}/repo-requests {repoName, reason}` then approve it in the card with "Add it".
 4. `PATCH …/task-groups/{id} {contract:"x"}` on a Merged/Cancelled group.
 **Expected**:
-- Save → `PATCH …/task-groups/{id} {contract}` 200; the contract renders in monospace.
+- Each member link spans the available row. The current task is highlighted. Titles, repository names, status badges, requests and contract text wrap without overlap or horizontal scrolling.
+- Saving sends `PATCH …/task-groups/{id} {contract}` and returns 200. The contract renders in monospace.
 - The pending request row "An agent asked to add {repo} to this task." offers "Add it" / "Decline"; approving adds a member.
 - Step 4 → 400 "This cross-repo task has already settled, so its contract can't be changed."
 **Notes**: ordinary tasks render no panel.

@@ -2583,6 +2583,14 @@
     "error": "No se pudieron añadir los repositorios. Actualiza la tarea e inténtalo de nuevo."
   },
   "taskGroup": {
+    "status": {
+      "Splitting": "Dividiendo",
+      "Active": "Activa",
+      "AwaitingMerge": "Pendiente de fusión",
+      "Merged": "Fusionada",
+      "PartiallyMerged": "Fusionada parcialmente",
+      "Cancelled": "Cancelada"
+    },
     "title": "Tarea entre repositorios",
     "crossRepo": "Entre repos",
     "merged": "Fusionada",

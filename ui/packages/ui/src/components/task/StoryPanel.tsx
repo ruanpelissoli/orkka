@@ -1,8 +1,8 @@
 import { useTranslations } from "use-intl";
-import { Link } from "@/i18n/navigation";
+import { TaskGroupMemberRow } from "./TaskGroupMemberRow";
 import { cn } from "@/lib/utils";
 import { GlassCard } from "@/components/ui";
-import type { TaskGroup, TaskGroupBranch, TaskGroupMember } from "@/lib/types";
+import type { TaskGroup, TaskGroupBranch } from "@/lib/types";
 
 /**
  * A tracker Story, seen whole: its sub-tasks in order (landed / this one / pending), the one
@@ -15,15 +15,6 @@ interface StoryPanelProps {
   projectId: string;
   currentTaskId?: string | null;
 }
-
-/** "landed" once the member's work is on the shared branch (it passed review). */
-function memberState(member: TaskGroupMember, currentTaskId?: string | null): "landed" | "current" | "pending" {
-  if (member.isMerged) return "landed";
-  if (member.id === currentTaskId) return "current";
-  return "pending";
-}
-
-const MARKERS = { landed: "✓", current: "▶", pending: "○" } as const;
 
 function PullRequestRow({ branch }: { branch: TaskGroupBranch }) {
   const t = useTranslations("dashboard.taskGroup");
@@ -39,14 +30,14 @@ function PullRequestRow({ branch }: { branch: TaskGroupBranch }) {
             : null;
 
   return (
-    <li className="flex items-center gap-2 text-xs" data-testid="story-pr">
-      {branch.repoName && <span className="shrink-0 text-gray-400">{branch.repoName}</span>}
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid="story-pr">
+      {branch.repoName && <span className="w-full text-gray-400">{branch.repoName}</span>}
       {branch.prUrl ? (
         <a
           href={branch.prUrl}
           target="_blank"
           rel="noreferrer"
-          className="min-w-0 flex-1 truncate text-primary-300 hover:text-primary-200"
+          className="min-w-0 grow basis-36 text-primary-300 hover:text-primary-200"
         >
           {branch.prUrl}
         </a>
@@ -58,7 +49,7 @@ function PullRequestRow({ branch }: { branch: TaskGroupBranch }) {
       {label && branch.prUrl && (
         <span
           className={cn(
-            "shrink-0 rounded-full px-2 py-0.5 text-label",
+            "max-w-full rounded-full px-2 py-0.5 font-medium",
             branch.prState === "ready" || branch.prState === "merged"
               ? "bg-emerald-500/10 text-emerald-300"
               : branch.prState === "closed"
@@ -79,7 +70,7 @@ function StoryPanel({ group, projectId, currentTaskId }: StoryPanelProps) {
   const branches = group.branches ?? [];
 
   return (
-    <GlassCard padding="md" data-testid="story-panel">
+    <GlassCard padding="md" className="[overflow-wrap:anywhere]" data-testid="story-panel">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="text-label">{t("storyTitle")}</h4>
@@ -100,42 +91,16 @@ function StoryPanel({ group, projectId, currentTaskId }: StoryPanelProps) {
       </div>
       <p className="mb-3 text-xs text-gray-400">{t("storyIntro")}</p>
 
-      <ol className="space-y-0.5">
-        {members.map((member) => {
-          const state = memberState(member, currentTaskId);
-          return (
-            <li
-              key={member.id}
-              data-testid="story-member"
-              data-state={state}
-              className={cn(
-                "flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.03]",
-                state === "current" && "bg-primary-500/[0.06]"
-              )}
-            >
-              <span
-                className={cn(
-                  "w-4 shrink-0 text-center text-xs",
-                  state === "landed" ? "text-emerald-300" : state === "current" ? "text-primary-300" : "text-gray-400"
-                )}
-                aria-label={
-                  state === "landed" ? t("storyLanded") : state === "current" ? t("storyCurrent") : t("storyPending")
-                }
-                role="img"
-              >
-                {MARKERS[state]}
-              </span>
-              <Link href={`/p/${projectId}/tasks/${member.number}`} className="min-w-0 flex-1" title={member.title}>
-                <span className="font-mono text-xs text-gray-400">{member.code}</span>
-                <span className="ml-1.5 text-xs text-gray-300 transition-colors hover:text-white">{member.title}</span>
-              </Link>
-              {member.repoName && <span className="shrink-0 text-label text-gray-400">{member.repoName}</span>}
-              <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-label text-gray-300">
-                {state === "landed" ? t("storyLanded") : member.currentLane}
-              </span>
-            </li>
-          );
-        })}
+      <ol className="space-y-2">
+        {members.map((member) => (
+          <TaskGroupMemberRow
+            key={member.id}
+            member={member}
+            projectId={projectId}
+            current={member.id === currentTaskId}
+            story
+          />
+        ))}
       </ol>
 
       {group.branchName && (

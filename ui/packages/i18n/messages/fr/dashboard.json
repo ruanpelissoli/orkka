@@ -2583,6 +2583,14 @@
     "error": "Impossible d’ajouter les dépôts. Actualisez la tâche et réessayez."
   },
   "taskGroup": {
+    "status": {
+      "Splitting": "Découpage",
+      "Active": "En cours",
+      "AwaitingMerge": "En attente de fusion",
+      "Merged": "Fusionnée",
+      "PartiallyMerged": "Fusion partielle",
+      "Cancelled": "Annulée"
+    },
     "title": "Tâche multi-dépôts",
     "crossRepo": "Multi-dépôts",
     "merged": "Fusionnée",

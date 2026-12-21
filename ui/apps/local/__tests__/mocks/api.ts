@@ -71,6 +71,11 @@ export const mockApi = {
     accept: vi.fn().mockResolvedValue({}),
     forecast: vi.fn().mockResolvedValue(null),
   },
+  taskGroups: {
+    get: vi.fn().mockResolvedValue(null),
+    resolveRepoRequest: vi.fn().mockResolvedValue(undefined),
+    updateContract: vi.fn().mockResolvedValue(undefined),
+  },
   tasks: {
     extendRepositories: vi.fn(),
     list: vi.fn().mockResolvedValue([]),

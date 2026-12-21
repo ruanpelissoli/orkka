@@ -2583,6 +2583,14 @@
     "error": "Repositorys konnten nicht hinzugefügt werden. Aktualisiere die Aufgabe und versuche es erneut."
   },
   "taskGroup": {
+    "status": {
+      "Splitting": "Wird aufgeteilt",
+      "Active": "Aktiv",
+      "AwaitingMerge": "Wartet auf Merge",
+      "Merged": "Zusammengeführt",
+      "PartiallyMerged": "Teilweise zusammengeführt",
+      "Cancelled": "Abgebrochen"
+    },
     "title": "Repository-übergreifende Aufgabe",
     "crossRepo": "Repo-übergreifend",
     "merged": "Gemergt",

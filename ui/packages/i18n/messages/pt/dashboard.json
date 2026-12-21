@@ -2583,6 +2583,14 @@
     "error": "Não foi possível adicionar os repositórios. Atualize a tarefa e tente novamente."
   },
   "taskGroup": {
+    "status": {
+      "Splitting": "Dividindo",
+      "Active": "Ativa",
+      "AwaitingMerge": "Aguardando merge",
+      "Merged": "Integrada",
+      "PartiallyMerged": "Parcialmente integrada",
+      "Cancelled": "Cancelada"
+    },
     "title": "Tarefa entre repositórios",
     "crossRepo": "Entre repos",
     "merged": "Integrada",
