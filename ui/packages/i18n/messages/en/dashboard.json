@@ -1609,7 +1609,7 @@
     "keepRunning": "Keep running",
     "keepRunningHint": "Start the app whenever you open this project, and keep it up so every merge shows in the tab you left open.",
     "restartsOnMerge": "Restarts on merge",
-    "manifestSource": "Commands come from the repository's orkka.json"
+    "localPlayFile": "Run saves your selection in Orkka’s local data folder, outside your repositories."
   },
   "settingsNav": {
     "title": "Settings",
@@ -1815,7 +1815,7 @@
     },
     "commands": {
       "title": "Repository commands",
-      "intro": "Commands a repository asks to run that are not in its orkka.json on the default branch wait for your approval. Approving happens in a terminal on this machine, never from this page.",
+      "intro": "Review and approve repository commands in a terminal on this machine.",
       "listHint": "See what is waiting:",
       "approveHint": "Allow one command for one repository:"
     }
@@ -2809,7 +2809,6 @@
       "reposFound": "{count, plural, one {# repository} other {# repositories}} in the project.",
       "repoMissing": "{repo} is no longer in the base folder.",
       "commandApproved": "{repo}: the {kind} command is approved on this machine.",
-      "commandDeclared": "{repo}: the {kind} command is declared in orkka.json.",
       "commandNeedsApproval": "{repo}: the {kind} command waits for your approval on this machine — until then it does not run.",
       "commandUnchecked": "{repo}: the {kind} command could not be checked on this machine.",
       "runnerOffline": "Your runner is offline.",
@@ -2842,10 +2841,9 @@
       "noRepos": "This project has no repository yet — add one on the Repos page.",
       "addRepos": "Open the Repos page",
       "commandsOffline": "Your runner is offline, so the commands could not be checked on this machine.",
-      "runContractTitle": "Run contract (orkka.json)",
-      "runContractManifest": "orkka.json declares {count, plural, one {# run target} other {# run targets}}: the Run button and QA start the app from it.",
-      "runContractDetected": "{count, plural, one {# run target was} other {# run targets were}} detected for the Run button. Dev agents add an orkka.json to a repository that has none on their first task.",
-      "runContractNone": "No orkka.json yet. Dev agents add one to each repository on their first task; until then QA starts the app from the run command above.",
+      "runContractTitle": "Run targets",
+      "runContractDetected": "{count, plural, one {# run target is} other {# run targets are}} saved locally.",
+      "runContractNone": "Use Detect in the Run panel to find targets when you want to start the app.",
       "saved": "Saved.",
       "saveFailed": "Could not save the repository.",
       "saving": "Saving…",
@@ -2860,7 +2858,7 @@
       "cliAccountHint": "The {cli} account that opens this repository’s pull requests. Empty = the active one.",
       "noCliHint": "Orkka has no CLI for this forge: the branch is pushed, the pull request is yours to open.",
       "cliAccountPlaceholder": "Active account",
-      "commandsHint": "Each command runs on your machine only when the repository’s orkka.json declares it or you approve it there. Empty = the repository’s orkka.json, if any.",
+      "commandsHint": "Approve commands on this machine before running them. Leave fields empty if the repository needs no command.",
       "command": {
         "setup": "Setup (once per task copy)",
         "check": "Check (lint, typecheck, tests after every dev run)",
@@ -2868,7 +2866,6 @@
         "qaRun": "Run (how QA starts the app)"
       },
       "commandApproved": "Approved on this machine.",
-      "commandDeclared": "Declared in orkka.json — runs without approval.",
       "commandNeedsApproval": "Waits for your approval. In a terminal on this machine: {command}",
       "commandUnchecked": "Could not be checked on this machine.",
       "secretsHint": "Never put secrets here: a setup command runs on your machine and can copy your own .env."

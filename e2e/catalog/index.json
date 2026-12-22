@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T00:36:18.743Z",
+  "generatedAt": "2026-12-22T01:15:05.942Z",
   "counts": {
     "total": 771,
     "files": 38,
@@ -2211,7 +2211,7 @@
     {
       "id": "PSU-006",
       "area": "PSU",
-      "title": "The command check: declared, approved or waiting — with the exact approve command",
+      "title": "Check approved and pending commands during setup",
       "file": "catalog/15-project-setup.md",
       "line": 96,
       "priority": "P0",
@@ -7109,7 +7109,7 @@
     {
       "id": "RDK-004",
       "area": "RDK",
-      "title": "Detect run targets from the fixture's orkka.json",
+      "title": "Detect targets and record an explicit Play request outside the repository",
       "file": "catalog/24-run-dock.md",
       "line": 64,
       "priority": "P0",
@@ -14683,7 +14683,7 @@
     {
       "id": "RUN-032",
       "area": "RUN",
-      "title": "A command declared in orkka.json on the default branch runs without approval",
+      "title": "A legacy repository configuration cannot approve a command",
       "file": "catalog/45-runner.md",
       "line": 455,
       "priority": "P0",
@@ -14706,7 +14706,7 @@
     {
       "id": "RUN-033",
       "area": "RUN",
-      "title": "orkka.json on a task branch never vouches for a command",
+      "title": "Task workspaces exclude local Play files from Git staging",
       "file": "catalog/45-runner.md",
       "line": 474,
       "priority": "P1",

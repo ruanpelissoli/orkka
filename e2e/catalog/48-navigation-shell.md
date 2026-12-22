@@ -217,7 +217,7 @@ refs:
   - orkka-ui:packages/ui/src/components/ui/FloatingDock.tsx
   - orkka-ui:/p/[projectId]/documents
 ```
-**Preconditions**: runner online with `app-run`; project with a repo containing `orkka.json`.
+**Preconditions**: Runner online with `app-run` and a project with saved run targets.
 **Steps**:
 1. Open `/p/{slug}/documents`.
 **Expected**:

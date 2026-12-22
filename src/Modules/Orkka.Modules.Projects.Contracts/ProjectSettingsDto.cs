@@ -56,8 +56,6 @@ public sealed record ProjectSettingsDto(
     // Keep the app running: when the user opens the project and nothing of it is running,
     // start its auto-select run targets on their machine. What turns "press Run and wait"
     // into "the app is always up, and every merge is visible in the tab you left open".
-    // Null = not decided; the Run dock treats it as on for projects Orkka bootstrapped
-    // (they ship with a run manifest) and off for repos the user brought.
     bool? AutoRunOnOpen = null,
     // Board tidying (opt-in, off by default): a task that has stood in Done for two weeks is
     // archived automatically — the same write the Archive button makes by hand. The window

@@ -5,8 +5,7 @@ using Orkka.LocalRunner.Commands;
 /// <summary>
 /// `./orkka commands [list|approve|revoke]` — the developer's say over which repository
 /// commands this machine runs. Orkka runs a repo's setup/check/build commands and run targets
-/// only when the repository's orkka.json declares them on its default branch, or the developer
-/// approved them here. Approval happens at this terminal and nowhere else.
+/// only after local approval at this terminal.
 /// </summary>
 public static class CommandsCommand
 {
@@ -17,7 +16,7 @@ public static class CommandsCommand
                                          (shows it in full and asks; --yes skips the question)
         ./orkka commands revoke <id>     forget an approval (or a pending request)
 
-        Commands declared in a repository's orkka.json on its default branch never need approval.
+        Review and approve repository commands on this machine before they run.
         """;
 
     public static int Run(string[] args, string? orkkaRoot = null, TextReader? input = null)
@@ -55,7 +54,6 @@ public static class CommandsCommand
         if (pending.Count == 0 && approved.Count == 0)
         {
             Console.WriteLine("No repository commands have been asked for or approved on this machine.");
-            Console.WriteLine("Commands in a repository's orkka.json on its default branch run without approval.");
             return;
         }
 

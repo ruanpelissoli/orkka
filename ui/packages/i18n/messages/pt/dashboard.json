@@ -1609,7 +1609,7 @@
     "keepRunning": "Manter rodando",
     "keepRunningHint": "Inicia o app sempre que você abrir este projeto e o mantém no ar, para que cada merge apareça na aba que você deixou aberta.",
     "restartsOnMerge": "Reinicia ao fazer merge",
-    "manifestSource": "Os comandos vêm do orkka.json do repositório"
+    "localPlayFile": "Ao executar, sua seleção é salva na pasta de dados local do Orkka, fora dos repositórios."
   },
   "settingsNav": {
     "title": "Configurações",
@@ -1815,7 +1815,7 @@
     },
     "commands": {
       "title": "Comandos de repositório",
-      "intro": "Comandos que um repositório pede para executar e que não estão no orkka.json do branch padrão aguardam sua aprovação. A aprovação acontece em um terminal nesta máquina, nunca por esta página.",
+      "intro": "Revise e aprove os comandos dos repositórios em um terminal nesta máquina.",
       "listHint": "Veja o que está aguardando:",
       "approveHint": "Permita um comando para um repositório:"
     }
@@ -2809,7 +2809,6 @@
       "reposFound": "{count, plural, one {# repositório} other {# repositórios}} no projeto.",
       "repoMissing": "{repo} não está mais na pasta base.",
       "commandApproved": "{repo}: o comando {kind} está aprovado nesta máquina.",
-      "commandDeclared": "{repo}: o comando {kind} está declarado no orkka.json.",
       "commandNeedsApproval": "{repo}: o comando {kind} aguarda sua aprovação nesta máquina — até lá ele não roda.",
       "commandUnchecked": "{repo}: o comando {kind} não pôde ser verificado nesta máquina.",
       "runnerOffline": "Seu runner está offline.",
@@ -2842,10 +2841,9 @@
       "noRepos": "Este projeto ainda não tem repositório — adicione um na página Repositórios.",
       "addRepos": "Abrir a página Repositórios",
       "commandsOffline": "Seu runner está offline, então os comandos não puderam ser verificados nesta máquina.",
-      "runContractTitle": "Contrato de execução (orkka.json)",
-      "runContractManifest": "O orkka.json declara {count, plural, one {# alvo de execução} other {# alvos de execução}}: o botão Executar e o QA iniciam o app a partir dele.",
-      "runContractDetected": "{count, plural, one {# alvo de execução foi detectado} other {# alvos de execução foram detectados}} para o botão Executar. Os agentes de desenvolvimento adicionam um orkka.json ao repositório que não tem na primeira tarefa.",
-      "runContractNone": "Ainda não há orkka.json. Os agentes de desenvolvimento adicionam um a cada repositório na primeira tarefa; até lá o QA inicia o app pelo comando de execução acima.",
+      "runContractTitle": "Destinos de execução",
+      "runContractDetected": "{count, plural, one {# destino de execução salvo} other {# destinos de execução salvos}} localmente.",
+      "runContractNone": "Use Detectar no painel de execução para encontrar os destinos ao iniciar o aplicativo.",
       "saved": "Salvo.",
       "saveFailed": "Não foi possível salvar o repositório.",
       "saving": "Salvando…",
@@ -2860,7 +2858,7 @@
       "cliAccountHint": "A conta do {cli} que abre os pull requests deste repositório. Vazio = a conta ativa.",
       "noCliHint": "O Orkka não tem CLI para esta forja: o branch é enviado e você abre o pull request.",
       "cliAccountPlaceholder": "Conta ativa",
-      "commandsHint": "Cada comando roda na sua máquina somente quando o orkka.json do repositório o declara ou você o aprova lá. Vazio = o orkka.json do repositório, se houver.",
+      "commandsHint": "Aprove os comandos nesta máquina antes de executá-los. Deixe os campos vazios se o repositório não precisar de comandos.",
       "command": {
         "setup": "Preparação (uma vez por cópia de tarefa)",
         "check": "Verificação (lint, typecheck e testes após cada execução de desenvolvimento)",
@@ -2868,7 +2866,6 @@
         "qaRun": "Execução (como o QA inicia o app)"
       },
       "commandApproved": "Aprovado nesta máquina.",
-      "commandDeclared": "Declarado no orkka.json — roda sem aprovação.",
       "commandNeedsApproval": "Aguarda sua aprovação. Num terminal desta máquina: {command}",
       "commandUnchecked": "Não pôde ser verificado nesta máquina.",
       "secretsHint": "Nunca coloque segredos aqui: um comando de preparação roda na sua máquina e pode copiar o seu próprio .env."

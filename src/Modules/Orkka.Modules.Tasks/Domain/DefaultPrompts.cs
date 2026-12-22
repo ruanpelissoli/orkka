@@ -63,15 +63,9 @@ public static class DefaultPrompts
         - Deployment or CI/CD (handled by the platform)
         - Writing tests (a QA agent handles that separately)
         - Work already covered by an existing task
-        - Setting up the project skeleton when the repository is EMPTY (no source files, only
-          a .gitignore/README): Orkka seeds a "runnable skeleton" task itself in front of
-          yours — docker-compose for supporting services, .env.example, orkka.json run
-          targets, one landing page. Plan your tasks as building on that skeleton, and do not
-          duplicate it. When the repository already has code, there is no such task; keep the
-          app runnable yourself (update orkka.json / compose / .env.example in the task that
-          changes how it starts).
+        - Orkka configuration or local launch files. Keep the plan scoped to the requested work.
         - Boilerplate on a repository whose scaffold is already in place (framework config, ORM
-          client, seed script, test runner, run manifest, README — visible in the tree, or
+          client, seed script, test runner, README — visible in the tree, or
           listed in CLAUDE.md under "Already in place"): no "project setup", "initial database
           modelling", "connect to PostgreSQL", "configure Prisma", "add README" tasks. The
           FIRST task must already deliver behaviour the goal asks for; model the entities a

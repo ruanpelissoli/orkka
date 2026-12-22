@@ -7,9 +7,7 @@ namespace Orkka.Modules.Projects.Contracts;
 /// needs: every image has git + Node 22 + Claude/codex/gemini, but only the <c>jvm</c>
 /// image has a JDK, only <c>go</c> has Go, and so on.
 ///
-/// Stored on <c>ProjectRepo.Stack</c>. Repos are classified from their orkka.json `stack` or
-/// their manifest files the first time a cloud worker has the worktree on disk, and stay <c>null</c>
-/// (= general) until then.
+/// Stored on <c>ProjectRepo.Stack</c> after classifying the repository's project files.
 /// </summary>
 public static class RepoStacks
 {

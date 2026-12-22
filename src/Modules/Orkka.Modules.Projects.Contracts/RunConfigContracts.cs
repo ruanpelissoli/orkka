@@ -88,14 +88,13 @@ public sealed record RunTargetDto(
     bool RestartOnMerge = false,
     string? PreviewPath = null);
 
-/// <summary>How a project's run config came to be — an AI pass over the repos, the repo's
-/// own <c>orkka.json</c> manifest, or the user correcting it. A manual edit is never
-/// silently overwritten by re-detection.</summary>
+/// <summary>Only locally saved or detected targets are runnable. Older sources must be
+/// replaced by an explicit save or detection before they can be used.</summary>
 public enum RunConfigSource
 {
     Ai,
     Manual,
-    Manifest,
+    Unknown,
 }
 
 /// <param name="Stale">The manifests changed since detection (a new package.json script, a

@@ -75,23 +75,20 @@ public sealed record MergeVerification(
 /// cached or skipped — the caller wants to know about the worktree AS IT IS NOW, and a
 /// remembered exit code from a previous content would answer a different question.
 /// </summary>
-/// <param name="ApprovalNeeded">Set when the command did not run because nothing the developer
-/// controls vouches for it — not in the repository's orkka.json on its default branch, not
-/// approved on their machine. The text says how to approve it there.</param>
+/// <param name="ApprovalNeeded">Instructions when the command needs local approval.</param>
 public sealed record WorktreeCommandOutcome(
     int ExitCode, string? Output, double DurationSeconds, string? ApprovalNeeded = null, string? HeadSha = null)
 {
     public bool Succeeded => ApprovalNeeded is null && ExitCode == 0;
 }
 
-/// <summary>Which repository command a worktree command is — the developer approves each kind
-/// separately on their machine, and orkka.json declares them under these names.</summary>
+/// <summary>Which repository command is being requested.</summary>
 public enum RepoCommandKind
 {
-    /// <summary>The quality gate after a dev run (orkka.json <c>check</c>).</summary>
+    /// <summary>The quality gate after a dev run.</summary>
     Check,
 
-    /// <summary>The build that proves a merge compiles (orkka.json <c>build</c>).</summary>
+    /// <summary>The build that proves a merge compiles.</summary>
     Build,
 }
 

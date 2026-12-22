@@ -61,7 +61,7 @@ since: 2026-09-15
 - Panel title "Run locally"; body "Orkka has not worked out how to run this project yet. It will read your repositories and figure out the commands for each app.", button "Work out how to run it", hint "Orkka reads your repositories once and remembers the commands — running again costs nothing."
 - Header button "Hide run panel" collapses the panel back to the FAB.
 
-## RDK-004 Detect run targets from the fixture's orkka.json
+## RDK-004 Detect targets and record an explicit Play request outside the repository
 ```yaml
 priority: P0
 surface: [ui, api]
@@ -73,12 +73,12 @@ refs:
   - i18n:run
 since: 2026-09-15
 ```
-**Preconditions**: RDK-003 state; fixture repo `orkka.json` declares a `web` target on port 3000.
+**Preconditions**: RDK-003 state with the web fixture, a connected model provider and a runner.
 **Steps**:
-1. Click "Work out how to run it".
+1. Click "Work out how to run it". Check the data directory, select the web target and press Run.
 **Expected**:
-- `POST …/run-config/detect` → 200 with `source:"manifest"`, `detected:true`, one target `{key, label, kind:"web", command, port:3000, repo}`.
-- Body switches to "Pick what to start, then press Run." with the note "Commands come from the repository's orkka.json"; no "Work out how to run it" button remains; the target chip shows the label, the kind pill "web" and a checkbox.
+- Detection returns `source: "ai"` and `detected: true`. Detection alone creates no file.
+- Only the explicit launch writes `data/play/<project-id>/orkka.json` under Orkka’s home. It records the web target. The fixture checkout remains clean and the command still requires approval.
 
 ## RDK-005 Return 422 from detect when the project has no repository
 ```yaml

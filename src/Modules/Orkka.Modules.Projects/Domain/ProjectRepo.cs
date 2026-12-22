@@ -36,7 +36,7 @@ public sealed class ProjectRepo : TenantEntity
     /// <summary>
     /// Toolchain this repo needs — one of <see cref="RepoStacks"/>, named after the worker
     /// image variants CD builds. Cloud tasks route to the worker pool whose image carries it.
-    /// Repos are classified from their manifests (or their orkka.json `stack`) the first time
+    /// Repos are classified from their project files the first time
     /// a cloud worker has the worktree on disk, and stay null (= general pool) until then.
     /// </summary>
     public string? Stack { get; set; }
@@ -102,7 +102,7 @@ public sealed class ProjectRepo : TenantEntity
     public string? FolderPath { get; set; }
 
     /// <summary>A routing hint — what lives in this repository — shown to agents next to its
-    /// siblings. Seeded from its <c>orkka.json</c> description or README, editable.</summary>
+    /// siblings. Seeded from the README and editable.</summary>
     public string? Description { get; set; }
 
     /// <summary>When a rescan of the base folder last failed to find this repository. Cleared

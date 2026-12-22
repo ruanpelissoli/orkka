@@ -54,7 +54,6 @@ public sealed class RunConfigDetector(
     /// </summary>
     private static readonly string[] ManifestNames =
     [
-        RunManifest.FileName,
         "package.json",
         "docker-compose.yml",
         "docker-compose.yaml",
@@ -102,24 +101,13 @@ public sealed class RunConfigDetector(
         var stored = await db.ProjectRunConfigs
             .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.OrgId == orgId, ct);
 
+        if (stored is null || stored.Source == RunConfigSource.Unknown)
+            return null;
+
         // Best-effort: a repo that cannot be read right now (runner offline, never synced)
         // must not turn "show me the run config" into an error. An empty fingerprint means
         // "could not tell", which we report as not stale rather than nagging falsely.
         var evidence = await CollectEvidenceAsync(orgId, projectId, ct);
-
-        // A project whose repos all carry orkka.json never needs a Detect press and is never
-        // stale: reading the manifest is free, so a changed one is simply re-read here — the
-        // panel opens on the commands the repo says are current. A manual edit is the one
-        // thing that wins over the manifest, and only until the manifest changes again.
-        if (evidence.AllHaveManifests
-            && (stored is null || stored.Fingerprint != evidence.Fingerprint))
-        {
-            stored = await StoreFromManifestsAsync(stored, orgId, projectId, evidence, ct);
-            return ToDto(stored, stale: false);
-        }
-
-        if (stored is null)
-            return null;
 
         var stale = evidence.Fingerprint.Length > 0 && evidence.Fingerprint != stored.Fingerprint;
         return ToDto(stored, stale);
@@ -131,7 +119,7 @@ public sealed class RunConfigDetector(
         var stored = await db.ProjectRunConfigs
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.OrgId == orgId, ct);
-        return stored is null ? null : ToDto(stored, stale: false);
+        return stored is null || stored.Source == RunConfigSource.Unknown ? null : ToDto(stored, stale: false);
     }
 
     public async Task<ProjectRunConfigDto> DetectAsync(
@@ -168,17 +156,8 @@ public sealed class RunConfigDetector(
                 "This project has no repositories Orkka can read yet — link one first.");
 
         // The saving that makes the whole feature affordable: same repos, same answer.
-        if (!request.Force && stored is not null && stored.Fingerprint == evidence.Fingerprint)
+        if (!request.Force && stored is not null && stored.Source != RunConfigSource.Unknown && stored.Fingerprint == evidence.Fingerprint)
             return ToDto(stored, stale: false);
-
-        // Every repo says how to run itself: no model, no tokens, no guessing. Force is
-        // irrelevant here — there is nothing a second model pass could know that the
-        // manifest does not.
-        if (evidence.AllHaveManifests)
-        {
-            stored = await StoreFromManifestsAsync(stored, request.OrgId, request.ProjectId, evidence, ct);
-            return ToDto(stored, stale: false);
-        }
 
         // On the requester's own runner (their subscription, $0), recorded at $0
         // (FlatCostBase). No platform-key fallback: a miss is a RunConfigDetectionException
@@ -217,9 +196,7 @@ public sealed class RunConfigDetector(
             throw;
         }
 
-        // Mixed project: the manifest is authoritative for its own repo, whatever the model
-        // said about it; the model fills in only the repos without one.
-        var targets = Normalize(MergeManifests(parsed.Targets, evidence), evidence.RepoIds);
+        var targets = Normalize(parsed.Targets, evidence.RepoIds);
         if (targets.Length == 0)
             throw new RunConfigDetectionException(
                 "Nothing runnable was found in this project's repositories. Add the commands " +
@@ -259,7 +236,9 @@ public sealed class RunConfigDetector(
         CancellationToken ct = default)
     {
         var evidence = await CollectEvidenceAsync(orgId, projectId, ct);
-        var normalized = Normalize(targets, evidence.RepoIds);
+        // A manual selection can include a linked repository the runner cannot
+        // currently read. Do not silently drop its targets when saving offline.
+        var normalized = Normalize(targets, evidence.LinkedRepoIds);
 
         var stored = await db.ProjectRunConfigs
             .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.OrgId == orgId, ct);
@@ -289,66 +268,6 @@ public sealed class RunConfigDetector(
         await db.SaveChangesAsync(ct);
 
         return ToDto(stored, stale: false);
-    }
-
-    /// <summary>Upserts the stored config from the repos' own manifests. Free, so it is what
-    /// both the panel-open read and an explicit Detect do when every repo has one.</summary>
-    private async Task<ProjectRunConfig> StoreFromManifestsAsync(
-        ProjectRunConfig? stored, Ulid orgId, Ulid projectId, Evidence evidence,
-        CancellationToken ct)
-    {
-        var targets = Normalize(
-            [.. evidence.Repos.SelectMany(r => r.Manifest!.Targets)], evidence.RepoIds);
-        var notes = string.Join("\n\n", evidence.Repos
-            .Select(r => r.Manifest!.Notes)
-            .Where(n => !string.IsNullOrWhiteSpace(n)));
-
-        if (stored is null)
-        {
-            stored = new ProjectRunConfig
-            {
-                Id = Ulid.NewUlid(),
-                OrgId = orgId,
-                ProjectId = projectId,
-                TargetsJson = RunConfigJson.Serialize(targets),
-                Fingerprint = evidence.Fingerprint,
-            };
-            db.ProjectRunConfigs.Add(stored);
-        }
-        else
-        {
-            stored.TargetsJson = RunConfigJson.Serialize(targets);
-            stored.Fingerprint = evidence.Fingerprint;
-        }
-        stored.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes;
-        stored.Source = RunConfigSource.Manifest;
-        stored.DetectedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(ct);
-
-        logger.LogInformation(
-            "Run config for project {ProjectId} read from {File}: {Targets}",
-            projectId, RunManifest.FileName, string.Join(", ", targets.Select(t => t.Key)));
-        return stored;
-    }
-
-    /// <summary>Model targets for repos WITHOUT a manifest, plus every manifest target
-    /// verbatim. The model was told to copy manifests; this makes sure it could not have
-    /// changed them.</summary>
-    internal static RunTargetDto[] MergeManifests(RunTargetDto[]? modelTargets, Evidence evidence)
-    {
-        var manifestRepos = evidence.Repos
-            .Where(r => r.Manifest is not null)
-            .Select(r => r.RepoId.ToString())
-            .ToHashSet(StringComparer.Ordinal);
-        if (manifestRepos.Count == 0)
-            return modelTargets ?? [];
-
-        var fromManifests = evidence.Repos
-            .Where(r => r.Manifest is not null)
-            .SelectMany(r => r.Manifest!.Targets);
-        var fromModel = (modelTargets ?? [])
-            .Where(t => !manifestRepos.Contains(t.RepoId));
-        return [.. fromManifests, .. fromModel];
     }
 
     private static ProjectRunConfigDto ToDto(ProjectRunConfig stored, bool stale)
@@ -446,20 +365,15 @@ public sealed class RunConfigDetector(
 
     // ── Evidence gathering ───────────────────────────────────────────────────
 
-    /// <param name="Manifest">The repo's own <c>orkka.json</c> run section, when it has a
-    /// usable one.</param>
-    internal sealed record RepoEvidence(
-        Ulid RepoId, string Name, string Block, string Fingerprint, ParsedRunManifest? Manifest);
+    private sealed record RepoEvidence(Ulid RepoId, string Block, string Fingerprint);
 
-    internal sealed record Evidence(
-        IReadOnlyList<RepoEvidence> Repos, string Prompt, string Fingerprint)
+    private sealed record Evidence(
+        IReadOnlyList<RepoEvidence> Repos, string Prompt, string Fingerprint, IReadOnlyList<string> LinkedRepoIds)
     {
-        /// <summary>The repos a target may legitimately point at.</summary>
+        /// <summary>Only readable repositories are presented to the detector.</summary>
         public IReadOnlyList<string> RepoIds { get; } =
             [.. Repos.Select(r => r.RepoId.ToString())];
 
-        /// <summary>Every readable repo carries a manifest — detection needs no model.</summary>
-        public bool AllHaveManifests => Repos.Count > 0 && Repos.All(r => r.Manifest is not null);
     }
 
     private async Task<Evidence> CollectEvidenceAsync(
@@ -491,7 +405,7 @@ public sealed class RunConfigDetector(
             ? ""
             : Sha256(string.Join("\n", collected.Select(r => $"{r.RepoId}:{r.Fingerprint}")));
 
-        return new Evidence(collected, prompt.ToString(), fingerprint);
+        return new Evidence(collected, prompt.ToString(), fingerprint, [.. repos.Select(r => r.Id.ToString())]);
     }
 
     private async Task<RepoEvidence?> ReadRepoAsync(
@@ -532,16 +446,11 @@ public sealed class RunConfigDetector(
             block.AppendLine(path);
         block.AppendLine("```").AppendLine();
 
-        ParsedRunManifest? manifest = null;
         foreach (var path in manifestPaths)
         {
             var content = await reader.GetFileContentAsync(orgId, repoId, branch, path, ct);
             if (content.IsFailure || string.IsNullOrWhiteSpace(content.Value))
                 continue;
-            // Only the ROOT orkka.json is the repo's contract; one in a subfolder is a
-            // fixture, a template, or somebody else's project vendored in.
-            if (string.Equals(path, RunManifest.FileName, StringComparison.OrdinalIgnoreCase))
-                manifest = RunManifest.TryParse(content.Value, repoId.ToString());
             var text = content.Value.Length > MaxManifestChars
                 ? content.Value[..MaxManifestChars] + "\n… (truncated)"
                 : content.Value;
@@ -554,7 +463,7 @@ public sealed class RunConfigDetector(
         // Manifest CONTENT, not the file list: adding a test file must not invalidate a
         // perfectly good run config, while adding a `dev` script should.
         return new RepoEvidence(
-            repoId, name, block.ToString(), Sha256(fingerprint.ToString()), manifest);
+            repoId, block.ToString(), Sha256(fingerprint.ToString()));
     }
 
     private static bool IsManifest(string path)

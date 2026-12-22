@@ -6,5 +6,5 @@ ask the AI dev team to add entries to `app/features.ts`; the resulting pull requ
 merged and verified by the suite.
 
 - Check command: `npm run lint && npm test`
-- Run: `npm run dev` (port 3000) — see `orkka.json`
+- Run: `npm run dev` (port 3000)
 - Anything on `main` may be rewritten by `npm run fixtures:publish` in the e2e repo.

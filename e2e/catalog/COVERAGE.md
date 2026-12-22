@@ -1,6 +1,6 @@
 # Catalogue coverage
 
-Generated 2026-12-22T00:36:18.743Z. 771 cases in 38 files; 47 linked to a spec.
+Generated 2026-12-22T01:15:05.942Z. 771 cases in 38 files; 47 linked to a spec.
 
 | Area | Title | Cases | P0 | Linked | P0 linked | automated | planned | manual | blocked |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|

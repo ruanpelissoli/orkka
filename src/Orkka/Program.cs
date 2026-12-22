@@ -104,8 +104,7 @@ namespace Orkka.Cli
               ./orkka commands                 waiting for approval / approved on this machine
               ./orkka commands approve <id>    allow one command for one repository here
               ./orkka commands revoke <id>     forget an approval
-                                   commands in a repository's orkka.json on its default branch
-                                   run without approval; nothing else runs until you approve it
+                                   review repository commands and approve them locally
 
             Flags:
               --debug              verbose structured logs — works with any command (also: ORKKA_DEBUG=1)

@@ -1609,7 +1609,7 @@
     "keepRunning": "Mantener en marcha",
     "keepRunningHint": "Inicia la app cada vez que abras este proyecto y la mantiene activa, para que cada merge se vea en la pestaña que dejaste abierta.",
     "restartsOnMerge": "Se reinicia al hacer merge",
-    "manifestSource": "Los comandos vienen del orkka.json del repositorio"
+    "localPlayFile": "Al ejecutar, la selección se guarda en la carpeta de datos local de Orkka, fuera de los repositorios."
   },
   "settingsNav": {
     "title": "Configuración",
@@ -1815,7 +1815,7 @@
     },
     "commands": {
       "title": "Comandos de repositorio",
-      "intro": "Los comandos que un repositorio pide ejecutar y que no están en su orkka.json de la rama predeterminada esperan tu aprobación. La aprobación se hace en una terminal de esta máquina, nunca desde esta página.",
+      "intro": "Revisa y aprueba los comandos de los repositorios en una terminal de este equipo.",
       "listHint": "Mira lo que está esperando:",
       "approveHint": "Permite un comando para un repositorio:"
     }
@@ -2809,7 +2809,6 @@
       "reposFound": "{count, plural, one {# repositorio} other {# repositorios}} en el proyecto.",
       "repoMissing": "{repo} ya no está en la carpeta base.",
       "commandApproved": "{repo}: el comando {kind} está aprobado en esta máquina.",
-      "commandDeclared": "{repo}: el comando {kind} está declarado en orkka.json.",
       "commandNeedsApproval": "{repo}: el comando {kind} espera tu aprobación en esta máquina — hasta entonces no se ejecuta.",
       "commandUnchecked": "{repo}: el comando {kind} no se pudo comprobar en esta máquina.",
       "runnerOffline": "Tu runner está desconectado.",
@@ -2842,10 +2841,9 @@
       "noRepos": "Este proyecto todavía no tiene repositorio — añade uno en la página Repositorios.",
       "addRepos": "Abrir la página Repositorios",
       "commandsOffline": "Tu runner está desconectado, así que no se pudieron comprobar los comandos en esta máquina.",
-      "runContractTitle": "Contrato de ejecución (orkka.json)",
-      "runContractManifest": "orkka.json declara {count, plural, one {# objetivo de ejecución} other {# objetivos de ejecución}}: el botón Ejecutar y el QA arrancan la app a partir de él.",
-      "runContractDetected": "Se {count, plural, one {detectó # objetivo de ejecución} other {detectaron # objetivos de ejecución}} para el botón Ejecutar. Los agentes de desarrollo añaden un orkka.json al repositorio que no lo tiene en su primera tarea.",
-      "runContractNone": "Todavía no hay orkka.json. Los agentes de desarrollo añaden uno a cada repositorio en su primera tarea; hasta entonces el QA arranca la app con el comando de ejecución de arriba.",
+      "runContractTitle": "Destinos de ejecución",
+      "runContractDetected": "{count, plural, one {# destino de ejecución guardado} other {# destinos de ejecución guardados}} localmente.",
+      "runContractNone": "Usa Detectar en el panel de ejecución para buscar destinos cuando quieras iniciar la aplicación.",
       "saved": "Guardado.",
       "saveFailed": "No se pudo guardar el repositorio.",
       "saving": "Guardando…",
@@ -2860,7 +2858,7 @@
       "cliAccountHint": "La cuenta de {cli} que abre los pull requests de este repositorio. Vacío = la cuenta activa.",
       "noCliHint": "Orkka no tiene CLI para esta forja: la rama se sube y el pull request lo abres tú.",
       "cliAccountPlaceholder": "Cuenta activa",
-      "commandsHint": "Cada comando se ejecuta en tu máquina solo cuando el orkka.json del repositorio lo declara o lo apruebas allí. Vacío = el orkka.json del repositorio, si lo hay.",
+      "commandsHint": "Aprueba los comandos en este equipo antes de ejecutarlos. Deja los campos vacíos si el repositorio no necesita comandos.",
       "command": {
         "setup": "Preparación (una vez por copia de tarea)",
         "check": "Comprobación (lint, typecheck y tests tras cada ejecución de desarrollo)",
@@ -2868,7 +2866,6 @@
         "qaRun": "Ejecución (cómo arranca la app el QA)"
       },
       "commandApproved": "Aprobado en esta máquina.",
-      "commandDeclared": "Declarado en orkka.json — se ejecuta sin aprobación.",
       "commandNeedsApproval": "Espera tu aprobación. En un terminal de esta máquina: {command}",
       "commandUnchecked": "No se pudo comprobar en esta máquina.",
       "secretsHint": "Nunca pongas secretos aquí: un comando de preparación se ejecuta en tu máquina y puede copiar tu propio .env."

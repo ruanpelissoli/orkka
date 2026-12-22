@@ -3,11 +3,8 @@
  * seeds a local bare remote from one of them (src/testdata/bare-remote.ts) or copies one into a
  * local folder (src/testdata/local-folder.ts).
  *
- * Command trust: each fixture's orkka.json DECLARES its setup/check commands (the values below).
- * A bare remote is seeded with orkka.json on its default branch, so the runner runs them without
- * an approval. A linked local folder has no `origin/HEAD`, so there nothing vouches for them — the
- * runner refuses and the task thread carries a note with `./orkka commands approve <id>`; the
- * flow still lands (src/runner/commands.ts approves one when a spec needs it).
+ * Fixture commands require approval in the sandbox, just like any other repository.
+ * Use src/runner/commands.ts when a spec needs an approved command.
  */
 export interface FixtureRepo {
   key: "web" | "api";
@@ -18,9 +15,9 @@ export interface FixtureRepo {
   targetFile: string;
   /** Substring that must appear in `targetFile` after the standard task lands. */
   featureListMarker: string;
-  /** orkka.json `setup` (null when the fixture needs none). */
+  /** Setup command (null when the fixture needs none). */
   setupCommand: string | null;
-  /** orkka.json `check`. */
+  /** Check command. */
   checkCommand: string;
   runPort: number;
 }

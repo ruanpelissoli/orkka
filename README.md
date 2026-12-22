@@ -79,6 +79,21 @@ For example, the API can use `main`, the database `master`, and the frontend
 against that branch. This setting applies to new workspaces. Work already underway
 keeps its target, including later subtasks on a shared story branch in that repository.
 
+#### Running the project locally
+
+Open the Run panel and use **Detect** if there are no saved targets. Select the services
+you need and press **Run**. Review new commands with `./orkka commands` and approve
+only the commands you expect.
+
+SQLite stores the run settings. When you explicitly start selected targets, Orkka records
+that selection in `~/.orkka/data/play/<project-id>/orkka.json`. Editing this snapshot
+cannot change or approve commands. Project setup, detection, automatic starts and
+agent tasks do not create it. If the data folder is in a Git checkout, Orkka skips the file.
+
+Older repository copies of `orkka.json` are ignored. If your run targets came from one,
+use Detect again and review the result. Configure any setup, check or build commands
+you still need under **Repositories → Manage → Workspace settings**.
+
 #### Naming pull request branches
 
 In **Project Settings → General → Pull request branch names**, choose **Automatic** for
@@ -298,6 +313,7 @@ Everything Orkka keeps is in `~/.orkka` (`%USERPROFILE%\.orkka` on Windows), or 
 | `workspaces/<name>/` | One folder per job: runner profile, tracker settings, cached ticket attachments |
 | `logs/orkka.log` | The log (rotated at 20 MB) |
 | `run/` | The running instance's lock and port |
+| `data/play/<project-id>/orkka.json` | Targets selected the last time you pressed Run |
 | `runner.env`, `command-approvals.json` | Optional settings you write; repository commands you approved |
 
 Secrets live in your OS secret store (Windows Credential Manager, macOS Keychain, Linux Secret Service) under names starting with `orkka/`:

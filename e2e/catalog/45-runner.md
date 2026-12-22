@@ -420,14 +420,14 @@ refs:
   - cli:commands
 since: 2026-11-17
 ```
-**Preconditions**: The harness's sandboxed runner (approvals live in its own Orkka home); a bare remote seeded from the api fixture, whose orkka.json on `main` declares `check: "npm test"`; hands-free project settings.
+**Preconditions**: The sandbox runner has a bare remote seeded from the API fixture. Use hands-free project settings.
 **Steps**:
-1. `PATCH …/repos/{r} {checkCommand:"npm run lint"}` — a command neither orkka.json nor an approval vouches for.
+1. Set the check command to `npm run lint` with no prior approval.
 2. Run the standard task to Done.
 3. `GET /api/tasks/{id}/messages`; `./orkka commands` (sandbox).
 **Expected**:
 - The task still reaches Done — the phase carries on as if the check could not run.
-- The thread has a system note "<machine> did not run this check command because it is not in the repository's orkka.json on its default branch and has not been approved on that machine: `npm run lint`. To allow it, run `./orkka commands approve <id>` there — or commit it to orkka.json. The checks did not run for this pass."
+- The task thread identifies the unapproved check command and shows `./orkka commands approve <id>`.
 - `./orkka commands` lists `<id>` under "Waiting for your approval:" with `$ npm run lint`, the repository and the workspace.
 **Notes**: same for setup (HYB-041), build (merge build) and run-target start/install/stop commands; a refused run target also keeps dependent targets from starting. Covered at unit level by `tests/Orkka.Tests/Services/CommandTrustTests.cs` (AnUndeclaredCommand_IsRefused_AndWaitsForTheDeveloper, OrkkaJsonOnATaskBranch_DoesNotVouch); the `./orkka commands` listing by RUN-034.
 
@@ -452,7 +452,7 @@ since: 2026-11-17
 - Step 3: the check runs; the task's thread has no command-approval note.
 **Notes**: an approval covers exactly one (repository, command) pair on this machine — changing the command by one character asks again. Approval happens only at the machine's terminal; no API can approve. Cleanup revokes the approval. Covered at unit level by `tests/Orkka.Tests/Services/CommandTrustTests.cs` (ACommandApprovedAtTheTerminal_RunsFromThenOn, AnApprovalIsForOneRepository, Revoking_RequiresApprovalAgain).
 
-## RUN-032 A command declared in orkka.json on the default branch runs without approval
+## RUN-032 A legacy repository configuration cannot approve a command
 ```yaml
 priority: P0
 surface: [api, cli]
@@ -463,15 +463,15 @@ refs:
   - cli:commands
 since: 2026-11-17
 ```
-**Preconditions**: A bare remote seeded from the web fixture: its orkka.json on `main` declares `"setup": "npm install"` and `"check": "npm run lint && npm test"`; the repo's own setup/check settings left empty (the orchestrator then reads them from orkka.json through the runner).
+**Preconditions**: A test checkout has a legacy run file listing `npm install` on its default branch. Set the same setup command in Orkka without approving it.
 **Steps**:
 1. Run the standard task hands-free to Done (HYB-046).
 2. `GET /api/tasks/{id}/messages`.
 **Expected**:
-- The setup and check ran (the worktree has `node_modules`; check output appears only on failure); the thread has no "./orkka commands approve" note; nothing new is pending in `./orkka commands`.
-**Notes**: comparison is per line with outer whitespace trimmed and CRLF folded, so the same command typed in the repo settings also matches. Covered at unit level by `tests/Orkka.Tests/Services/CommandTrustTests.cs` (ACommandDeclaredOnTheDefaultBranch_Runs).
+- The configured command is pending. The runner has not installed packages.
+**Notes**: Covered by `CommandTrustTests.ACommandInTheDefaultBranchFile_StillRequiresLocalApproval`.
 
-## RUN-033 orkka.json on a task branch never vouches for a command
+## RUN-033 Task workspaces exclude local Play files from Git staging
 ```yaml
 priority: P1
 surface: [api, cli]
@@ -481,13 +481,13 @@ refs:
   - orkka-api:src/Orkka.LocalRunner/Commands/CommandTrust.cs
 since: 2026-11-17
 ```
-**Preconditions**: A fixture remote whose orkka.json on `main` declares no `check`; a task whose description asks the agent to add `"check": "npm run lint"` to orkka.json; the repo's check setting set to the same command.
+**Preconditions**: A fixture repository has no tracked Orkka files.
 **Steps**:
-1. Run the task to Code Review.
-2. Read the thread; merge the PR on the remote's `main`; run a second task.
+1. Start a task, create a dummy local `orkka.json` at the checkout root and stage the task changes with `git add -A`.
+2. Check the staged files, then reopen the same task and repeat.
 **Expected**:
-- Step 1: the check is refused (RUN-030 note) although the task branch's orkka.json declares it — only `origin/HEAD` (the default branch) counts.
-- Step 2: once the change is on `main`, the second task's check runs without approval.
+- Both attempts stage the code changes only. The local file stays out of Git.
+- The repository’s tracked ignore rules are unchanged.
 
 ## RUN-034 `./orkka commands` lists, approves (asks or --yes) and revokes
 ```yaml
@@ -506,7 +506,7 @@ since: 2026-11-17
 3. With one pending entry: `./orkka commands`; `./orkka commands approve <id>` answering `n`; then `--yes`; then again.
 4. `./orkka commands revoke <id>`; `./orkka commands frobnicate`.
 **Expected**:
-- Step 1: exit 0 "No repository commands have been asked for or approved on this machine." / "Commands in a repository's orkka.json on its default branch run without approval."
+- Step 1 exits with code 0 and prints "No repository commands have been asked for or approved on this machine."
 - Step 2: exit 1 "No pending command with id deadbeef. Run `./orkka commands` to see them."
 - Step 3: the list shows "Waiting for your approval:" with the id, kind, repo, workspace and `$ <command>`; the question shows the command in full and `n` → exit 1 "Not approved."; `--yes` → "Approved <id>."; a second approve → exit 1 "<id> is already approved."
 - Step 4: "Forgot <id>. Orkka will ask again before running it."; an unknown sub-command prints the usage and exits 1.

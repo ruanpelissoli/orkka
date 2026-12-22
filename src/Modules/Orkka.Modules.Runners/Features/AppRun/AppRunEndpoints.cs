@@ -163,6 +163,7 @@ public sealed class AttachAppRunEndpoint(
 public sealed class StartAppRunEndpoint(
     IProjectResolver projectResolver,
     IRunConfigDetector runConfig,
+    LocalPlayFile playFile,
     IProjectsApi projectsApi,
     ICurrentUser currentUser,
     IRunnerRelayLocator relayLocator,
@@ -190,10 +191,6 @@ public sealed class StartAppRunEndpoint(
         }
 
         var stored = await runConfig.GetStoredAsync(currentUser.OrgId, projectId, ct);
-        // A config the repo's own orkka.json wrote is re-read for free — running yesterday's
-        // commands against today's manifest is the mistake the manifest exists to prevent.
-        if (stored?.Source == RunConfigSource.Manifest)
-            stored = await runConfig.GetAsync(currentUser.OrgId, projectId, ct) ?? stored;
         if (stored is null || stored.Targets.Length == 0)
         {
             ThrowError("Orkka has not worked out how to run this project yet — press Detect first.");
@@ -223,6 +220,20 @@ public sealed class StartAppRunEndpoint(
                     $"'{target.Label}' points at a repository that is no longer in this project — " +
                     "run Detect again.");
                 return;
+            }
+        }
+
+        // Play sends an explicit selection. Keep-running on project open uses
+        // the auto-select defaults and must not create or overwrite the file.
+        if (req.TargetKeys is { Length: > 0 })
+        {
+            try
+            {
+                await playFile.SaveAsync(projectId, selected, ct);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.LogWarning(ex, "Could not record the local Play selection for {ProjectId}", projectId);
             }
         }
 

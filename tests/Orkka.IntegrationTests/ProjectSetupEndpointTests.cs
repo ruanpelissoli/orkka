@@ -161,7 +161,7 @@ public sealed class ProjectSetupEndpointTests(OrkkaApiFactory factory)
         var empty = await (await _client.PostAsync($"/api/projects/{project.Id}/setup/commands", null))
             .Content.ReadFromJsonAsync<RepoCommandsCheckResponse>(TestJsonOptions.Default);
         empty!.Supported.Should().BeTrue();
-        empty.Repos.Should().ContainSingle().Which.Commands.Should().BeEmpty("orkka.json commands need no approval");
+        empty.Repos.Should().ContainSingle().Which.Commands.Should().BeEmpty("no commands are configured");
 
         await _client.PatchAsJsonAsync($"/api/projects/{project.Id}/repos/{repo.Id}",
             new UpdateProjectRepoRequest("main", SetupCommand: "npm ci", CheckCommand: "npm test"));

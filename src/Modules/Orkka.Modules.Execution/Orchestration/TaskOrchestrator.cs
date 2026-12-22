@@ -1834,9 +1834,7 @@ public sealed partial class TaskOrchestrator(
             ? repoCommand
             : project?.Settings?.QaRunCommand;
 
-        // Nobody typed one: the project's run targets (the Run button's own knowledge, or the
-        // repo's orkka.json) already say how to start this repo's app. Derived in bash terms
-        // for the agent's Bash tool.
+        // QA may reuse a saved target when no explicit run command was configured.
         IReadOnlyList<RunTargetDto>? runTargets = null;
         if (string.IsNullOrWhiteSpace(runCommand) && repo is not null)
         {
@@ -1854,8 +1852,8 @@ public sealed partial class TaskOrchestrator(
             logger.LogInformation("Task {TaskId}: QA lane enabled but no run command configured — escalating", taskId);
             await EscalateToQaReviewAsync(tasksApi, task, agent,
                 "QA testing needs a run command so the QA agent can start the app — set one on the " +
-                "repository (Repositories → workspace settings), or add an `orkka.json` run manifest " +
-                "to the repo and press Detect in the Run panel. Then move this task back to Testing — " +
+                "repository (Repositories → workspace settings) or configure a target in the Run panel. " +
+                "Then move this task back to Testing, " +
                 "or move it to Code Review to skip QA.", ct);
             return;
         }
@@ -3631,7 +3629,7 @@ public sealed partial class TaskOrchestrator(
         IServiceScope scope, TaskSnapshot task, RepoSummary repo, ExecutionRoute route,
         CancellationToken ct)
     {
-        var command = await ResolveSetupCommandAsync(scope, task, repo, route, ct);
+        var command = await ResolveSetupCommandAsync(scope, task, repo, ct);
         if (command is null)
             return null;
 
@@ -3683,30 +3681,7 @@ public sealed partial class TaskOrchestrator(
     }
 
     /// <summary>
-    /// The commands the repository's own <c>orkka.json</c> declares on its default branch, read
-    /// through the task's runner. The fallback for a repo whose settings leave setup, check or
-    /// build empty — and the one source the runner accepts without the developer's approval.
-    /// Never throws; an unreadable manifest declares nothing.
-    /// </summary>
-    private async Task<RepoCommands> ReadManifestCommandsAsync(
-        TaskSnapshot task, RepoSummary repo, ExecutionRoute route, CancellationToken ct)
-    {
-        try
-        {
-            var manifest = await route.Repo.GetFileContentAsync(
-                task.OrgId, repo.Id, repo.DefaultBranch, OrkkaManifest.FileName, ct);
-            return manifest.IsSuccess ? OrkkaManifest.TryReadCommands(manifest.Value) : RepoCommands.None;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogDebug(ex, "Task {TaskId}: could not read {Manifest}", task.Id, OrkkaManifest.FileName);
-            return RepoCommands.None;
-        }
-    }
-
-    /// <summary>
-    /// A repository command the developer's runner would not run, because nothing they control
-    /// vouches for it (orkka.json on the default branch, or their approval on the machine).
+    /// A repository command that still needs approval on this machine.
     /// Persisted in the thread — not just streamed — because the person who has to act is at
     /// that machine's terminal and may only see it later. The phase carries on as if the
     /// command could not run; approving it makes the next run use it.
@@ -4664,19 +4639,12 @@ public sealed partial class TaskOrchestrator(
     /// <summary>The repo's setup command, or the one derived from its run targets; null when
     /// there is nothing to run.</summary>
     private async Task<string?> ResolveSetupCommandAsync(
-        IServiceScope scope, TaskSnapshot task, RepoSummary repo, ExecutionRoute route, CancellationToken ct)
+        IServiceScope scope, TaskSnapshot task, RepoSummary repo, CancellationToken ct)
     {
         var command = repo.SetupCommand;
         if (!string.IsNullOrWhiteSpace(command))
             return command;
 
-        // Not in the settings: the repository's own orkka.json on its default branch.
-        command = (await ReadManifestCommandsAsync(task, repo, route, ct)).Setup;
-        if (!string.IsNullOrWhiteSpace(command))
-            return command;
-
-        // Nobody declared one — the run targets' install command for this repo is the same
-        // answer, and it is what makes a QA worktree able to start the app.
         command = QaRunCommandDerivation.DeriveSetupCommand(
             await TryGetRunTargetsAsync(scope, task, ct), repo.Id);
         if (string.IsNullOrWhiteSpace(command))
@@ -5422,7 +5390,10 @@ public sealed partial class TaskOrchestrator(
             attempting it here only burns your run's time budget. This applies even if a
             script, README, or CLAUDE.md in the repo suggests capturing visual proof.
 
-            {RunnableContract.DevAgentSection}
+            Keep the change scoped to the ticket. Never create, edit, stage or commit
+            Orkka configuration or local launch files in a repository. Use the project's
+            existing setup and test conventions. Leave local run settings to the user.
+
             ## If you are blocked
             If you genuinely cannot proceed without a decision or clarification from the human:
             1. Commit and push the work you have completed so far.
@@ -6190,9 +6161,7 @@ public sealed partial class TaskOrchestrator(
         TaskSnapshot task, RepoSummary repo, ExecutionRoute route, Ulid taskId,
         string baseBranch, CancellationToken ct)
     {
-        var buildCommand = !string.IsNullOrWhiteSpace(repo.BuildCommand)
-            ? repo.BuildCommand
-            : (await ReadManifestCommandsAsync(task, repo, route, ct)).Build;
+        var buildCommand = repo.BuildCommand;
         if (string.IsNullOrWhiteSpace(buildCommand))
             return (null, false);
 
@@ -6249,9 +6218,7 @@ public sealed partial class TaskOrchestrator(
     private async Task<(string? Failure, string? Command, bool NeedsHuman)> RunDevelopingCheckAsync(
         TaskSnapshot task, RepoSummary repo, ExecutionRoute route, Ulid taskId, CancellationToken ct)
     {
-        var command = !string.IsNullOrWhiteSpace(repo.CheckCommand)
-            ? repo.CheckCommand
-            : (await ReadManifestCommandsAsync(task, repo, route, ct)).Check;
+        var command = repo.CheckCommand;
         if (string.IsNullOrWhiteSpace(command))
             return (null, null, false);
 

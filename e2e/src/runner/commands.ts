@@ -1,9 +1,6 @@
 /**
  * Command trust on the harness's runner (`./orkka commands`). The runner runs a repository's
- * setup / check / build command or a run target's start/install/stop command only when:
- *   1. the repository's orkka.json on its DEFAULT branch declares it (the fixtures under
- *      fixtures/repos declare theirs, so the bare remotes seeded from them are trusted), or
- *   2. the developer approved it on the machine: `./orkka commands approve <id>`.
+ * setup, check, build and run commands only after approval on that machine.
  * Anything else is refused, recorded as pending in `<ORKKA_HOME>/command-approvals.json`, and the
  * orchestrator posts a system note on the task thread naming the id.
  *

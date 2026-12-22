@@ -138,7 +138,7 @@ public sealed class BaseFolderDiscoveryTests : IDisposable
     }
 
     [Fact]
-    public async Task OrkkaJsonDescription_WinsOverTheReadme()
+    public async Task LegacyOrkkaFile_DoesNotOverrideReadmeOrStack()
     {
         var api = Path.Combine(_root, "api");
         await InitRepoAsync(api, origin: null, readme: "# API\n\nFrom the readme.",
@@ -146,8 +146,8 @@ public sealed class BaseFolderDiscoveryTests : IDisposable
 
         var repo = (await RepoDiscovery.DiscoverAsync(_git, _root)).Repos.Single();
 
-        repo.Description.Should().Be("Orders API (from orkka.json)");
-        repo.Stack.Should().Be("node");
+        repo.Description.Should().Be("From the readme.");
+        repo.Stack.Should().BeNull();
     }
 
     [Fact]
@@ -291,8 +291,6 @@ public sealed class BaseFolderDiscoveryTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(dir, "README.md"), readme ?? $"# {Path.GetFileName(dir)}\n");
         if (orkkaJson is not null)
             await File.WriteAllTextAsync(Path.Combine(dir, "orkka.json"), orkkaJson);
-        if (orkkaJson?.Contains("node") == true)
-            await File.WriteAllTextAsync(Path.Combine(dir, "package.json"), "{}");
         await Git(dir, "add -A");
         await Git(dir, $"{Identity} commit -m init");
         if (origin is not null)

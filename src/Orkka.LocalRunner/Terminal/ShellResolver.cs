@@ -64,7 +64,7 @@ internal static class ShellResolver
             || output.Contains("about_Execution_Policies", StringComparison.OrdinalIgnoreCase);
         return blocked
             ? "PowerShell's execution policy on this machine refused a script (see above). Orkka does not bypass "
-              + "it. Use the command's .cmd form (e.g. npm.cmd instead of npm.ps1) in orkka.json, or ask your IT team."
+              + "it. Use the command's .cmd form (e.g. npm.cmd instead of npm.ps1) in the repository settings, or ask your IT team."
             : null;
     }
 

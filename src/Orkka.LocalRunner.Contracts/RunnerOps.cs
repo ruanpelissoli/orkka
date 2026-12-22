@@ -59,8 +59,7 @@ public sealed record DiscoverReposRequest(string Path);
 /// <param name="DefaultBranch"><c>origin/HEAD</c>'s branch, else the current branch.</param>
 /// <param name="HasUnpushedCommits">Commits on the current branch that its upstream (or, with no
 /// upstream, any origin branch) does not have.</param>
-/// <param name="Description">From <c>orkka.json</c>'s <c>description</c>, else the README's first
-/// paragraph (at most 300 characters); null when neither has one.</param>
+/// <param name="Description">The first README paragraph, up to 300 characters.</param>
 /// <param name="Stack">A cheap stack hint (a RepoStacks name) when one is recognisable.</param>
 public sealed record DiscoveredRepo(
     string RelativePath,
@@ -143,8 +142,8 @@ public sealed record VerifyMergeRequest(
 
 /// <summary>Runs a one-off repository command (the quality gate, or a merge build) in a task
 /// worktree and reports how it went. Never cached — unlike RunSetupCommand, the caller is
-/// asking about the worktree as it is right now. The runner runs it only when the repository's
-/// orkka.json on its default branch declares it or the developer approved it on the machine;
+/// asking about the worktree as it is right now. The runner requires a local approval
+/// for this repository and command;
 /// otherwise the result carries <see cref="RunWorktreeCommandResult.Approval"/>.</summary>
 public sealed record RunWorktreeCommandRequest(
     string OrgId, string RepoId, string TaskId, string Command, int TimeoutSeconds, CommandKind Kind);
@@ -419,30 +418,27 @@ public sealed record GetPullRequestStateRequest(
 /// <summary>Which kind of repository command the host asked this machine to run.</summary>
 public enum CommandKind
 {
-    /// <summary>The repository's worktree setup command (orkka.json <c>setup</c>).</summary>
+    /// <summary>The repository's worktree setup command.</summary>
     Setup,
 
-    /// <summary>The quality gate run after a dev run (orkka.json <c>check</c>).</summary>
+    /// <summary>The quality gate run after a dev run.</summary>
     Check,
 
-    /// <summary>The build that proves a merge compiles (orkka.json <c>build</c>).</summary>
+    /// <summary>The build that proves a merge compiles.</summary>
     Build,
 
-    /// <summary>A run target's start, install or stop command (orkka.json <c>run.targets</c>).</summary>
+    /// <summary>A run target's start, install or stop command.</summary>
     RunTarget,
 }
 
 /// <summary>
-/// A command the runner refused because nothing the developer controls vouches for it: it is
-/// not in the repository's orkka.json on its default branch and was never approved on this
-/// machine. The developer approves it there with <c>./orkka commands approve {Id}</c>.
+/// A command the developer has not approved on this machine.
 /// </summary>
 public sealed record CommandApproval(string Id, string Repo, string Command, CommandKind Kind, string Machine)
 {
     /// <summary>What the developer is told, wherever the refusal surfaces.</summary>
     public string Message => Id == "containers-disabled"
         ? "Container commands are disabled for this run. Choose a native command."
-        : $"{Machine} did not run this {Kind.ToString().ToLowerInvariant()} command because it is not in the "
-        + $"repository's orkka.json on its default branch and has not been approved on that machine: "
-        + $"`{Command}`. To allow it, run `./orkka commands approve {Id}` there — or commit it to orkka.json.";
+        : $"{Machine} needs your approval to run this {Kind.ToString().ToLowerInvariant()} command: "
+        + $"`{Command}`. Review it and run `./orkka commands approve {Id}` on that machine to allow it.";
 }

@@ -59,6 +59,7 @@ public static class LocalComposition
         services.AddExecutionModuleApi();
         services.AddExecutionModuleCore(configuration);
         services.AddRunnersModule(configuration);
+        services.AddSingleton(new Orkka.Modules.Runners.Features.AppRun.LocalPlayFile(settings.DataDir));
         services.AddTrackersModule(configuration);
 
         // ── Host services ───────────────────────────────────────────────────────────

@@ -4,8 +4,7 @@ import { pollUntil } from "../api/poll.js";
 
 /**
  * Runner protocol v4: git with the developer's credentials is required for any git work, and
- * `command-trust` (the runner vets every setup/check/build/run-target command against orkka.json
- * on the default branch and the developer's approvals) — the host sends no repository command to
+ * `command-trust` checks repository commands against local approvals. The host sends no command to
  * a runner without it. It replaced the old `setup-command` / `worktree-command` capabilities.
  */
 export const HYBRID_BASE_CAPS = ["hybrid", "developer-git", "command-trust"] as const;

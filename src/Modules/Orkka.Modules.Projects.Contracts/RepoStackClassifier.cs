@@ -2,11 +2,7 @@ namespace Orkka.Modules.Projects.Contracts;
 
 
 /// <summary>
-/// Decides which worker image a repository needs. The repo's own <c>orkka.json</c>
-/// (<see cref="OrkkaManifest"/>) wins when it declares a <c>stack</c> — a repo that says
-/// what it is beats any guess — and otherwise the manifest files at its root (and one level
-/// down, for monorepos and `src/`-style layouts) decide. Pure file presence — no model, no
-/// network — so it can run the moment a worktree exists and costs nothing.
+/// Detects the toolchain from project files at the root or one level down.
 ///
 /// Precedence matters where a repo carries several manifests: a Next.js app with a
 /// <c>Dockerfile</c> and a <c>Makefile</c> is still Node; a Kotlin service with a
@@ -27,9 +23,6 @@ public static class RepoStackClassifier
         {
             if (!Directory.Exists(rootPath))
                 return RepoStacks.General;
-
-            if (OrkkaManifest.TryReadStackFromRepo(rootPath) is { } declared)
-                return declared;
 
             var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

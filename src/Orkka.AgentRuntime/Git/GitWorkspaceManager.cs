@@ -552,7 +552,7 @@ public sealed class GitWorkspaceManager(
         Agents.GeminiDotenvGuard.Refresh(Path.GetDirectoryName(worktreePath)!, logger);
 
         // Legacy linked worktrees share the mirror's info/exclude; standalone clones get their
-        // own below. One line keeps the .orkka/ context folder (docs/plan/diff materialized
+        // own below. Keep Orkka files (including docs/plan/diff materialized
         // for agents) out of every `git add -A` without touching the repo's own .gitignore.
         EnsureOrkkaExcluded(barePath);
 
@@ -579,6 +579,8 @@ public sealed class GitWorkspaceManager(
                 var statusResult = await git.RunAsync(new GitCommand(worktreePath, "status", "--porcelain"), ct);
                 if (statusResult.Succeeded)
                 {
+                    if (IsStandaloneClone(worktreePath))
+                        EnsureOrkkaExcluded(Path.Combine(worktreePath, ".git"));
                     await RepairPartialCloneAsync(worktreePath, barePath, ct);
                     logger.LogInformation("Reusing existing worktree for task {TaskId} at {Path}",
                         taskId, worktreePath);
@@ -780,13 +782,11 @@ public sealed class GitWorkspaceManager(
             var infoDir = Path.Combine(gitDir, "info");
             Directory.CreateDirectory(infoDir);
             var excludeFile = Path.Combine(infoDir, "exclude");
-            const string rule = ".orkka/";
-
-            if (File.Exists(excludeFile)
-                && File.ReadAllLines(excludeFile).Any(l => l.Trim() == rule))
-                return;
-
-            File.AppendAllText(excludeFile, $"{Environment.NewLine}{rule}{Environment.NewLine}");
+            string[] rules = [".orkka/", "/orkka.json"];
+            var existing = File.Exists(excludeFile) ? File.ReadAllLines(excludeFile) : [];
+            var missing = rules.Except(existing.Select(l => l.Trim()), StringComparer.Ordinal).ToArray();
+            if (missing.Length > 0)
+                File.AppendAllLines(excludeFile, ["", .. missing]);
         }
         catch (Exception ex)
         {
@@ -940,8 +940,7 @@ public sealed class GitWorkspaceManager(
     /// and stderr — a failed install says why on stderr, and the two interleaved is what the
     /// user would have seen in their own terminal.</summary>
     /// <remarks>Runs on the developer's machine, inside the runner, after
-    /// <c>RunnerOperations</c> has checked the command against the repository's orkka.json
-    /// and the developer's approvals — <paramref name="kind"/> mattered there, not here.</remarks>
+    /// <c>RunnerOperations</c> has checked the command against local approvals — <paramref name="kind"/> mattered there, not here.</remarks>
     public async Task<Result<WorktreeCommandOutcome>> RunWorktreeCommandAsync(
         Ulid orgId, Ulid repoId, Ulid taskId, string command, RepoCommandKind kind,
         int timeoutSeconds = 600, CancellationToken ct = default)

@@ -360,7 +360,7 @@ refs:
   - orkka-api:GET /api/usage/breakdown
 since: 2026-09-15
 ```
-**Preconditions**: HYF-004 repo (no remote); `autoApprovePlan` and `autoApproveCodeReview` on; folder clean on `main`. A folder has no `origin/HEAD`, so its orkka.json does not vouch for its setup/check commands: the runner refuses them (task-thread note naming `./orkka commands approve <id>`, RUN-030) unless approved on this machine — the task still lands either way.
+**Preconditions**: HYF-004 repo (no remote), `autoApprovePlan` and `autoApproveCodeReview` enabled, folder clean on `main`. Repository commands require local approval (RUN-030).
 **Steps**:
 1. Create and submit "Add a line 'e2e-<token>' to README.md"; watch the board until Done (timeout 25 min).
 **Expected**:

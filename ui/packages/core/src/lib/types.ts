@@ -236,8 +236,8 @@ export interface RepoCommandStatus {
   command: string;
   /** It would run on that machine now. */
   allowed: boolean;
-  /** Why: "declared" in the repo's orkka.json, or "approved" on the machine. */
-  source: "declared" | "approved" | null;
+  /** Commands need explicit local approval. */
+  source: "approved" | null;
   /** Not allowed: approve it at that machine's terminal with `./orkka commands approve <id>`. */
   approvalId: string | null;
   machine: string | null;
@@ -658,7 +658,7 @@ export type RunTargetKind =
 
 /**
  * One app the Run button can start on the user's own machine, worked out once by reading the
- * repos (or read from the repo's own `orkka.json`). Never carries environment variables: a
+ * repos or configured locally. Never carries environment variables: a
  * target says how to START the app, and the .env it needs is already in the working copy
  * the user runs it from — or gets created there from `.env.example`.
  */
@@ -693,8 +693,7 @@ export interface RunTarget {
 export interface ProjectRunConfig {
   targets: RunTarget[];
   notes: string | null;
-  /** "manifest" = read from the repo's own orkka.json, no model involved. */
-  source: "ai" | "manual" | "manifest";
+  source: "ai" | "manual";
   detectedAt: string | null;
   /** The repos changed since detection — the UI offers a re-detect, never runs one. */
   stale: boolean;

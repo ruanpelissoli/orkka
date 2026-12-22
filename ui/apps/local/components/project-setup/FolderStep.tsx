@@ -87,11 +87,9 @@ export function FolderStep({
       <GlassCard padding="md" data-testid="setup-run-contract">
         <h3 className="text-sm font-medium text-gray-100">{t("runContractTitle")}</h3>
         <p className="mt-1 text-xs text-gray-400">
-          {runConfig?.source === "manifest" && runConfig.targets.length > 0
-            ? t("runContractManifest", { count: runConfig.targets.length })
-            : runConfig?.detected && runConfig.targets.length > 0
-              ? t("runContractDetected", { count: runConfig.targets.length })
-              : t("runContractNone")}
+          {runConfig?.detected && runConfig.targets.length > 0
+            ? t("runContractDetected", { count: runConfig.targets.length })
+            : t("runContractNone")}
         </p>
       </GlassCard>
 
@@ -226,9 +224,7 @@ function SetupRepoCard({
                   data-testid={`setup-command-${kind}`}
                 >
                   {vetted.allowed
-                    ? vetted.source === "approved"
-                      ? t("commandApproved")
-                      : t("commandDeclared")
+                    ? t("commandApproved")
                     : vetted.approvalId
                       ? t("commandNeedsApproval", { command: `./orkka commands approve ${vetted.approvalId}` })
                       : (vetted.error ?? t("commandUnchecked"))}

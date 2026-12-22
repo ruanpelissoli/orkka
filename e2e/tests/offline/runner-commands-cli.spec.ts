@@ -42,7 +42,7 @@ test.describe("./orkka commands (command trust) @offline", () => {
     const empty = await run(["commands"]);
     expect(empty.exitCode, empty.stdout + empty.stderr).toBe(0);
     expect(empty.stdout).toContain("No repository commands have been asked for or approved on this machine.");
-    expect(empty.stdout).toContain("Commands in a repository's orkka.json on its default branch run without approval.");
+    expect(empty.stdout).not.toContain("orkka.json");
 
     const unknown = await run(["commands", "approve", "deadbeef", "--yes"]);
     expect(unknown.exitCode).toBe(1);

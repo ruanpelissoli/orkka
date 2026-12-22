@@ -28,12 +28,7 @@ internal static class RunConfigMapper
         : new RunConfigResponse(
             dto.Targets,
             dto.Notes,
-            dto.Source switch
-            {
-                RunConfigSource.Manual => "manual",
-                RunConfigSource.Manifest => "manifest",
-                _ => "ai",
-            },
+            dto.Source == RunConfigSource.Manual ? "manual" : "ai",
             dto.DetectedAt,
             dto.Stale,
             true);

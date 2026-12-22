@@ -86,10 +86,6 @@ internal static class RunConfigPrompts
         `repoId` MUST be copied exactly from the "repoId:" line of the repository the target
         lives in.
 
-        A repository may contain an `orkka.json` file with a "run" section — targets its own
-        developers wrote. When it does, those targets are authoritative for that repository:
-        copy them (filling repoId), and only add targets for repositories without one.
-
         OUTPUT
         Return ONLY a JSON object, no prose, no code fences:
 

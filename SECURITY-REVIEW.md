@@ -96,9 +96,9 @@ It holds:
 - **the runner** — no listener. It dials the host's `/hubs/runner` over loopback, deliberately the
   same protocol and token checks as a runner on another machine, and starts, as the user: `git`;
   the AI CLI the developer chose (`claude`, `codex`, `copilot`, …); `gh`/`az`/`glab` to open pull
-  requests; a repository's own setup/check/run commands **only** if the repo's `orkka.json` on its
-  default branch declares them or the developer approved them (`./orkka commands approve <id>`);
-  for the QA lane with Claude, `npx @playwright/mcp@0.0.85` (pinned). The developer's own app,
+  requests. Repository setup, check, build and run commands require approval on this machine
+  (`./orkka commands approve <id>`). Repository files cannot grant approval. The runner uses
+  `npx @playwright/mcp@0.0.85` (pinned) for the QA lane with Claude. The developer's own app,
   when they press Run, listens on the port their repository declares.
 
 Ctrl+C or `./orkka stop` drains the runner, then stops the host; the process exits. An agent run

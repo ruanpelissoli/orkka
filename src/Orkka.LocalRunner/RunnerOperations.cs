@@ -27,9 +27,7 @@ public sealed partial class RunnerOperations(
     Trackers.TrackerAttachmentCache? ticketCache = null,
     MachineRunSlots? runSlots = null,
     RunnerHostRouter? router = null,
-    // Decides whether a repository command the host asks for may run here (orkka.json on the
-    // default branch, or the developer's approval). Null — a test that never runs one — means
-    // every such command is refused: there is no path where the host's word alone suffices.
+    // Only the developer can approve commands locally. Without a trust store we refuse them.
     Commands.CommandTrust? commandTrust = null,
     string workspaceName = "default")
 {
@@ -863,9 +861,8 @@ public sealed partial class RunnerOperations(
 
     /// <summary>
     /// The setup page's question: would these repository commands run on this machine? Each is
-    /// checked by <see cref="Commands.CommandTrust"/> against the repository's mirror — its
-    /// default branch's <c>orkka.json</c>, and the approvals on this machine — exactly as a task
-    /// run would be. One that would not is recorded as pending (what <c>./orkka commands</c>
+    /// checked against local approvals, as for a real run. Refusals appear as pending
+    /// commands (what <c>./orkka commands</c>
     /// lists), so the developer approves it at this machine's terminal before the first task
     /// needs it. Nothing is run, and nothing here can approve anything.
     /// </summary>

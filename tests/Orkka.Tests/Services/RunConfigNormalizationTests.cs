@@ -120,6 +120,30 @@ public sealed class RunConfigNormalizationTests
 
         result[0].DependsOn.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Normalize_KeepsTheNewFieldsAndDropsUrlsForInfra()
+    {
+        var targets = RunConfigDetector.Normalize(
+            [
+                new RunTargetDto("db", "Postgres", "infra", RepoA, "docker compose up postgres",
+                    Port: 5432, StopCommand: " docker compose stop postgres ", PreviewPath: "/"),
+                new RunTargetDto("web", "Web", "web", RepoA, "npm run dev",
+                    Port: 3000, DependsOn: ["db"], RestartOnMerge: true, PreviewPath: " /admin "),
+            ],
+            [RepoA]);
+
+        var db = targets.Single(t => t.Key == "db");
+        db.Url.Should().BeNull("a browser cannot open Postgres");
+        db.PreviewPath.Should().BeNull();
+        db.StopCommand.Should().Be("docker compose stop postgres");
+
+        var web = targets.Single(t => t.Key == "web");
+        web.Url.Should().Be("http://localhost:3000");
+        web.PreviewPath.Should().Be("/admin");
+        web.RestartOnMerge.Should().BeTrue();
+        web.DependsOn.Should().Equal("db");
+    }
 }
 
 public sealed class RunConfigJsonTests

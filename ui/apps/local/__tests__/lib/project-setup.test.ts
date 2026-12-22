@@ -159,7 +159,7 @@ describe("project setup checklist", () => {
     const checks = setupChecklist(inputs({
       commands: { supported: true, repos: [{
         repoId: "r1", name: "api", commands: [
-          { kind: "check", command: "docker compose run tests", allowed: true, source: "declared",
+          { kind: "check", command: "docker compose run tests", allowed: true, source: "approved",
             approvalId: null, machine: "laptop", error: null },
           { kind: "setup", command: "docker compose up db", allowed: false, source: null,
             approvalId: "1234abcd", machine: "laptop", error: null },
@@ -181,7 +181,7 @@ describe("project setup checklist", () => {
               repoId: "r1",
               name: "api",
               commands: [
-                { kind: "setup", command: "npm ci", allowed: true, source: "declared", approvalId: null, machine: null, error: null },
+                { kind: "setup", command: "npm ci", allowed: true, source: "approved", approvalId: null, machine: null, error: null },
                 { kind: "check", command: "npm test", allowed: false, source: null, approvalId: "ab12cd34", machine: "dana-laptop", error: null },
               ],
             },
@@ -192,7 +192,7 @@ describe("project setup checklist", () => {
     const pending = checks.find((c) => c.id === "folder.command.r1.check")!;
     expect(pending.level).toBe("warn");
     expect(pending.fix).toBe("./orkka commands approve ab12cd34");
-    expect(checks.find((c) => c.id === "folder.command.r1.setup")?.label).toBe("commandDeclared");
+    expect(checks.find((c) => c.id === "folder.command.r1.setup")?.label).toBe("commandApproved");
     expect(canStart(checks)).toBe(true);
   });
 

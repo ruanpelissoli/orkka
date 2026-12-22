@@ -1,6 +1,5 @@
 namespace Orkka.LocalRunner;
 
-using System.Text.Json;
 using Orkka.Git;
 using Orkka.LocalRunner.Contracts;
 using Orkka.Modules.Projects.Contracts;
@@ -252,25 +251,19 @@ public static class RepoDiscovery
     }
 
     /// <summary>
-    /// What the repository says it is: <c>orkka.json</c>'s <c>description</c>, else the first
-    /// paragraph of its README (headings, badges and HTML skipped), at most 300 characters.
+    /// The first paragraph of the README, skipping headings, badges and HTML.
     /// </summary>
     public static string? ReadDescription(string dir)
     {
         try
         {
-            var manifest = Path.Combine(dir, OrkkaManifest.FileName);
-            if (File.Exists(manifest)
-                && OrkkaManifest.TryReadDescription(File.ReadAllText(manifest)) is { } declared)
-                return Clip(declared);
-
             var readme = Directory.EnumerateFiles(dir)
                 .Where(f => Path.GetFileName(f).StartsWith("readme", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(f => Path.GetExtension(f).Equals(".md", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .FirstOrDefault();
             return readme is null ? null : FirstParagraph(File.ReadAllText(readme));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return null;
         }

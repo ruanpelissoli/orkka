@@ -254,7 +254,7 @@ public sealed record RunnerHello(
     // The tracker connections this machine holds — metadata only, never a token. Null from
     // runners older than tracker support; empty when none has been added.
     RunnerTrackerConnection[]? Trackers = null,
-    // Repository commands this machine refused (not in orkka.json, not approved here), most
+    // Repository commands this machine refused pending local approval, most
     // recent first, at most 20 — what the Machine page lists with the `./orkka commands
     // approve <id>` to run. Approval itself stays on the machine's terminal.
     CommandApproval[]? PendingCommandApprovals = null,
@@ -331,7 +331,7 @@ public static class RunnerCapabilities
     public const string Hybrid = "hybrid";
 
     /// <summary>The runner vets every repository command (setup, check, build, run targets)
-    /// against the repository's orkka.json on its default branch and the developer's approvals
+    /// against the developer's approvals
     /// on the machine, and reports a refused one as a <see cref="CommandApproval"/>. The host
     /// sends no command at all to a runner without it.</summary>
     public const string CommandTrust = "command-trust";
@@ -452,22 +452,20 @@ public static class RunnerCapabilities
     public const string TrackerDryRun = "tracker-dry-run";
 
     /// <summary>The runner answers <c>VetRepoCommands</c>: whether each repository command would
-    /// run here (declared in orkka.json, or approved on this machine) — and records the ones that
+    /// run here with local approval — and records the ones that
     /// would not as pending, so the developer can approve them with <c>./orkka commands approve</c>
     /// before the first task needs them. Nothing is run and nothing is approved.</summary>
     public const string CommandVet = "command-vet";
 }
 
 /// <summary>One repository command to vet (<see cref="RunnerProtocol.VetRepoCommands"/>).</summary>
-/// <param name="RepoId">The project repository; its mirror (or the developer's linked folder) is
-/// what <c>orkka.json</c> is read from, as for a real run.</param>
+/// <param name="RepoId">The repository whose local approvals are checked.</param>
 public sealed record RepoCommandToVet(string RepoId, CommandKind Kind, string Command);
 
 public sealed record VetRepoCommandsRequest(string OrgId, RepoCommandToVet[] Commands);
 
 /// <param name="Allowed">It would run on this machine now.</param>
-/// <param name="Source">Why: "declared" (orkka.json on the default branch) or "approved" (on this
-/// machine); null when refused.</param>
+/// <param name="Source">"approved" when approved locally, otherwise null.</param>
 /// <param name="Approval">Refused: the pending approval, with the id for <c>./orkka commands approve</c>.</param>
 /// <param name="Error">The repository could not be checked here (its cache is not prepared yet, the
 /// linked folder is gone) — unknown, not refused.</param>

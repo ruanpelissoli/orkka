@@ -213,6 +213,29 @@ public sealed class GitWorkspaceStoryTests : IDisposable
         diff.Value.Should().Contain("change.txt").And.NotContain("staging.txt");
     }
 
+    [Fact]
+    public async Task NewAndResumedTaskClones_ExcludeLocalPlayFilesFromGitAdd()
+    {
+        await SeedAsync();
+        var task = Ulid.NewUlid();
+        var result = await _manager.CreateWorktreeAsync(_orgId, _repoId, task, Branch, "main");
+        result.IsSuccess.Should().BeTrue(result.Error);
+        var path = result.Value!;
+        await File.WriteAllTextAsync(Path.Combine(path, "orkka.json"), "{}");
+        await File.WriteAllTextAsync(Path.Combine(path, "ticket.txt"), "work");
+        await Run(path, "add -A");
+        (await Out(path, "diff --cached --name-only")).Trim().Should().Be("ticket.txt");
+
+        // A checkout from before the change already has the context-directory rule.
+        var exclude = Path.Combine(path, ".git", "info", "exclude");
+        await File.WriteAllTextAsync(exclude, ".orkka/\n*.local");
+        (await _manager.CreateWorktreeAsync(_orgId, _repoId, task, Branch, "main")).IsSuccess.Should().BeTrue();
+        await Run(path, "add -A");
+        (await Out(path, "diff --cached --name-only")).Trim().Should().Be("ticket.txt");
+        (await File.ReadAllLinesAsync(exclude)).Should().Contain("*.local").And.Contain("/orkka.json");
+        File.Exists(Path.Combine(path, ".gitignore")).Should().BeFalse();
+    }
+
     private async Task SeedAsync()
     {
         Directory.CreateDirectory(_root);

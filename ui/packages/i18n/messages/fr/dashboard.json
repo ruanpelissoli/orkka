@@ -1609,7 +1609,7 @@
     "keepRunning": "Garder en marche",
     "keepRunningHint": "Démarre l'app à chaque ouverture de ce projet et la garde active, pour que chaque merge apparaisse dans l'onglet laissé ouvert.",
     "restartsOnMerge": "Redémarre après un merge",
-    "manifestSource": "Les commandes viennent du orkka.json du dépôt"
+    "localPlayFile": "Le lancement enregistre votre sélection dans les données locales d’Orkka, en dehors des dépôts."
   },
   "settingsNav": {
     "title": "Paramètres",
@@ -1815,7 +1815,7 @@
     },
     "commands": {
       "title": "Commandes de dépôt",
-      "intro": "Les commandes qu'un dépôt demande d'exécuter et qui ne figurent pas dans son orkka.json sur la branche par défaut attendent votre approbation. L'approbation se fait dans un terminal de cette machine, jamais depuis cette page.",
+      "intro": "Vérifiez et approuvez les commandes des dépôts dans un terminal sur cette machine.",
       "listHint": "Voir ce qui est en attente :",
       "approveHint": "Autoriser une commande pour un dépôt :"
     }
@@ -2809,7 +2809,6 @@
       "reposFound": "{count, plural, one {# dépôt} other {# dépôts}} dans le projet.",
       "repoMissing": "{repo} n’est plus dans le dossier de base.",
       "commandApproved": "{repo} : la commande {kind} est approuvée sur cette machine.",
-      "commandDeclared": "{repo} : la commande {kind} est déclarée dans orkka.json.",
       "commandNeedsApproval": "{repo} : la commande {kind} attend votre approbation sur cette machine — d’ici là, elle ne s’exécute pas.",
       "commandUnchecked": "{repo} : la commande {kind} n’a pas pu être vérifiée sur cette machine.",
       "runnerOffline": "Votre runner est hors ligne.",
@@ -2842,10 +2841,9 @@
       "noRepos": "Ce projet n’a pas encore de dépôt — ajoutez-en un sur la page Dépôts.",
       "addRepos": "Ouvrir la page Dépôts",
       "commandsOffline": "Votre runner est hors ligne : les commandes n’ont pas pu être vérifiées sur cette machine.",
-      "runContractTitle": "Contrat d’exécution (orkka.json)",
-      "runContractManifest": "orkka.json déclare {count, plural, one {# cible d’exécution} other {# cibles d’exécution}} : le bouton Exécuter et la QA lancent l’app à partir de là.",
-      "runContractDetected": "{count, plural, one {# cible d’exécution a été détectée} other {# cibles d’exécution ont été détectées}} pour le bouton Exécuter. Les agents de développement ajoutent un orkka.json au dépôt qui n’en a pas lors de leur première tâche.",
-      "runContractNone": "Pas encore d’orkka.json. Les agents de développement en ajoutent un à chaque dépôt lors de leur première tâche ; d’ici là, la QA lance l’app avec la commande d’exécution ci-dessus.",
+      "runContractTitle": "Cibles de lancement",
+      "runContractDetected": "{count, plural, one {# cible enregistrée} other {# cibles enregistrées}} localement.",
+      "runContractNone": "Utilisez Détecter dans le panneau de lancement pour trouver les cibles au démarrage de l’application.",
       "saved": "Enregistré.",
       "saveFailed": "Impossible d’enregistrer le dépôt.",
       "saving": "Enregistrement…",
@@ -2860,7 +2858,7 @@
       "cliAccountHint": "Le compte {cli} qui ouvre les pull requests de ce dépôt. Vide = le compte actif.",
       "noCliHint": "Orkka n’a pas de CLI pour cette forge : la branche est poussée, c’est à vous d’ouvrir la pull request.",
       "cliAccountPlaceholder": "Compte actif",
-      "commandsHint": "Chaque commande ne s’exécute sur votre machine que si l’orkka.json du dépôt la déclare ou si vous l’y approuvez. Vide = l’orkka.json du dépôt, s’il existe.",
+      "commandsHint": "Approuvez les commandes sur cette machine avant leur exécution. Laissez les champs vides si le dépôt ne nécessite aucune commande.",
       "command": {
         "setup": "Préparation (une fois par copie de tâche)",
         "check": "Vérification (lint, typecheck et tests après chaque exécution de développement)",
@@ -2868,7 +2866,6 @@
         "qaRun": "Exécution (comment la QA lance l’app)"
       },
       "commandApproved": "Approuvée sur cette machine.",
-      "commandDeclared": "Déclarée dans orkka.json — s’exécute sans approbation.",
       "commandNeedsApproval": "Attend votre approbation. Dans un terminal de cette machine : {command}",
       "commandUnchecked": "N’a pas pu être vérifiée sur cette machine.",
       "secretsHint": "Ne mettez jamais de secrets ici : une commande de préparation s’exécute sur votre machine et peut copier votre propre .env."

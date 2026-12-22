@@ -11,8 +11,7 @@ using Orkka.SharedKernel.Security;
 
 /// <param name="Kind">"setup", "check" or "build".</param>
 /// <param name="Allowed">It would run on the caller's machine now.</param>
-/// <param name="Source">"declared" (the repository's orkka.json on its default branch) or
-/// "approved" (on that machine); null when not allowed.</param>
+/// <param name="Source">"approved" when approved locally, otherwise null.</param>
 /// <param name="ApprovalId">Not allowed: the id to approve it by, at that machine's terminal
 /// (<c>./orkka commands approve &lt;id&gt;</c>).</param>
 /// <param name="Error">The machine could not check it (repository not prepared there yet).</param>
@@ -26,9 +25,8 @@ public sealed record RepoCommandsCheckResponse(bool Supported, RepoCommandsStatu
 
 /// <summary>
 /// "Will my machine run these repositories' setup, check and build commands?" — asked during
-/// project setup, before a task needs them. Each command set on a repository (the ones in
-/// <c>orkka.json</c> need no approval) is vetted by CommandTrust on the caller's own runner;
-/// one that is neither declared nor approved is recorded there as pending, and the answer gives
+/// project setup. The runner checks each configured command against local approvals.
+/// An unapproved command is recorded as pending and the response includes
 /// the id the developer approves it by at that machine's terminal. Nothing can approve a command
 /// from here (SECURITY.md → Repository commands).
 /// </summary>
@@ -108,8 +106,7 @@ public sealed class RepoCommandsCheckEndpoint(
         await Send.OkAsync(new RepoCommandsCheckResponse(true, statuses, result.Error), ct);
     }
 
-    /// <summary>The commands a repository's settings hold. Empty settings fall back to its
-    /// orkka.json, which needs no approval — so there is nothing to vet for them.</summary>
+    /// <summary>Only explicitly configured repository commands need vetting here.</summary>
     internal static IEnumerable<(CommandKind Kind, string Command)> CommandsOf(RepoSummary repo)
     {
         if (!string.IsNullOrWhiteSpace(repo.SetupCommand))

@@ -110,7 +110,7 @@ since: 2026-09-15
 1. Open `/p/{slug}/team?agent=<pm agentId>&tab=chat`.
 2. Click "New conversation"; type "List the files in the repository root and the text of the h1 on the homepage" into the composer (placeholder "Message Luna"); click "Send".
 **Expected**:
-- Reply streams and names real fixture files (e.g. `package.json`, `orkka.json`) and quotes "Orkka E2E Fixture".
+- Reply names real fixture files such as `package.json` and quotes "Orkka E2E Fixture".
 - On disk `~/.orkka/repos/<orgId>/chat-workspace/<projectId>/` contains a worktree of the fixture repo (read-only workspace per repo).
 - `GET /api/billing/usage/breakdown` adds no cost for this conversation.
 
@@ -511,13 +511,13 @@ refs:
   - cli:commands
 since: 2026-09-15
 ```
-**Preconditions**: Runner with `command-trust`; `PATCH …/repos/{r} {setupCommand:"npm ci"}`, and the command vouched for — either `"setup": "npm ci"` in the fixture's orkka.json on `main`, or approved on this machine after a first refusal (RUN-030/RUN-031: `./orkka commands approve --yes <id>`).
+**Preconditions**: Runner with `command-trust`. Set `setupCommand` to `npm ci` and approve it on this machine (RUN-030/RUN-031).
 **Steps**:
 1. Submit a task on the runner; wait for Developing.
 2. `GET /api/tasks/{taskId}/executions` and read the activity stream.
 **Expected**:
 - The workspace preparation step ran `npm ci` before the agent started (`node_modules` exists in the task worktree); the activity shows the setup output.
-- Unvouched (neither declared nor approved): the runner refuses it, the thread gets the RUN-030 note, and the run carries on without the setup step.
+- If approval is missing, the runner skips setup and posts the RUN-030 note.
 - Variant: `setupCommand:"exit 1"` → task page shows "The workspace isn't ready" with hint "Fix the repository's setup command (Repositories → workspace commands), then re-run the task…".
 
 ## HYB-042 View code changes for a task: snapshot files and counts, diff read live from the runner

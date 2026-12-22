@@ -132,7 +132,7 @@ export function folderChecks(input: Pick<SetupInputs, "repos" | "commands">): Se
             id,
             step: "folder",
             level: "ok",
-            label: command.source === "approved" ? "commandApproved" : "commandDeclared",
+            label: "commandApproved",
             params: { repo: repo.name, kind: command.kind },
           });
         } else if (command.approvalId) {

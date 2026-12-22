@@ -630,9 +630,7 @@ function EmptyBody({
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
       <p className="text-sm text-gray-400">{t("readyToRun")}</p>
-      {config.source === "manifest" && (
-        <p className="max-w-lg text-xs text-gray-400">{t("manifestSource")}</p>
-      )}
+      <p className="max-w-lg text-xs text-gray-400">{t("localPlayFile")}</p>
       {notes && <p className="max-w-lg text-xs text-gray-400">{notes}</p>}
     </div>
   );

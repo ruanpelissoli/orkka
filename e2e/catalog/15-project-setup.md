@@ -93,7 +93,7 @@ since: 2026-11-19
 - `GET …/repos` returns the new branch, `provider: "azuredevops"`, the account and both commands at once (the repo list is not served stale).
 - Each command shows whether this machine would run it (PSU-006).
 
-## PSU-006 The command check: declared, approved or waiting — with the exact approve command
+## PSU-006 Check approved and pending commands during setup
 ```yaml
 priority: P0
 surface: [api, cli]
@@ -104,14 +104,14 @@ refs:
   - cli:commands
 since: 2026-11-19
 ```
-**Preconditions**: runner online; a repository whose orkka.json declares `setup: "npm ci"`.
+**Preconditions**: The runner is online. Approve `npm ci` for this repository in the sandbox.
 **Steps**:
 1. `POST …/setup/commands` on a repository without commands.
 2. Set Setup `npm ci` and Check `make bootstrap` on the repository; `POST …/setup/commands` again.
 3. `./orkka commands approve <approvalId> --yes` in the sandbox; check again.
 **Expected**:
-- Step 1: `supported: true`, the repository with `commands: []` (orkka.json needs no approval) — automated.
-- Step 2: setup `allowed: true, source: "declared"`; check `allowed: false` with an `approvalId`; `./orkka commands` lists it as waiting. Nothing ran.
+- Step 1 returns `supported: true` and a repository with `commands: []`.
+- Step 2 shows `allowed: true, source: "approved"` for setup. The check is pending with an `approvalId` and appears in `./orkka commands`. Nothing ran.
 - Step 3: check `allowed: true, source: "approved"`. There is no API that approves.
 
 ## PSU-007 The machine check, with Re-check

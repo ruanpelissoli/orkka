@@ -15,7 +15,11 @@ public sealed class ProjectRunConfigConfiguration : IEntityTypeConfiguration<Pro
         builder.Property(x => x.Notes).HasColumnType("text");
         builder.Property(x => x.Fingerprint).HasMaxLength(64).IsRequired();
         builder.Property(x => x.Source)
-            .HasConversion<string>()
+            .HasConversion(
+                source => source.ToString(),
+                value => value == nameof(RunConfigSource.Ai) ? RunConfigSource.Ai
+                    : value == nameof(RunConfigSource.Manual) ? RunConfigSource.Manual
+                    : RunConfigSource.Unknown)
             .HasMaxLength(20)
             .HasDefaultValue(RunConfigSource.Ai);
 

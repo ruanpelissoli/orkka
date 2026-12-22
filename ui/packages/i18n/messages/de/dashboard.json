@@ -1609,7 +1609,7 @@
     "keepRunning": "Laufen lassen",
     "keepRunningHint": "Startet die App bei jedem Öffnen dieses Projekts und hält sie am Laufen, damit jeder Merge im offenen Tab sichtbar wird.",
     "restartsOnMerge": "Startet nach Merge neu",
-    "manifestSource": "Die Befehle stammen aus der orkka.json des Repositories"
+    "localPlayFile": "Beim Start speichert Orkka deine Auswahl im lokalen Datenordner außerhalb deiner Repositorys."
   },
   "settingsNav": {
     "title": "Einstellungen",
@@ -1815,7 +1815,7 @@
     },
     "commands": {
       "title": "Repository-Befehle",
-      "intro": "Befehle, die ein Repository ausführen möchte und die nicht in seiner orkka.json im Standard-Branch stehen, warten auf Ihre Freigabe. Freigegeben wird in einem Terminal auf diesem Rechner, nie über diese Seite.",
+      "intro": "Prüfe und genehmige Repository-Befehle in einem Terminal auf diesem Computer.",
       "listHint": "Anzeigen, was wartet:",
       "approveHint": "Einen Befehl für ein Repository erlauben:"
     }
@@ -2809,7 +2809,6 @@
       "reposFound": "{count, plural, one {# Repository} other {# Repositories}} im Projekt.",
       "repoMissing": "{repo} ist nicht mehr im Basisordner.",
       "commandApproved": "{repo}: Der {kind}-Befehl ist auf diesem Rechner freigegeben.",
-      "commandDeclared": "{repo}: Der {kind}-Befehl ist in orkka.json deklariert.",
       "commandNeedsApproval": "{repo}: Der {kind}-Befehl wartet auf deine Freigabe auf diesem Rechner — bis dahin läuft er nicht.",
       "commandUnchecked": "{repo}: Der {kind}-Befehl konnte auf diesem Rechner nicht geprüft werden.",
       "runnerOffline": "Dein Runner ist offline.",
@@ -2842,10 +2841,9 @@
       "noRepos": "Dieses Projekt hat noch kein Repository — füge eines auf der Seite Repositories hinzu.",
       "addRepos": "Seite Repositories öffnen",
       "commandsOffline": "Dein Runner ist offline, daher konnten die Befehle auf diesem Rechner nicht geprüft werden.",
-      "runContractTitle": "Ausführungsvertrag (orkka.json)",
-      "runContractManifest": "orkka.json deklariert {count, plural, one {# Ausführungsziel} other {# Ausführungsziele}}: Die Ausführen-Schaltfläche und die QA starten die App daraus.",
-      "runContractDetected": "{count, plural, one {# Ausführungsziel wurde} other {# Ausführungsziele wurden}} für die Ausführen-Schaltfläche erkannt. Entwickler-Agenten fügen einem Repository ohne orkka.json bei ihrer ersten Aufgabe eine hinzu.",
-      "runContractNone": "Noch keine orkka.json. Entwickler-Agenten fügen jedem Repository bei ihrer ersten Aufgabe eine hinzu; bis dahin startet die QA die App mit dem Ausführungsbefehl oben.",
+      "runContractTitle": "Startziele",
+      "runContractDetected": "{count, plural, one {# Startziel ist} other {# Startziele sind}} lokal gespeichert.",
+      "runContractNone": "Suche beim Starten der App mit der Erkennung im Ausführungsbereich nach Startzielen.",
       "saved": "Gespeichert.",
       "saveFailed": "Das Repository konnte nicht gespeichert werden.",
       "saving": "Speichern…",
@@ -2860,7 +2858,7 @@
       "cliAccountHint": "Das {cli}-Konto, das die Pull Requests dieses Repositorys öffnet. Leer = das aktive Konto.",
       "noCliHint": "Orkka hat für diese Forge keine CLI: Der Branch wird gepusht, den Pull Request öffnest du selbst.",
       "cliAccountPlaceholder": "Aktives Konto",
-      "commandsHint": "Jeder Befehl läuft auf deinem Rechner nur, wenn die orkka.json des Repositorys ihn deklariert oder du ihn dort freigibst. Leer = die orkka.json des Repositorys, falls vorhanden.",
+      "commandsHint": "Genehmige die Befehle vor der Ausführung auf diesem Computer. Lass die Felder leer, wenn das Repository keine Befehle benötigt.",
       "command": {
         "setup": "Vorbereitung (einmal pro Aufgabenkopie)",
         "check": "Prüfung (Lint, Typecheck und Tests nach jedem Entwicklungslauf)",
@@ -2868,7 +2866,6 @@
         "qaRun": "Ausführen (wie die QA die App startet)"
       },
       "commandApproved": "Auf diesem Rechner freigegeben.",
-      "commandDeclared": "In orkka.json deklariert — läuft ohne Freigabe.",
       "commandNeedsApproval": "Wartet auf deine Freigabe. In einem Terminal auf diesem Rechner: {command}",
       "commandUnchecked": "Konnte auf diesem Rechner nicht geprüft werden.",
       "secretsHint": "Trage hier niemals Geheimnisse ein: Ein Vorbereitungsbefehl läuft auf deinem Rechner und kann deine eigene .env kopieren."

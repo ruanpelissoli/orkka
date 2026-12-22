@@ -60,7 +60,7 @@ since: 2026-09-15
 1. Open the "Code" tab.
 2. Expand the `app` (or `src`) folder.
 **Expected**:
-- `GET …/tree` renders root entries (`package.json`, `orkka.json`, folders); the viewer pane reads "Select a file to view its contents".
+- `GET …/tree` renders root entries (`package.json`, folders). The viewer pane reads "Select a file to view its contents".
 - Expanding issues `GET …/files?path=app` and inserts its children; an empty folder shows "Empty"; a failed row shows "Failed to load" with "Retry".
 
 ## REPO-008 Show a file's content in the viewer
@@ -75,9 +75,9 @@ since: 2026-09-15
 ```
 **Preconditions**: Code tab open.
 **Steps**:
-1. Click `orkka.json`.
+1. Click `package.json`.
 **Expected**:
-- `GET …/files/content?path=orkka.json&ref=main` → 200 with the manifest text; the viewer renders it with the `web` run target on port 3000; a zero-byte file shows "Empty file".
+- The viewer shows the fixture’s package scripts. A zero-byte file shows "Empty file".
 
 ## REPO-009 Search file paths in the repository
 ```yaml
@@ -90,10 +90,10 @@ since: 2026-09-15
 ```
 **Preconditions**: REPO-001 project.
 **Steps**:
-1. `GET …/files/search?q=orkka`.
+1. `GET …/files/search?q=package`.
 2. `GET …/files/search?q=zzznomatch`.
 **Expected**:
-- Step 1: array containing `orkka.json`; step 2: empty array (200).
+- Step 1 returns an array containing `package.json`. Step 2 returns an empty array.
 
 ## REPO-010 List branches with the default and remote badges
 ```yaml
