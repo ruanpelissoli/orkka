@@ -96,7 +96,7 @@ public sealed partial class TaskOrchestrator
         // Reachable again — forget any deferral clock so a later outage starts fresh.
         _deferredSince.TryRemove(taskId, out _);
 
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         logger.LogInformation(
             "Interactive session {TaskId} ready on branch {Branch} (agent {Agent})",
@@ -157,7 +157,7 @@ public sealed partial class TaskOrchestrator
             if (finishing)
             {
                 await FinishInteractiveSessionAsync(
-                    scope, tasksApi, current with { BranchName = task.BranchName },
+                    scope, tasksApi, workspace.ApplyTo(current),
                     project, repo, turnAgent, route, workspace.WorktreePath,
                     sessionIsWarm: ranATurnHere && turnAgent?.Id == lastAgentId, ct);
                 return;
@@ -177,7 +177,7 @@ public sealed partial class TaskOrchestrator
             await TryTitleSessionAsync(scope, tasksApi, current, pending, ct);
 
             await RunInteractiveTurnAsync(
-                scope, tasksApi, current with { BranchName = task.BranchName },
+                scope, tasksApi, workspace.ApplyTo(current),
                 project, repo, turnAgent, route, workspace.WorktreePath, pending,
                 sessionIsWarm: ranATurnHere && turnAgent?.Id == lastAgentId, ct);
 
@@ -277,7 +277,7 @@ public sealed partial class TaskOrchestrator
             Interactive: true);
 
         var liveDiff = repo is not null && !string.IsNullOrEmpty(task.BranchName)
-            ? new LiveDiffContext(task.OrgId, repo.Id, task.Id, repo.DefaultBranch, task.BranchName, Lane.Developing, executionId, task.ReviewBaseSha)
+            ? new LiveDiffContext(task.OrgId, repo.Id, task.Id, task.BaseBranch ?? repo.DefaultBranch, task.BranchName, Lane.Developing, executionId, task.ReviewBaseSha)
             : null;
 
         var outcome = await StreamAgentRunAsync(
@@ -432,7 +432,7 @@ public sealed partial class TaskOrchestrator
                     try
                     {
                         var sessionDiff = await route.Git.GetDiffAsync(
-                            task.OrgId, repo.Id, task.Id, repo.DefaultBranch,
+                            task.OrgId, repo.Id, task.Id, task.BaseBranch ?? repo.DefaultBranch,
                             maxChars: CodeChangeSnapshotRules.MaxDiffChars,
                             headBranch: task.BranchName, ct: ct);
 
@@ -440,7 +440,7 @@ public sealed partial class TaskOrchestrator
                         {
                             await tasksApi.SaveCodeChangeSnapshotAsync(
                                 task.Id, start.ExecutionId, repo.Id, Lane.Developing,
-                                task.BranchName!, repo.DefaultBranch, sessionDiff.Value!,
+                                task.BranchName!, task.BaseBranch ?? repo.DefaultBranch, sessionDiff.Value!,
                                 isTruncated: sessionDiff.Value!.Length >= CodeChangeSnapshotRules.MaxDiffChars,
                                 ct: ct);
                         }

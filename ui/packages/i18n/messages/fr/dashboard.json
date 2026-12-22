@@ -246,7 +246,7 @@
     "credentialInUrl": "Cette URL contient un mot de passe ou un jeton. Retirez-le — votre runner utilise vos propres identifiants git.",
     "noHost": "Impossible de lire un hôte dans cette URL.",
     "nameLabel": "Nom",
-    "defaultBranchLabel": "Branche par défaut",
+    "defaultBranchLabel": "Branche de base",
     "forgeLabel": "Forge",
     "forgeDetectedHint": "Détectée à partir de {host}.",
     "forgeAliasHint": "Impossible de la déduire de {host}. S’il s’agit d’un alias d’hôte SSH, choisissez la forge vers laquelle il pointe.",
@@ -787,14 +787,18 @@
     "emptyFile": "Fichier vide"
   },
   "defaultBranchPicker": {
-    "changed": "Branche par défaut définie sur {name} — les nouvelles tâches partent d'elle et y sont fusionnées.",
-    "changeFailed": "Impossible de changer la branche par défaut.",
-    "title": "Branche par défaut — la base depuis laquelle les agents partent et vers laquelle ils fusionnent",
-    "heading": "Branche par défaut",
+    "changed": "Branche de base définie sur {name} pour les nouvelles tâches.",
+    "changeFailed": "Impossible de modifier la branche de base.",
+    "title": "Changer la branche de base pour les nouvelles tâches et pull requests",
+    "heading": "Branche de base",
     "loading": "Chargement des branches...",
     "empty": "Aucune branche trouvée.",
     "remoteBadge": "distante",
-    "remoteTitle": "N'existe que sur le dépôt distant — la sélectionner la récupère localement"
+    "remoteTitle": "Cette branche existe uniquement sur le dépôt distant.",
+    "help": "Choisissez une branche de base par dépôt. Les nouvelles tâches en partent et les pull requests la ciblent. Les tâches en cours gardent leur base initiale.",
+    "choose": "Branche de base de {repo}, actuellement {branch}",
+    "filter": "Filtrer les branches",
+    "loadFailed": "Impossible de charger les branches. Rouvrez la liste pour réessayer."
   },
   "branchList": {
     "loadFailed": "Échec du chargement des branches.",
@@ -1019,6 +1023,19 @@
     "appliedPlanChanges": "Modifications du plan demandées. La tâche est maintenant en {lane}.",
     "appliedPosted": "Publié dans la tâche. Elle est maintenant en {lane}.",
     "applyFailed": "Impossible d’appliquer la discussion à la tâche."
+  },
+  "taskBranch": {
+    "label": "Branche de la tâche",
+    "change": "Changer de branche",
+    "newName": "Nom de la nouvelle branche",
+    "invalid": "Saisissez une autre branche commençant par feature/, hotfix/ ou breaking/.",
+    "hint": "Orkka conserve la branche et le commit d’origine. Une branche locale est créée ou réutilisée si elle pointe sur le même commit. Aucune des deux ne doit exister sur origin. Aucun envoi avant la reprise de la tâche.",
+    "checking": "Vérification des branches…",
+    "apply": "Utiliser cette branche",
+    "cancel": "Annuler",
+    "error": "Impossible de changer de branche. Vérifiez le runner et réessayez.",
+    "answer": "Branche modifiée. Répondez à la question en attente pour continuer sur cette branche.",
+    "retry": "Branche modifiée. Remettez la tâche dans la file pour continuer sur cette branche."
   },
   "taskDetailLive": {
     "prReadyForReview": "Pull Request prête pour examen",

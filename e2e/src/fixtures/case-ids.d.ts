@@ -253,6 +253,7 @@ export type KnownCaseId =
   | "TSK-059"
   | "TSK-060"
   | "TSK-061"
+  | "TSK-062"
   | "PLN-001"
   | "PLN-002"
   | "PLN-003"

@@ -75,6 +75,7 @@ public sealed class GetTaskGroupEndpoint(
                 t.Number,
                 t.Title,
                 t.RepoId,
+                t.BaseBranch,
                 t.CurrentLane,
                 t.Status,
                 t.PrUrl,
@@ -85,6 +86,12 @@ public sealed class GetTaskGroupEndpoint(
                 t.ExternalKey,
             })
             .ToListAsync(ct);
+
+        // A pending story member inherits the target already in use in its repository.
+        var storyBases = new Dictionary<Ulid, string>();
+        foreach (var member in members)
+            if (member is { StoryOrder: not null, RepoId: { } id, BaseBranch: { } target })
+                storyBases.TryAdd(id, target);
 
         // The gate's own answer, not a re-derivation. Two implementations of "is this ready"
         // would drift, and the one the user reads would be the wrong one.
@@ -120,7 +127,10 @@ public sealed class GetTaskGroupEndpoint(
                 m.PrClosedAt is not null,
                 m.MergeFailureReason,
                 m.StoryOrder,
-                m.ExternalKey))],
+                m.ExternalKey,
+                m.BaseBranch ?? (m.RepoId is { } id
+                    ? storyBases.GetValueOrDefault(id) ?? repos.GetValueOrDefault(id)?.DefaultBranch
+                    : null)))],
             [.. Domain.RepoRequests.Parse(group.RepoRequestsJson)
                 .Select(r => new RepoRequestResponse(
                     r.RepoName, r.Reason, r.Status, r.RequestedAt))],

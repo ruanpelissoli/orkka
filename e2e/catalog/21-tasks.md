@@ -1155,3 +1155,26 @@ Use a published pull request with a known head and new review feedback.
 2. Request a follow-up on current review feedback. Repeat with stale feedback.
 **Expected**
 - The report links to the correct task. Only the first request starts a follow-up on the existing branch.
+
+## TSK-062 Recover a paused task after a branch naming rejection
+```yaml
+priority: P1
+surface: [ui, api]
+automation: planned
+refs:
+  - orkka-ui:/p/[projectId]/tasks/[taskId]
+  - orkka-ui:packages/ui/src/components/task/TaskBranchChange.tsx
+  - orkka-api:POST /api/tasks/{id}/branch
+  - i18n:taskBranch
+since: 2026-12-21
+```
+**Preconditions**
+Use an unpublished task in Pending Questions with a committed change and no PR.
+**Steps**
+1. Open Task branch and choose Change branch. Enter a local branch on a different commit.
+2. Use an unpublished feature branch that points to the same commit. Reopen the task.
+3. Answer the question and allow the task to continue.
+**Expected**
+- The conflicting branch is refused and both local tips stay intact.
+- The new name appears after reload. The task remains paused, with the original commit and base branch.
+- Only the new branch is used for the push and PR when work resumes.

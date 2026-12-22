@@ -113,7 +113,8 @@ public sealed record StoryMemberContext(
     IReadOnlyList<StoryChangedFile> Files,
     string? ExternalKey = null,
     string? ExternalUrl = null,
-    string? RunnerUserId = null);
+    string? RunnerUserId = null,
+    string? BaseBranch = null);
 
 public sealed record StoryChangedFile(string Path, int Additions, int Deletions);
 
@@ -131,4 +132,10 @@ public sealed record StoryContext(
     bool Settled,
     int PendingChildCount,
     IReadOnlyList<StoryMemberContext> Members,
-    IReadOnlyList<StoryBranchState> Branches);
+    IReadOnlyList<StoryBranchState> Branches)
+{
+    // Members share a head per repository. Keep that repository's original target
+    // even when the next member starts after its default branch has changed.
+    public string? BaseBranchFor(Ulid repoId) =>
+        Members.FirstOrDefault(m => m.RepoId == repoId && m.BaseBranch is not null)?.BaseBranch;
+}

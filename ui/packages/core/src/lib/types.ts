@@ -2735,6 +2735,8 @@ export interface TaskGroupMember {
   /** The PR was closed without merging — this half will never land on its own. */
   prClosed: boolean;
   mergeFailureReason: string | null;
+  /** Recorded PR target, or the effective repository base before work starts. */
+  baseBranch?: string | null;
   /** A Story member: its place in the story and its sub-task key. */
   storyOrder?: number | null;
   externalKey?: string | null;

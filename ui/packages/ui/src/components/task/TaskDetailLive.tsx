@@ -14,6 +14,7 @@ import { TaskDocumentsCard } from "./TaskDocumentsCard";
 import { TaskDocumentationCard } from "./TaskDocumentationCard";
 import { TaskDependenciesCard } from "./TaskDependenciesCard";
 import { TaskWorklog } from "./TaskWorklog";
+import { TaskBranchChange } from "./TaskBranchChange";
 import { ExtendTaskRepositories } from "./ExtendTaskRepositories";
 import { TaskGroupPanel } from "./TaskGroupPanel";
 import { ExecutionHistory } from "./ExecutionHistory";
@@ -296,6 +297,16 @@ function TaskDetailLive({
   // Human-gate and status banners — shared by both layouts.
   const banners = (
     <>
+    {!isAgentActive && has("TasksEdit") && has("TasksExecute") && (
+      <TaskBranchChange
+        key={localTask.id}
+        task={localTask}
+        onChanged={(branchName) => {
+          setLocalTask((previous) => ({ ...previous, branchName }));
+          handleRefresh();
+        }}
+      />
+    )}
     {/* PR Review link. Shown ONLY while the task waits on a human (WaitingCodeReview: an escalation, or —
         with auto-approve off — an agent approval awaiting confirmation). It used to render
         for every Code Review task, including while the reviewer agent was still working —

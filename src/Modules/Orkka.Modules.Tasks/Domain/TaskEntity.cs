@@ -55,11 +55,8 @@ public sealed class TaskEntity : TenantEntity
     /// merge-base with the default branch. Orkka's review and diff views show only
     /// <c>ReviewBaseSha..HEAD</c>, i.e. this member's own change.</summary>
     public string? ReviewBaseSha { get; set; }
-    /// <summary>The branch this task's worktree actually forked from — the milestone's
-    /// integration branch, or the repo default when that branch could not be made to exist.
-    /// Recorded with BranchName so the PR later opens against the base the work was built on,
-    /// not against the base a fresh resolution would pick (which once pointed a runner-built
-    /// task at a milestone branch that never reached GitHub: 422 "base invalid", forever).</summary>
+    /// <summary>The repository base chosen when this workspace was created.
+    /// Sync, review, and PR creation keep using it if the repository setting changes.</summary>
     public string? BaseBranch { get; set; }
 
     public string? PrUrl { get; set; }

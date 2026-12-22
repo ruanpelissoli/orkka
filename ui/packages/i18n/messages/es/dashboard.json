@@ -246,7 +246,7 @@
     "credentialInUrl": "Esta URL contiene una contraseña o un token. Quítalo: tu runner usa tus propias credenciales de git.",
     "noHost": "No se pudo leer un host en esta URL.",
     "nameLabel": "Nombre",
-    "defaultBranchLabel": "Rama por defecto",
+    "defaultBranchLabel": "Rama base",
     "forgeLabel": "Plataforma",
     "forgeDetectedHint": "Detectada a partir de {host}.",
     "forgeAliasHint": "No se pudo deducir de {host}. Si es un alias de host SSH, elige la plataforma a la que apunta.",
@@ -787,14 +787,18 @@
     "emptyFile": "Archivo vacío"
   },
   "defaultBranchPicker": {
-    "changed": "Rama predeterminada establecida en {name} — las nuevas tareas parten de ella y se fusionan en ella.",
-    "changeFailed": "No se pudo cambiar la rama predeterminada.",
-    "title": "Rama predeterminada — la base desde la que parten y en la que se fusionan los agentes",
-    "heading": "Rama predeterminada",
+    "changed": "La rama base de las nuevas tareas es {name}.",
+    "changeFailed": "No se pudo cambiar la rama base.",
+    "title": "Cambiar la rama base para nuevas tareas y pull requests",
+    "heading": "Rama base",
     "loading": "Cargando ramas...",
     "empty": "No se encontraron ramas.",
     "remoteBadge": "remota",
-    "remoteTitle": "Solo existe en el remoto del repositorio — al seleccionarla se descarga localmente"
+    "remoteTitle": "Esta rama solo existe en el repositorio remoto.",
+    "help": "Elige una rama base por repositorio. Las nuevas tareas parten de ella y los pull requests apuntan a ella. Las tareas en curso conservan su base original.",
+    "choose": "Rama base de {repo}, actualmente {branch}",
+    "filter": "Filtrar ramas",
+    "loadFailed": "No se pudieron cargar las ramas. Vuelve a abrir la lista para reintentarlo."
   },
   "branchList": {
     "loadFailed": "Error al cargar las ramas.",
@@ -1019,6 +1023,19 @@
     "appliedPlanChanges": "Cambios en el plan solicitados. La tarea ahora está en {lane}.",
     "appliedPosted": "Publicado en la tarea. Ahora está en {lane}.",
     "applyFailed": "No se pudo aplicar la discusión a la tarea."
+  },
+  "taskBranch": {
+    "label": "Rama de la tarea",
+    "change": "Cambiar rama",
+    "newName": "Nombre de la nueva rama",
+    "invalid": "Indica otra rama que empiece por feature/, hotfix/ o breaking/.",
+    "hint": "Orkka conserva la rama y el commit originales. Crea una rama local o utiliza otra en el mismo commit. Ninguna puede existir en origin. No se envía nada hasta reanudar la tarea.",
+    "checking": "Verificando ramas…",
+    "apply": "Usar rama",
+    "cancel": "Cancelar",
+    "error": "No se pudo cambiar la rama. Comprueba el runner e inténtalo de nuevo.",
+    "answer": "Rama cambiada. Responde la pregunta pendiente para continuar en esta rama.",
+    "retry": "Rama cambiada. Vuelve a poner la tarea en la cola para continuar en esta rama."
   },
   "taskDetailLive": {
     "prReadyForReview": "Pull Request listo para revisión",

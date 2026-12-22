@@ -6,6 +6,17 @@ using System.Text.Json;
 /// both use the stored result, even if a project changes its policy during review.</summary>
 internal static class TaskBranchNaming
 {
+    internal static async Task<string> ResolveBaseAsync(
+        ITasksApi tasks, TaskSnapshot task, RepoSummary repo, CancellationToken ct = default)
+    {
+        if (task.BaseBranch is { } recorded)
+            return recorded;
+        if (task.StoryOrder is not null && task.GroupId is { } groupId
+            && await tasks.GetStoryAsync(groupId, ct) is { } story)
+            return story.BaseBranchFor(repo.Id) ?? repo.DefaultBranch;
+        return repo.DefaultBranch;
+    }
+
     internal static async Task<string> ResolveAsync(
         ITasksApi tasks, ProjectSummary? project, TaskSnapshot task,
         Func<Task<string?>> readSourceTemplate, CancellationToken ct = default)

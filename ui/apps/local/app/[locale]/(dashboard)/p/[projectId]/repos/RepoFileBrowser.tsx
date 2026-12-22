@@ -25,6 +25,7 @@ interface RepoFileBrowserProps {
 
 export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
   const t = useTranslations("dashboard.repoBrowser");
+  const tBranch = useTranslations("dashboard.defaultBranchPicker");
   const tFilePanel = useTranslations("dashboard.repoFilePanel");
   const { getToken } = useAuth();
 
@@ -211,10 +212,11 @@ export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
           {repos.length === 0 && (
             <p className="text-sm text-gray-400">{t("noRepos")}</p>
           )}
+          {repos.length > 0 && <p className="text-sm leading-relaxed text-gray-400">{tBranch("help")}</p>}
           {repos.map((repo) => (
             <div
               key={repo.id}
-              className="grid grid-cols-1 gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6"
+              className="grid grid-cols-1 gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:gap-5"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -222,8 +224,11 @@ export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
                     <RepoProviderIcon provider={repo.provider} className="shrink-0 text-gray-400" />
                     <span className="text-sm font-medium text-white [overflow-wrap:anywhere]">{repo.name}</span>
                   </div>
-                  <Badge variant="default" size="sm" className="max-w-full">
-                    <span className="truncate" title={repo.defaultBranch}>{repo.defaultBranch}</span>
+                  <Badge
+                    variant={repo.workspaceStatus === "active" ? "success" : "warning"}
+                    size="sm"
+                  >
+                    {repo.workspaceStatus}
                   </Badge>
                 </div>
                 <p className="mt-1 select-text text-xs leading-relaxed text-gray-400 [overflow-wrap:anywhere]">
@@ -233,13 +238,18 @@ export function RepoFileBrowser({ projectId, repos }: RepoFileBrowserProps) {
                   )}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant={repo.workspaceStatus === "active" ? "success" : "warning"}
-                  size="sm"
-                >
-                  {repo.workspaceStatus}
-                </Badge>
+              <div className="min-w-0 sm:w-56">
+                <p className="mb-1 text-xs text-gray-400">{tBranch("heading")}</p>
+                <DefaultBranchPicker
+                  projectId={projectId}
+                  repoId={repo.id}
+                  repoName={repo.name}
+                  defaultBranch={repo.defaultBranch}
+                  onChanged={() => refreshData()}
+                  inline
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-1">
                 <RepoCloneButton
                   projectId={projectId}
                   repoId={repo.id}

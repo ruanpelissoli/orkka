@@ -309,7 +309,7 @@ public sealed partial class TaskOrchestrator(
                 workspace.Error ?? "Could not set up repository workspace.", ct: ct);
             return false;
         }
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         var conversation = await BuildConversationSectionAsync(tasksApi, taskId, since: null, ct);
         var contextFiles = ConcatSections(
@@ -924,7 +924,7 @@ public sealed partial class TaskOrchestrator(
                 workspace.Error ?? "Could not set up repository workspace.", ct: ct);
             return;
         }
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         var conversation = await BuildConversationSectionAsync(tasksApi, taskId, since: null, ct);
         var contextFiles = ConcatSections(
@@ -1148,7 +1148,7 @@ public sealed partial class TaskOrchestrator(
                 workspace.Error ?? "No worktree available — cannot develop without a repository.", ct: ct);
             return;
         }
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         // What the worktree was actually forked from — the milestone's integration branch, or
         // the repo default for Backlog work. Every diff, snapshot and PR below targets this, so
@@ -1882,7 +1882,7 @@ public sealed partial class TaskOrchestrator(
         if (await BounceForBaseSyncAsync(tasksApi, task, repo, executionId, workspace.BaseSync,
                 workspace.BaseBranch ?? repo.DefaultBranch, ct))
             return;
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         // Same reasoning as the missing-run-command check above, one step earlier: if the
         // workspace never got its dependencies, the run command cannot start the app, and
@@ -2180,7 +2180,7 @@ public sealed partial class TaskOrchestrator(
         if (await BounceForBaseSyncAsync(tasksApi, task, repo, executionId, workspace.BaseSync,
                 workspace.BaseBranch ?? repo.DefaultBranch, ct))
             return;
-        task = task with { BranchName = workspace.BranchName ?? task.BranchName, ReviewBaseSha = workspace.ReviewBaseSha ?? task.ReviewBaseSha };
+        task = workspace.ApplyTo(task);
 
         var baseBranch = workspace.BaseBranch ?? repo.DefaultBranch;
         // Named and passed explicitly because the snapshot backfill below computes its
@@ -3430,7 +3430,15 @@ public sealed partial class TaskOrchestrator(
         // targets the SAME branch the worktree was created from.
         string? BaseBranch = null,
         // A Story member's starting commit on the shared branch (see TaskEntity.ReviewBaseSha).
-        string? ReviewBaseSha = null);
+        string? ReviewBaseSha = null)
+    {
+        public TaskSnapshot ApplyTo(TaskSnapshot task) => task with
+        {
+            BranchName = BranchName ?? task.BranchName,
+            BaseBranch = BaseBranch ?? task.BaseBranch,
+            ReviewBaseSha = ReviewBaseSha ?? task.ReviewBaseSha,
+        };
+    }
 
     /// <summary>The task's diff for review, snapshots and QA. A Story member's shows its own
     /// change (<c>ReviewBaseSha..HEAD</c>), not the whole shared branch; every other task's is
@@ -3517,9 +3525,7 @@ public sealed partial class TaskOrchestrator(
                 }
             }, ct);
 
-        // Every task forks from, and opens its pull request against, the repository's default
-        // branch. Orkka creates no branches of its own on anyone's forge.
-        var baseBranch = repo.DefaultBranch;
+        var baseBranch = await TaskBranchNaming.ResolveBaseAsync(tasksApi, task, repo, ct);
 
         var worktreeResult = await route.Git.CreateWorktreeAsync(
             task.OrgId, repo.Id, task.Id, branchName,
@@ -3534,7 +3540,7 @@ public sealed partial class TaskOrchestrator(
 
         // Persisted only after the worktree exists — same flush point as the original
         // tracked-context save.
-        await tasksApi.SetTaskBranchAsync(task.Id, branchName, ct);
+        await tasksApi.SetTaskBranchAsync(task.Id, branchName, baseBranch, ct);
 
         // A Story member records where it starts on the shared branch, once, before it commits
         // anything: the previous member's pushed head, or the merge-base for the first. Its
@@ -3542,13 +3548,10 @@ public sealed partial class TaskOrchestrator(
         var reviewBaseSha = task.ReviewBaseSha;
         if (reviewBaseSha is null && task.StoryOrder is not null && task.GroupId is not null)
         {
-            reviewBaseSha = await route.Git.ResolveReviewBaseAsync(task.OrgId, repo.Id, task.Id, branchName, repo.DefaultBranch, ct);
+            reviewBaseSha = await route.Git.ResolveReviewBaseAsync(task.OrgId, repo.Id, task.Id, branchName, baseBranch, ct);
             if (reviewBaseSha is not null)
                 await tasksApi.SetTaskReviewBaseShaAsync(task.Id, reviewBaseSha, ct);
         }
-        // The base this work is built on is the base its PR must open against — recorded, not
-        // re-derived, so a later change of the repo's default branch cannot retarget it.
-        await tasksApi.SetTaskBaseBranchAsync(task.Id, baseBranch, ct);
 
         // Bring the base branch in BEFORE the phase runs. Without this a task develops, gets
         // reviewed and gets QA'd against the commit it forked from, and first meets whatever
@@ -4888,7 +4891,7 @@ public sealed partial class TaskOrchestrator(
         if (filePaths is not { Count: > 0 })
             return null;
 
-        var branch = repo?.DefaultBranch ?? "main";
+        var branch = task.BaseBranch ?? repo?.DefaultBranch ?? "main";
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("## Context Files");
 

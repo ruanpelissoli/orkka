@@ -9,7 +9,7 @@ import { TaskGroupPanel } from "@/components/task/TaskGroupPanel";
 const identifier = "CustomerInvoiceReconciliationTransactionProviderAdapter";
 const member: TaskGroupMember = {
   id: "db", number: 42, code: "SHOP-42", title: "Add dbo.usp_" + identifier,
-  repoId: "sql", repoName: "accounting-database-tables-stored-procedures-and-migrations",
+  baseBranch: "master", repoId: "sql", repoName: "accounting-database-tables-stored-procedures-and-migrations",
   repoColor: "#88ccff", currentLane: "PendingQuestions", status: "Active",
   prUrl: null, isMerged: false, prClosed: false, mergeFailureReason: null,
 };
@@ -20,8 +20,8 @@ const group: TaskGroup = {
   ready: false, blockedBy: identifier, milestoneId: null, settledAt: null, createdAt: "",
   members: [
     member,
-    { ...member, id: "api", number: 43, code: "SHOP-43", repoName: "api", isMerged: true },
-    { ...member, id: "web", number: 44, code: "SHOP-44", repoName: "web", prClosed: true },
+    { ...member, id: "api", number: 43, code: "SHOP-43", repoName: "api", baseBranch: "main", isMerged: true },
+    { ...member, id: "web", number: 44, code: "SHOP-44", repoName: "web", baseBranch: "staging", prClosed: true },
   ],
   repoRequests: [{ repoName: identifier, reason: "Update the workflow", status: "Pending", requestedAt: "" }],
 };
@@ -39,6 +39,9 @@ it("keeps the code, state, full title and repository in one link per member and 
   expect(links[1]).not.toHaveAttribute("aria-current");
   for (const text of [member.code, member.title, member.repoName!, "lanes.PendingQuestions"]) {
     expect(within(links[0]).getByText(text)).toBeVisible();
+  }
+  for (const [index, branch] of ["master", "main", "staging"].entries()) {
+    expect(within(links[index]).getByText(branch, { selector: "code" })).toBeVisible();
   }
   expect(links[1]).toHaveTextContent("merged");
   expect(links[2]).toHaveTextContent("stuck");

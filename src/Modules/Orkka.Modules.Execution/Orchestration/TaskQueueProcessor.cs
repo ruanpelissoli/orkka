@@ -1034,9 +1034,12 @@ public sealed class TaskQueueProcessor(
 
                     if (snapshot is { StoryOrder: not null, ReviewBaseSha: { } attemptBase })
                     {
-                        // The clone's origin/{branch} is this member's last push.
-                        var attemptHead = await route.Git.ResolveReviewBaseAsync(
-                            task.OrgId, repoId, task.Id, task.BranchName, snapshot.BaseBranch ?? "main", ct);
+                        // Older workspaces may predate the recorded target. Don't guess
+                        // at a branch if the repository has since been removed.
+                        var baseBranch = snapshot.BaseBranch
+                            ?? (await scope.ServiceProvider.GetRequiredService<IProjectsApi>().GetRepoAsync(repoId, ct))?.DefaultBranch;
+                        var attemptHead = baseBranch is null ? null : await route.Git.ResolveReviewBaseAsync(
+                            task.OrgId, repoId, task.Id, task.BranchName, baseBranch, ct);
                         if (attemptHead is not null && attemptHead != attemptBase)
                             previousAttempt = (attemptBase, attemptHead);
                     }
@@ -1562,8 +1565,9 @@ public sealed class TaskQueueProcessor(
             ? ""
             : "\n\nConflicted files:\n" + string.Join("\n", files.Select(f => $"- `{f}`"));
 
+        var baseBranch = snapshot.BaseBranch ?? repo.DefaultBranch;
         var reason =
-            $"Automatic conflict resolution could not merge '{repo.DefaultBranch}' into this branch.";
+            $"Automatic conflict resolution could not merge '{baseBranch}' into this branch.";
 
         var requeue = await tasksApi.RequeueForBaseSyncAsync(
             task.Id, TaskOrchestrator.MaxBaseSyncCycles, reason, ct);
@@ -1581,10 +1585,10 @@ public sealed class TaskQueueProcessor(
 
         await tasksApi.AddTaskMessageAsync(
             task.Id, "system",
-            $"This branch no longer merges into `{repo.DefaultBranch}` and the automatic resolver "
+            $"This branch no longer merges into `{baseBranch}` and the automatic resolver "
             + $"could not finish it. Re-opened for another development pass (attempt "
             + $"{requeue.BaseSyncCycleCount}/{TaskOrchestrator.MaxBaseSyncCycles}): reconcile your work "
-            + $"with what has landed on `{repo.DefaultBranch}` since you branched, then finish the task."
+            + $"with what has landed on `{baseBranch}` since you branched, then finish the task."
             + fileList,
             MessageType.SystemEvent, ct: ct);
 
@@ -1967,7 +1971,7 @@ public sealed class TaskQueueProcessor(
             // answered "Bare repo does not exist" and left the merge page without its file list.
             var git = executionRouter.Resolve(snapshot).Git;
             var report = await git.GetMergeConflictsAsync(
-                task.OrgId, repo.Id, snapshot.BranchName, repo.DefaultBranch, ct);
+                task.OrgId, repo.Id, snapshot.BranchName, snapshot.BaseBranch ?? repo.DefaultBranch, ct);
 
             List<MergeConflictSnapshotFile> files = report.IsSuccess
                 ? [.. report.Value!.Files.Select(f => new MergeConflictSnapshotFile(f.Path, f.Detail))]

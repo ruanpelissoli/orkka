@@ -61,7 +61,8 @@ public sealed record TaskGroupMemberResponse(
     string? MergeFailureReason,
     // A Story member: its place in the story and its sub-task key.
     int? StoryOrder = null,
-    string? ExternalKey = null);
+    string? ExternalKey = null,
+    string? BaseBranch = null);
 
 /// <summary>Body of the contract edit. Only the contract is editable — the split decides the
 /// membership, and re-pointing a half's repository is refused at the task endpoint.</summary>

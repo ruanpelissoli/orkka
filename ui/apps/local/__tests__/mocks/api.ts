@@ -77,6 +77,7 @@ export const mockApi = {
     updateContract: vi.fn().mockResolvedValue(undefined),
   },
   tasks: {
+    changeBranch: vi.fn(),
     extendRepositories: vi.fn(),
     list: vi.fn().mockResolvedValue([]),
     getChat: vi.fn(),
@@ -192,6 +193,7 @@ export const mockApi = {
       tasks: [],
     }),
   },
+  repoHistory: { branches: vi.fn().mockResolvedValue([]) },
   repos: {
     list: vi.fn().mockResolvedValue([]),
     add: vi.fn(),

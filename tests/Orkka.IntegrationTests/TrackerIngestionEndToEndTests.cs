@@ -15,6 +15,7 @@ using Orkka.Modules.Projects.Features.Projects;
 using Orkka.Modules.Tasks.Contracts;
 using Orkka.Modules.Agents.Contracts;
 using Orkka.Modules.Agents.Features.Agents;
+using Orkka.Modules.Tasks.Features.TaskGroups;
 using Orkka.Modules.Tasks.Features.TaskMessages;
 using Orkka.Modules.Tasks.Infrastructure;
 using Orkka.Modules.Trackers.Contracts;
@@ -397,14 +398,38 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         var members = await db.Tasks.IgnoreQueryFilters().Where(t => t.ProjectId == projectId).OrderBy(t => t.Number).ToListAsync();
         members.Should().HaveCount(4);
         var (api, web, infra) = (members[1], members[2], members[3]);
-        var project = await scope.ServiceProvider.GetRequiredService<IProjectsApi>().GetProjectSummaryAsync(projectId);
+        var projects = scope.ServiceProvider.GetRequiredService<IProjectsApi>();
+        var project = await projects.GetProjectSummaryAsync(projectId);
+        var targets = repos.Zip(new[] { "master", "main", "staging", "release/ops" }).ToDictionary();
+        foreach (var (id, target) in targets)
+        {
+            var saved = await _client.PatchAsJsonAsync($"/api/projects/{projectId}/repos/{id}",
+                new UpdateProjectRepoRequest(target));
+            saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        }
         foreach (var member in members)
         {
             var snapshot = (await tasks.GetTaskSnapshotAsync(member.Id))!;
             var branch = await TaskBranchNaming.ResolveAsync(tasks, project, snapshot,
                 () => throw new InvalidOperationException("Project policy should override the source"));
             branch.Should().Be("hotfix/SHOP-45-extend-invoice-search-and-its-api");
+            var repo = (await projects.GetRepoAsync(member.RepoId!.Value))!;
+            var target = await TaskBranchNaming.ResolveBaseAsync(tasks, snapshot, repo);
+            target.Should().Be(targets[repo.Id]);
+            await tasks.SetTaskBranchAsync(member.Id, branch, target);
         }
+
+        // A later phase uses the recorded base, while new work picks up the new setting.
+        var changed = await _client.PatchAsJsonAsync($"/api/projects/{projectId}/repos/{web.RepoId}",
+            new UpdateProjectRepoRequest("release/web"));
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var webRepo = (await projects.GetRepoAsync(web.RepoId!.Value))!;
+        var resumed = (await tasks.GetTaskSnapshotAsync(web.Id))!;
+        resumed.BaseBranch.Should().Be("staging");
+        (await TaskBranchNaming.ResolveBaseAsync(tasks, resumed, webRepo)).Should().Be("staging");
+        (await TaskBranchNaming.ResolveBaseAsync(tasks, resumed with { BaseBranch = null }, webRepo))
+            .Should().Be("release/web");
+
         // Changing a project later cannot rename a checked-out branch or an existing PR.
         var existing = (await tasks.GetTaskSnapshotAsync(web.Id))! with { BranchName = "custom/already-running" };
         (await TaskBranchNaming.ResolveAsync(tasks, project, existing, () => throw new InvalidOperationException()))
@@ -414,6 +439,11 @@ public sealed class TrackerIngestionEndToEndTests(OrkkaApiFactory factory)
         DevAgentSelection.FindDevAgent(roster, proc.RepoId)!.Id.Should().Be(sage.Id);
         DevAgentSelection.FindDevAgent(roster, api.RepoId)!.Id.Should().Be(atlas.Id);
         var group = api.GroupId!.Value;
+        var panel = await _client.GetFromJsonAsync<TaskGroupResponse>(
+            $"/api/projects/{projectId}/task-groups/{group}", TestJsonOptions.Default);
+        panel!.Members.ToDictionary(m => m.RepoId!.Value, m => m.BaseBranch)
+            .Should().BeEquivalentTo(targets);
+
         const string signature = "dbo.FindInvoices(@customerId bigint) returns Id, Amount";
         await tasks.AppendGroupAsBuiltAsync(group, proc.Number, proc.Title, "dbo.FindInvoices(@customerId int)");
         await tasks.SetApiSurfaceAsync(proc.Id, signature);

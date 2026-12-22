@@ -122,13 +122,15 @@ refs:
   - i18n:defaultBranchPicker
 since: 2026-09-15
 ```
-**Preconditions**: Branch `e2e-branch-<stamp>` exists (REPO-011).
+**Preconditions**: Branch `e2e-branch-<stamp>` exists (REPO-011). The project has two repositories with different base branches.
 **Steps**:
-1. In "Default branch" (title "Default branch — the base agents branch from and merge into") choose `e2e-branch-<stamp>`.
-2. Choose `main` again.
+1. Open **Repositories → Manage**. In the first repository’s **Base branch** picker choose `e2e-branch-<stamp>`. Leave the second repository on `master`.
+2. Start a task that spans both repositories. Wait until both workspaces exist. Check the targets in the cross-repo panel.
+3. Choose `main` again for the first repository. Resume the current task and start a new one.
 **Expected**:
-- `PATCH …/repos/{r} {defaultBranch:"e2e-branch-<stamp>"}` → 200; toast "Default branch set to e2e-branch-<stamp> — new tasks branch from and merge into it."; `GET …/repos` reflects it; a remote-only option is marked "remote" (title "…selecting it checks it out locally").
-- Failure (route 500) → "Could not change the default branch." and the picker reverts.
+- Only the first repository receives a PATCH with `{defaultBranch:"e2e-branch-<stamp>"}`. Reloading shows both saved bases. A remote-only option has a "remote" badge.
+- The original task still targets `e2e-branch-<stamp>` and `master` for diffs and pull requests. The new task uses `main` and `master`.
+- A failed update shows "Couldn’t change the base branch." and leaves the saved branch selected.
 
 ## REPO-014 List commits with Load more and open a commit diff
 ```yaml

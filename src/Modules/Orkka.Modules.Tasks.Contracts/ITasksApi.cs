@@ -946,11 +946,8 @@ public interface ITasksApi
     /// <summary>PlanReady + WaitingPlanApproval, agent slot freed (await human plan review).</summary>
     Task MoveTaskToPlanReadyAsync(Ulid taskId, CancellationToken ct = default);
 
-    /// <summary>Persists the task's git branch name (idempotent; set during workspace setup).</summary>
-    Task SetTaskBranchAsync(Ulid taskId, string branchName, CancellationToken ct = default);
-
-    /// <summary>Records the branch the task's worktree forked from (see TaskEntity.BaseBranch).</summary>
-    Task SetTaskBaseBranchAsync(Ulid taskId, string baseBranch, CancellationToken ct = default);
+    /// <summary>Records the workspace head and original PR target in one save.</summary>
+    Task SetTaskBranchAsync(Ulid taskId, string branchName, string baseBranch, CancellationToken ct = default);
 
     /// <summary>Records why this task's worktree cannot run the app (the repo's setup
     /// command failed), or clears it with null once setup succeeds. Persisted so the person

@@ -71,6 +71,14 @@ Open **Settings → Machine → Custom models** or click **Add model** on the **
 
 Orkka saves the ID in local SQLite for all workspaces. You can select it immediately for an agent or a task. Adding a model makes no provider request, so check that your CLI and account support it. Removing a manual entry leaves existing assignments unchanged.
 
+#### Choosing a base branch for each repository
+
+Open **Repositories → Manage** and choose **Base branch** beside each repository.
+For example, the API can use `main`, the database `master`, and the frontend
+`staging`. Each task starts from its repository’s base and opens its pull request
+against that branch. This setting applies to new workspaces. Work already underway
+keeps its target, including later subtasks on a shared story branch in that repository.
+
 #### Naming pull request branches
 
 In **Project Settings → General → Pull request branch names**, choose **Automatic** for
@@ -85,6 +93,20 @@ items use their number, GitHub issues keep the owner and repository in the key
 task number. Stories share the parent branch. Resets and follow-ups keep their unique
 suffixes to avoid reusing earlier work. Existing branches and PR targets stay unchanged.
 **Use existing defaults** restores the ticket source template and local naming.
+
+#### Recovering a rejected branch name
+
+Changing the project default leaves existing task branches alone. For a blocked task
+or a pending question, open the task on the machine that holds its checkout. Under
+**Task branch**, choose **Change branch** and enter the full new name, for example
+`feature/COMPLIANCE-1234-add-new-field`. Choose **Switch branch** before answering
+the question or re-queuing the task.
+
+Orkka checks that the work is committed and neither branch exists on `origin`.
+It uses an existing local branch only if it points to the same commit, or creates one
+at that commit. The previous branch stays local. Switching leaves the task paused.
+It does not push or change the PR target. Shared story branches and tasks with a PR
+are excluded. No task reset or change to repository rules is needed.
 
 #### Assigning one ticket across repositories
 

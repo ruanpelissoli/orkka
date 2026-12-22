@@ -232,6 +232,30 @@ public sealed class StoryLandingServiceTests : IDisposable
     };
 
     [Fact]
+    public async Task OtherRepositories_KeepTheirRecordedTargets_ThroughChecksAndLocalMerge()
+    {
+        var story = TwoRepoStory();
+        _story = story with
+        {
+            Members =
+            [
+                story.Members[0] with { RepoId = FolderRepo, BaseBranch = "staging" },
+                story.Members[1] with { BaseBranch = "main" },
+            ],
+            Branches =
+            [
+                new StoryBranchState(FolderRepo, Branch, null, false, null, null),
+                story.Branches[1],
+            ],
+        };
+        var number = await PrForAsync(RemoteRepo, _second, "bbbbbbb");
+        var landed = await _service.MergeAsync(RemoteRepo, number);
+        landed.IsSuccess.Should().BeTrue(landed.Error);
+        _git.CheckedRepos.Should().BeEquivalentTo([(FolderRepo, "staging"), (RemoteRepo, "main")]);
+        _git.Squashes.Should().ContainSingle().Which.Should().Be((Branch, "staging"));
+    }
+
+    [Fact]
     public async Task TheLastMember_OfAMultiRepoStory_ChecksEveryRepository_AndReadiesThemAll()
     {
         _story = TwoRepoStory();

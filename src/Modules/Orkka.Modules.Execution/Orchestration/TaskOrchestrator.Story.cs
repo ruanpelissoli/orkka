@@ -147,30 +147,31 @@ public sealed partial class TaskOrchestrator
             .Where(id => id != repo.Id && !settled.Contains(id))
             .ToList();
 
-        var conflicted = new List<(RepoSummary Repo, StoryMemberContext Member)>();
+        var conflicted = new List<(RepoSummary Repo, StoryMemberContext Member, string BaseBranch)>();
         foreach (var repoId in otherRepoIds)
         {
             var other = await projectsApi.GetRepoAsync(repoId, ct);
-            if (other is null
-                || await gitOps.WouldMergeCleanlyAsync(task.OrgId, repoId, runnerUserId, story.BranchName, other.DefaultBranch, ct) != false)
+            if (other is null) continue;
+            var baseBranch = story.BaseBranchFor(repoId) ?? other.DefaultBranch;
+            if (await gitOps.WouldMergeCleanlyAsync(task.OrgId, repoId, runnerUserId, story.BranchName, baseBranch, ct) != false)
                 continue;
             var member = story.Members.Where(m => !m.IsArchived && m.RepoId == repoId)
                 .OrderByDescending(m => m.StoryOrder).FirstOrDefault();
             if (member is not null)
-                conflicted.Add((other, member));
+                conflicted.Add((other, member, baseBranch));
         }
 
         if (conflicted.Count > 0)
         {
             await tasksApi.AddTaskMessageAsync(task.Id, "system",
-                $"`{story.BranchName}` no longer merges into the default branch of "
-                + string.Join(", ", conflicted.Select(c => $"{c.Repo.Name} (`{c.Repo.DefaultBranch}`)"))
+                $"`{story.BranchName}` no longer merges into the target branch of "
+                + string.Join(", ", conflicted.Select(c => $"{c.Repo.Name} (`{c.BaseBranch}`)"))
                 + ". Resolving it there before the story goes for review — every pull request of the story stays a "
                 + "draft until each repository is clean.",
                 MessageType.SystemEvent, ct: ct);
         }
 
-        foreach (var (other, member) in conflicted)
+        foreach (var (other, member, baseBranch) in conflicted)
         {
             var memberTask = await tasksApi.GetTaskSnapshotAsync(member.TaskId, ct);
             if (memberTask is null)
@@ -192,7 +193,7 @@ public sealed partial class TaskOrchestrator
                 story.StoryKey ?? story.Title, other.Name, member.TaskId);
             await ResolveConflictsCoreAsync(
                 scope, tasksApi, pullRequests, memberTask with { MergeResolutionStrategy = null }, other, memberRoute,
-                worktree.Value!, other.DefaultBranch, member.TaskId, ct);
+                worktree.Value!, baseBranch, member.TaskId, ct);
         }
 
         var ownClean = await gitOps.WouldMergeCleanlyAsync(

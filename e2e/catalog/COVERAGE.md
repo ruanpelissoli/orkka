@@ -1,6 +1,6 @@
 # Catalogue coverage
 
-Generated 2026-12-21T21:30:48.832Z. 770 cases in 38 files; 47 linked to a spec.
+Generated 2026-12-22T00:36:18.743Z. 771 cases in 38 files; 47 linked to a spec.
 
 | Area | Title | Cases | P0 | Linked | P0 linked | automated | planned | manual | blocked |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ Generated 2026-12-21T21:30:48.832Z. 770 cases in 38 files; 47 linked to a spec.
 | TCLI | Tracker CLI — `./orkka tracker add|list|test|remove` | 15 | 5 | 7 | 4 | 7 | 6 | 2 | 0 |
 | TEAM | Team — agent roster, configuration, chat | 37 | 2 | 0 | 0 | 0 | 37 | 0 | 0 |
 | TING | Tracker polling and ingestion — tickets become tasks | 34 | 9 | 1 | 1 | 1 | 31 | 2 | 0 |
-| TSK | Tasks — list, create form, detail, actions, sidebar cards | 54 | 6 | 0 | 0 | 0 | 54 | 0 | 0 |
+| TSK | Tasks — list, create form, detail, actions, sidebar cards | 55 | 6 | 0 | 0 | 0 | 55 | 0 | 0 |
 | TSRC | Ticket source — a project's Jira / Azure DevOps configuration | 29 | 11 | 9 | 7 | 9 | 18 | 2 | 0 |
 | TWB | Tracker status write-back — Started, PR opened, Merged | 18 | 5 | 2 | 2 | 2 | 16 | 0 | 0 |
 | WSP | Workspaces — one Orkka org per job, switcher, X-Orkka-Workspace isolation | 13 | 5 | 7 | 5 | 7 | 5 | 1 | 0 |
@@ -47,7 +47,7 @@ Generated 2026-12-21T21:30:48.832Z. 770 cases in 38 files; 47 linked to a spec.
 
 | Mode | Cases |
 |---|---:|
-| all | 395 |
+| all | 396 |
 | hybrid-folder | 64 |
 | hybrid-repo | 227 |
 | offline | 19 |

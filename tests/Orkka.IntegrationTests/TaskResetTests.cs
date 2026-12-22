@@ -168,6 +168,7 @@ public sealed class TaskResetTests(OrkkaApiFactory factory)
                 .SetProperty(t => t.Status, TaskStatus.Active)
                 .SetProperty(t => t.HasAgentWorking, true)
                 .SetProperty(t => t.BranchName, "orkka/RST-1")
+                .SetProperty(t => t.BaseBranch, "master")
                 .SetProperty(t => t.PrUrl, "https://github.com/test/reset/pull/1")
                 .SetProperty(t => t.LeaseOwner, "worker-a")
                 .SetProperty(t => t.LeaseExpiresAt, DateTimeOffset.UtcNow.AddMinutes(5))
@@ -206,6 +207,7 @@ public sealed class TaskResetTests(OrkkaApiFactory factory)
         entity.Status.Should().Be(TaskStatus.Draft);
         entity.HasAgentWorking.Should().BeFalse();
         entity.BranchName.Should().BeNull();
+        entity.BaseBranch.Should().BeNull();
         entity.PrUrl.Should().BeNull();
         entity.LeaseOwner.Should().BeNull();
         entity.LeaseExpiresAt.Should().BeNull();
@@ -244,6 +246,7 @@ public sealed class TaskResetTests(OrkkaApiFactory factory)
         await db.Tasks.Where(t => t.Id == task.Id).ExecuteUpdateAsync(s => s
             .SetProperty(t => t.StoryOrder, 2)
             .SetProperty(t => t.BranchName, "feature/SHOP-10-checkout")
+            .SetProperty(t => t.BaseBranch, "staging")
             .SetProperty(t => t.ReviewBaseSha, "0123456789abcdef0123456789abcdef01234567"));
         await MoveTo(db, task.Id, Lane.Developing, TaskStatus.Active);
         (await _client.PostAsync($"/api/tasks/{task.Id}/reset", null)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -251,6 +254,7 @@ public sealed class TaskResetTests(OrkkaApiFactory factory)
         (await api.FinalizeTaskResetAsync(task.Id)).Should().BeTrue();
 
         var entity = await db.Tasks.AsNoTracking().SingleAsync(t => t.Id == task.Id);
+        entity.BaseBranch.Should().Be("staging");
         entity.BranchName.Should().Be("feature/SHOP-10-checkout", "the story's branch is shared — a reset never leaves it");
         entity.ReviewBaseSha.Should().BeNull();
         entity.CurrentLane.Should().Be(Lane.Drafting);

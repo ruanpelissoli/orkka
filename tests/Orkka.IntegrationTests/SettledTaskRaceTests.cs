@@ -175,7 +175,7 @@ public sealed class SettledTaskRaceTests(OrkkaApiFactory factory)
         // state. The guard must read the database, not the scope's memory.
         using var phaseScope = factory.Services.CreateScope();
         var phaseApi = phaseScope.ServiceProvider.GetRequiredService<ITasksApi>();
-        await phaseApi.SetTaskBranchAsync(taskId, "orkka/DEN-3");  // tracks the entity, pre-merge
+        await phaseApi.SetTaskBranchAsync(taskId, "orkka/DEN-3", "main");  // tracks the entity, pre-merge
 
         using (var otherProcess = factory.Services.CreateScope())
         {

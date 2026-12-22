@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-21T21:30:48.832Z",
+  "generatedAt": "2026-12-22T00:36:18.743Z",
   "counts": {
-    "total": 770,
+    "total": 771,
     "files": 38,
     "byArea": {
       "ONB": 4,
@@ -14,7 +14,7 @@
       "TSRC": 29,
       "TCLI": 15,
       "BRD": 47,
-      "TSK": 54,
+      "TSK": 55,
       "PLN": 16,
       "PR": 20,
       "RDK": 21,
@@ -44,19 +44,19 @@
       "GRD": 8
     },
     "byAutomation": {
-      "planned": 689,
+      "planned": 690,
       "automated": 47,
       "manual": 33,
       "blocked": 1
     },
     "byPriority": {
-      "P1": 375,
+      "P1": 376,
       "P2": 228,
       "P0": 144,
       "P3": 23
     },
     "byMode": {
-      "all": 395,
+      "all": 396,
       "hybrid-repo": 227,
       "hybrid-folder": 64,
       "offline": 19,
@@ -257,6 +257,7 @@
       "POST /api/runners/fs/init-repo",
       "POST /api/tasks/{id}/archive",
       "POST /api/tasks/{id}/block",
+      "POST /api/tasks/{id}/branch",
       "POST /api/tasks/{id}/create-pr",
       "POST /api/tasks/{id}/dependencies",
       "POST /api/tasks/{id}/model-recommendation",
@@ -441,6 +442,7 @@
       "sidebar",
       "skillsPage",
       "taskActions",
+      "taskBranch",
       "taskCard",
       "taskCreateForm",
       "taskDependencies",
@@ -6184,6 +6186,30 @@
         "orkka-api:POST /api/tasks/{taskId}/decision"
       ],
       "since": "2026-12-17",
+      "tests": []
+    },
+    {
+      "id": "TSK-062",
+      "area": "TSK",
+      "title": "Recover a paused task after a branch naming rejection",
+      "file": "catalog/21-tasks.md",
+      "line": 1159,
+      "priority": "P1",
+      "modes": [
+        "all"
+      ],
+      "surface": [
+        "ui",
+        "api"
+      ],
+      "automation": "planned",
+      "refs": [
+        "orkka-ui:/p/[projectId]/tasks/[taskId]",
+        "orkka-ui:packages/ui/src/components/task/TaskBranchChange.tsx",
+        "orkka-api:POST /api/tasks/{id}/branch",
+        "i18n:taskBranch"
+      ],
+      "since": "2026-12-21",
       "tests": []
     },
     {
@@ -13384,7 +13410,7 @@
       "area": "REPO",
       "title": "List commits with Load more and open a commit diff",
       "file": "catalog/39-repos.md",
-      "line": 133,
+      "line": 135,
       "priority": "P1",
       "modes": [
         "all"
@@ -13407,7 +13433,7 @@
       "area": "REPO",
       "title": "Filter the pull-request list by Open, Closed and All",
       "file": "catalog/39-repos.md",
-      "line": 152,
+      "line": 154,
       "priority": "P1",
       "modes": [
         "all"
@@ -13429,7 +13455,7 @@
       "area": "REPO",
       "title": "Review a pull request from the PR modal",
       "file": "catalog/39-repos.md",
-      "line": 168,
+      "line": 170,
       "priority": "P1",
       "modes": [
         "all"
@@ -13453,7 +13479,7 @@
       "area": "REPO",
       "title": "Land a pull request from the PR modal",
       "file": "catalog/39-repos.md",
-      "line": 189,
+      "line": 191,
       "priority": "P1",
       "modes": [
         "all"
@@ -13476,7 +13502,7 @@
       "area": "REPO",
       "title": "Close a pull request without merging",
       "file": "catalog/39-repos.md",
-      "line": 207,
+      "line": 209,
       "priority": "P2",
       "modes": [
         "all"
@@ -13498,7 +13524,7 @@
       "area": "REPO",
       "title": "Show a plain clone command for a remote and refuse it for a folder",
       "file": "catalog/39-repos.md",
-      "line": 223,
+      "line": 225,
       "priority": "P2",
       "modes": [
         "all"
@@ -13520,7 +13546,7 @@
       "area": "REPO",
       "title": "Refuse clone access to an API key without ReposManage",
       "file": "catalog/39-repos.md",
-      "line": 241,
+      "line": 243,
       "priority": "P1",
       "modes": [
         "all"
@@ -13540,7 +13566,7 @@
       "area": "REPO",
       "title": "Save the four workspace commands from the Workspace commands modal",
       "file": "catalog/39-repos.md",
-      "line": 256,
+      "line": 258,
       "priority": "P1",
       "modes": [
         "all"
@@ -13563,7 +13589,7 @@
       "area": "REPO",
       "title": "Clear a workspace command by saving it empty",
       "file": "catalog/39-repos.md",
-      "line": 276,
+      "line": 278,
       "priority": "P2",
       "modes": [
         "all"
@@ -13585,7 +13611,7 @@
       "area": "REPO",
       "title": "Remove a repository after confirming",
       "file": "catalog/39-repos.md",
-      "line": 294,
+      "line": 296,
       "priority": "P0",
       "modes": [
         "all"
@@ -13609,7 +13635,7 @@
       "area": "REPO",
       "title": "Refuse repository writes from an API key without ReposManage",
       "file": "catalog/39-repos.md",
-      "line": 314,
+      "line": 316,
       "priority": "P1",
       "modes": [
         "all"
@@ -13631,7 +13657,7 @@
       "area": "REPO",
       "title": "List desktop editors for a repository and open it on my machine",
       "file": "catalog/39-repos.md",
-      "line": 331,
+      "line": 333,
       "priority": "P2",
       "modes": [
         "hybrid-repo"

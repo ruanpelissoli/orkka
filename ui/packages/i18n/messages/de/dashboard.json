@@ -246,7 +246,7 @@
     "credentialInUrl": "Diese URL enthält ein Passwort oder Token. Entferne es — dein Runner nutzt deine eigenen Git-Zugangsdaten.",
     "noHost": "Aus dieser URL lässt sich kein Host lesen.",
     "nameLabel": "Name",
-    "defaultBranchLabel": "Standard-Branch",
+    "defaultBranchLabel": "Basisbranch",
     "forgeLabel": "Plattform",
     "forgeDetectedHint": "Erkannt anhand von {host}.",
     "forgeAliasHint": "Anhand von {host} nicht erkennbar. Wenn es ein SSH-Host-Alias ist, wähle die Plattform, auf die er zeigt.",
@@ -787,14 +787,18 @@
     "emptyFile": "Leere Datei"
   },
   "defaultBranchPicker": {
-    "changed": "Standard-Branch auf {name} gesetzt — neue Tasks zweigen davon ab und werden dorthin gemergt.",
-    "changeFailed": "Der Standard-Branch konnte nicht geändert werden.",
-    "title": "Standard-Branch — die Basis, von der Agenten abzweigen und in die sie mergen",
-    "heading": "Standard-Branch",
+    "changed": "Basisbranch für neue Aufgaben auf {name} gesetzt.",
+    "changeFailed": "Basisbranch konnte nicht geändert werden.",
+    "title": "Basisbranch für neue Aufgaben und Pull Requests ändern",
+    "heading": "Basisbranch",
     "loading": "Branches werden geladen...",
     "empty": "Keine Branches gefunden.",
     "remoteBadge": "remote",
-    "remoteTitle": "Existiert nur auf dem Remote des Repositorys — beim Auswählen wird er lokal ausgecheckt"
+    "remoteTitle": "Dieser Branch existiert nur im Remote-Repository.",
+    "help": "Wähle für jedes Repository einen Basisbranch. Neue Aufgaben starten dort und Pull Requests zielen darauf ab. Laufende Aufgaben behalten ihre ursprüngliche Basis.",
+    "choose": "Basisbranch für {repo}, derzeit {branch}",
+    "filter": "Branches filtern",
+    "loadFailed": "Branches konnten nicht geladen werden. Öffne die Liste erneut."
   },
   "branchList": {
     "loadFailed": "Branches konnten nicht geladen werden.",
@@ -1019,6 +1023,19 @@
     "appliedPlanChanges": "Planänderungen angefordert. Die Aufgabe ist jetzt in {lane}.",
     "appliedPosted": "In der Aufgabe gepostet. Sie ist jetzt in {lane}.",
     "applyFailed": "Die Diskussion konnte nicht auf die Aufgabe übernommen werden."
+  },
+  "taskBranch": {
+    "label": "Aufgaben-Branch",
+    "change": "Branch wechseln",
+    "newName": "Neuer Branch-Name",
+    "invalid": "Gib einen anderen Branch mit feature/, hotfix/ oder breaking/ am Anfang ein.",
+    "hint": "Orkka behält den bisherigen Branch und Commit. Es erstellt einen lokalen Branch oder verwendet einen mit demselben Commit. Keiner der beiden darf auf origin existieren. Erst beim Fortsetzen der Aufgabe wird gepusht.",
+    "checking": "Branches werden geprüft…",
+    "apply": "Branch übernehmen",
+    "cancel": "Abbrechen",
+    "error": "Branch konnte nicht gewechselt werden. Prüfe den Runner und versuche es erneut.",
+    "answer": "Branch gewechselt. Beantworte die offene Frage, um auf diesem Branch fortzufahren.",
+    "retry": "Branch gewechselt. Stelle die Aufgabe wieder in die Warteschlange, um auf diesem Branch fortzufahren."
   },
   "taskDetailLive": {
     "prReadyForReview": "Pull Request bereit zur Prüfung",

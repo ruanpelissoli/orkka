@@ -246,7 +246,7 @@
     "credentialInUrl": "Esta URL contém uma senha ou um token. Remova — seu runner usa suas próprias credenciais do git.",
     "noHost": "Não foi possível ler um host nesta URL.",
     "nameLabel": "Nome",
-    "defaultBranchLabel": "Branch padrão",
+    "defaultBranchLabel": "Branch base",
     "forgeLabel": "Plataforma",
     "forgeDetectedHint": "Detectada a partir de {host}.",
     "forgeAliasHint": "Não foi possível deduzir a partir de {host}. Se for um alias de host SSH, escolha a plataforma para a qual ele aponta.",
@@ -787,14 +787,18 @@
     "emptyFile": "Arquivo vazio"
   },
   "defaultBranchPicker": {
-    "changed": "Branch padrão definida como {name} — novas tarefas partem dela e fazem merge nela.",
-    "changeFailed": "Não foi possível alterar a branch padrão.",
-    "title": "Branch padrão — a base de onde os agentes partem e onde fazem merge",
-    "heading": "Branch padrão",
+    "changed": "Branch base definida como {name} para novas tarefas.",
+    "changeFailed": "Não foi possível alterar a branch base.",
+    "title": "Alterar a branch base para novas tarefas e pull requests",
+    "heading": "Branch base",
     "loading": "Carregando branches...",
     "empty": "Nenhuma branch encontrada.",
     "remoteBadge": "remota",
-    "remoteTitle": "Existe apenas no remoto do repositório — ao selecioná-la ela é baixada localmente"
+    "remoteTitle": "Esta branch existe apenas no remoto.",
+    "help": "Escolha uma branch base por repositório. Novas tarefas partem dela e os pull requests apontam para ela. Tarefas em andamento mantêm a base original.",
+    "choose": "Branch base de {repo}, atualmente {branch}",
+    "filter": "Filtrar branches",
+    "loadFailed": "Não foi possível carregar as branches. Reabra a lista para tentar novamente."
   },
   "branchList": {
     "loadFailed": "Falha ao carregar as branches.",
@@ -1019,6 +1023,19 @@
     "appliedPlanChanges": "Mudanças no plano solicitadas. A tarefa agora está em {lane}.",
     "appliedPosted": "Publicado na tarefa. Ela agora está em {lane}.",
     "applyFailed": "Não foi possível aplicar a discussão à tarefa."
+  },
+  "taskBranch": {
+    "label": "Branch da tarefa",
+    "change": "Alterar branch",
+    "newName": "Nome da nova branch",
+    "invalid": "Digite outra branch começando com feature/, hotfix/ ou breaking/.",
+    "hint": "A Orkka mantém a branch e o commit originais. Cria uma branch local ou usa uma que aponta para o mesmo commit. Nenhuma das duas pode existir no origin. O envio só ocorre quando a tarefa é retomada.",
+    "checking": "Verificando branches…",
+    "apply": "Trocar branch",
+    "cancel": "Cancelar",
+    "error": "Não foi possível trocar de branch. Verifique o runner e tente novamente.",
+    "answer": "Branch alterada. Responda à pergunta pendente para continuar nesta branch.",
+    "retry": "Branch alterada. Recoloque a tarefa na fila para continuar nesta branch."
   },
   "taskDetailLive": {
     "prReadyForReview": "Pull Request Pronto para Revisão",

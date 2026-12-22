@@ -462,6 +462,7 @@ public sealed class RunnerSession(
         c.On<WriteWorktreeFilesRequest, RunnerOpResult>(RunnerProtocol.WriteWorktreeFiles, ops.WriteWorktreeFilesAsync);
         c.On<RunSetupCommandRequest, RunnerOpResult>(RunnerProtocol.RunSetupCommand, ops.RunSetupCommandAsync);
         c.On<CommitAndPushRequest, RunnerOpResult>(RunnerProtocol.CommitAndPush, ops.CommitAndPushAsync);
+        c.On<SwitchTaskBranchRequest, RunnerOpResult>(RunnerProtocol.SwitchTaskBranch, ops.SwitchTaskBranchAsync);
         c.On<EnsurePushedRequest, RunnerOpResult>(RunnerProtocol.EnsurePushed, ops.EnsurePushedAsync);
         c.On<RemoteBranchExistsRequest, RunnerOpResult>(RunnerProtocol.RemoteBranchExists, ops.RemoteBranchExistsAsync);
         c.On<GetDiffRequest, RunnerOpResult>(RunnerProtocol.GetDiff, ops.GetDiffAsync);

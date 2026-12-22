@@ -89,6 +89,8 @@ public sealed class TaskRepoChangeTests(OrkkaApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
             var entity = await db.Tasks.FirstAsync(t => t.Id == task!.Id);
             entity.BranchName = "orkka/TAP-1";
+            entity.BaseBranch = "staging";
+            entity.ReviewBaseSha = "abcd123";
             entity.PrUrl = "https://github.com/o/tapago-mobile/pull/3";
             entity.MergeFailureReason = "something about the mobile repo";
             await db.SaveChangesAsync();
@@ -106,6 +108,8 @@ public sealed class TaskRepoChangeTests(OrkkaApiFactory factory)
         // PR creation is skipped while PrUrl is set, so carrying it over meant the task kept
         // reporting the OLD repo's pull request forever.
         moved.PrUrl.Should().BeNull();
+        moved.BaseBranch.Should().BeNull();
+        moved.ReviewBaseSha.Should().BeNull();
         moved.BranchName.Should().BeNull("the branch exists in the old repo, not the new one");
         moved.MergeFailureReason.Should().BeNull();
     }

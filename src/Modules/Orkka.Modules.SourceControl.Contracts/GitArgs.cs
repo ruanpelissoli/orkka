@@ -17,6 +17,18 @@ public static class GitArgs
         && !value.StartsWith('-')
         && value.All(c => !char.IsControl(c) && c is not '"' and not '\\' and not ' ');
 
+    /// <summary>A replacement task branch is a short, explicit head ref. Never accept
+    /// a refspec, option, remote-tracking ref, or the default branch as a destination.</summary>
+    public static bool IsTaskBranch(string? name)
+        => name is { Length: > 0 and <= 200 }
+            && (name.StartsWith("feature/", StringComparison.Ordinal)
+                || name.StartsWith("hotfix/", StringComparison.Ordinal)
+                || name.StartsWith("breaking/", StringComparison.Ordinal))
+            && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '.' or '_')
+            && !name.Contains("..", StringComparison.Ordinal)
+            && name.Split('/').All(part => part.Length != 0 && !part.StartsWith('.')
+                && !part.EndsWith('.') && !part.EndsWith(".lock", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Repo-relative file paths we are willing to interpolate into git args.</summary>
     public static bool IsSafePath(string? value) =>
         !string.IsNullOrWhiteSpace(value)

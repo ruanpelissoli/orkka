@@ -459,7 +459,7 @@ public sealed partial class TasksApi
             .Select(t => new
             {
                 t.Id, t.Number, t.Title, t.StoryOrder, t.RepoId, t.Status, IsMerged = t.IsMerged || t.PublishedPrUrl != null, t.IsArchived, t.ReviewBaseSha,
-                t.ExternalKey, t.ExternalUrl, RunnerUserId = t.RunnerUserId ?? t.CreatedByUserId,
+                t.ExternalKey, t.ExternalUrl, t.BaseBranch, RunnerUserId = t.RunnerUserId ?? t.CreatedByUserId,
             })
             .ToListAsync(ct);
         var ids = tasks.Select(t => t.Id).ToList();
@@ -488,7 +488,7 @@ public sealed partial class TasksApi
                 t.Id, t.Number, t.Title, t.StoryOrder ?? 0, t.RepoId, t.Status, t.IsMerged, t.IsArchived,
                 t.ReviewBaseSha, plans.GetValueOrDefault(t.Id),
                 snapshots.TryGetValue(t.Id, out var files) ? files : [],
-                t.ExternalKey, t.ExternalUrl, t.RunnerUserId))],
+                t.ExternalKey, t.ExternalUrl, t.RunnerUserId, t.BaseBranch))],
             [.. group.Branches.OrderBy(b => b.CreatedAt).Select(ToBranchState)]);
     }
 

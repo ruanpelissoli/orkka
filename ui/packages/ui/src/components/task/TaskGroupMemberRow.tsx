@@ -17,6 +17,7 @@ const MARKERS = { landed: "✓", current: "▶", pending: "○" } as const;
  * the full row and let the status move below the code if the two don't fit. */
 export function TaskGroupMemberRow({ member, projectId, current, story = false }: TaskGroupMemberRowProps) {
   const t = useTranslations("dashboard.taskGroup");
+  const tBranch = useTranslations("dashboard.defaultBranchPicker");
   const labels = useLabels();
   const state = member.isMerged ? "landed" : current ? "current" : "pending";
   const stuck = !story && (member.prClosed || member.mergeFailureReason != null);
@@ -73,7 +74,16 @@ export function TaskGroupMemberRow({ member, projectId, current, story = false }
               style={{ backgroundColor: member.repoColor ?? "#6b7280" }}
               aria-hidden
             />
-            <span className="min-w-0">{member.repoName}</span>
+            <span className="min-w-0">
+              <span>{member.repoName}</span>
+              {member.baseBranch && (
+                <span className="text-gray-400">
+                  <span aria-hidden> → </span>
+                  <span className="sr-only"> {tBranch("heading")} </span>
+                  <code className="text-gray-300">{member.baseBranch}</code>
+                </span>
+              )}
+            </span>
           </span>
         )}
       </Link>

@@ -106,6 +106,8 @@ public sealed class UpdateTaskEndpoint(
                 // PR creation is skipped while PrUrl is set, so the stale one simply stayed.
                 // The branch itself is left alone in the old repo — the commits stay reachable.
                 entity.BranchName = null;
+                entity.BaseBranch = null;
+                entity.ReviewBaseSha = null;
                 entity.PrUrl = null;
                 entity.PrClosedAt = null;
                 entity.MergeFailureReason = null;

@@ -246,7 +246,7 @@
     "credentialInUrl": "This URL contains a password or token. Remove it — your runner uses your own git credentials.",
     "noHost": "Could not read a host from this URL.",
     "nameLabel": "Name",
-    "defaultBranchLabel": "Default branch",
+    "defaultBranchLabel": "Base branch",
     "forgeLabel": "Forge",
     "forgeDetectedHint": "Detected from {host}.",
     "forgeAliasHint": "Could not tell from {host}. If it is an SSH host alias, pick the forge it points to.",
@@ -787,14 +787,18 @@
     "emptyFile": "Empty file"
   },
   "defaultBranchPicker": {
-    "changed": "Default branch set to {name} — new tasks branch from and merge into it.",
-    "changeFailed": "Could not change the default branch.",
-    "title": "Default branch — the base agents branch from and merge into",
-    "heading": "Default branch",
+    "changed": "Base branch set to {name} for new work.",
+    "changeFailed": "Couldn’t change the base branch.",
+    "title": "Change the base branch for new tasks and pull requests",
+    "heading": "Base branch",
     "loading": "Loading branches...",
     "empty": "No branches found.",
     "remoteBadge": "remote",
-    "remoteTitle": "Exists only on the repository's remote — selecting it checks it out locally"
+    "remoteTitle": "This branch exists only on the remote.",
+    "help": "Choose a base branch per repository. New work starts there and pull requests target it. Existing work keeps its original base.",
+    "choose": "Base branch for {repo}, currently {branch}",
+    "filter": "Filter branches",
+    "loadFailed": "Couldn’t load branches. Reopen the list to retry."
   },
   "branchList": {
     "loadFailed": "Failed to load branches.",
@@ -1019,6 +1023,19 @@
     "appliedPlanChanges": "Plan changes requested. The task is now in {lane}.",
     "appliedPosted": "Posted to the task. It is now in {lane}.",
     "applyFailed": "Couldn’t apply the discussion to the task."
+  },
+  "taskBranch": {
+    "label": "Task branch",
+    "change": "Change branch",
+    "newName": "New branch name",
+    "invalid": "Enter a different branch starting with feature/, hotfix/ or breaking/.",
+    "hint": "Orkka keeps the original branch and commit. It creates a local branch or uses one at the same commit. Neither branch can be on origin. Nothing is pushed until the task resumes.",
+    "checking": "Checking branches…",
+    "apply": "Switch branch",
+    "cancel": "Cancel",
+    "error": "Could not change the branch. Check the runner and try again.",
+    "answer": "Branch changed. Answer the pending question to resume on this branch.",
+    "retry": "Branch changed. Re-queue the task to resume on this branch."
   },
   "taskDetailLive": {
     "prReadyForReview": "Pull Request Ready for Review",

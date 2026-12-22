@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Orkka.Git;
+using Orkka.LocalRunner;
 using Orkka.Modules.Execution.Git;
 
 /// <summary>
@@ -139,6 +140,77 @@ public sealed class GitWorkspaceStoryTests : IDisposable
         (await Out(worktree, "diff --name-only HEAD^1 HEAD")).Should().Contain("hotfix.txt").And.NotContain("pay.txt");
         // Second parent (the synced main): the earlier member's work shows as if it were this one's.
         (await Out(worktree, "diff --name-only HEAD^2 HEAD")).Should().Contain("cart.txt");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SwitchTaskBranch_KeepsTheCommitAndPushesOnlyTheChosenBranchOnResume(bool alreadyCreated)
+    {
+        await SeedAsync();
+        var id = Ulid.NewUlid();
+        const string previous = "orkka/APP-8-r1";
+        const string target = "feature/SHOP-4654-add-columns";
+        (await _manager.CreateWorktreeAsync(_orgId, _repoId, id, previous, "main")).IsSuccess.Should().BeTrue();
+        await CommitAsync(id, "columns.sql", "select 1;");
+        var path = _manager.GetWorktreePath(_orgId, _repoId, id);
+        var commit = await Out(path, "rev-parse HEAD");
+        if (alreadyCreated) await Run(path, $"branch {target}");
+
+        var result = await RunnerOperations.SwitchBranchAsync(path, previous, target);
+        result.Success.Should().BeTrue(result.Error);
+        (await RunnerOperations.SwitchBranchAsync(path, previous, target)).Success.Should().BeTrue();
+        (await Out(path, "branch --show-current")).Should().Be(target);
+        (await Out(path, "rev-parse HEAD")).Should().Be(commit);
+        (await Out(path, $"rev-parse {previous}")).Should().Be(commit);
+        (await Out(path, $"ls-remote --heads origin {previous} {target}")).Should().BeEmpty();
+        (await _manager.CreateWorktreeAsync(_orgId, _repoId, id, target, "main")).IsSuccess.Should().BeTrue();
+        (await _manager.EnsurePushedAsync(_orgId, _repoId, id, target)).IsSuccess.Should().BeTrue();
+        (await Out(path, $"ls-remote --heads origin {target}")).Should().StartWith(commit);
+        (await Out(path, $"ls-remote --heads origin {previous}")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task SwitchTaskBranch_RefusesDirtyDivergedOrPublishedWorkWithoutMovingTheCheckout()
+    {
+        await SeedAsync();
+        var id = Ulid.NewUlid();
+        const string previous = "orkka/APP-7";
+        const string target = "hotfix/APP-7";
+        (await _manager.CreateWorktreeAsync(_orgId, _repoId, id, previous, "main")).IsSuccess.Should().BeTrue();
+        var path = _manager.GetWorktreePath(_orgId, _repoId, id);
+        await Run(path, $"branch {target}");
+        await File.WriteAllTextAsync(Path.Combine(path, "work.txt"), "pending");
+        (await RunnerOperations.SwitchBranchAsync(path, previous, "feature/unused")).Success.Should().BeFalse();
+        await CommitAsync(id, "new.txt", "next");
+        var head = await Out(path, "rev-parse HEAD");
+        (await RunnerOperations.SwitchBranchAsync(path, previous, target)).Success.Should().BeFalse();
+        await Run(path, "push origin HEAD:refs/heads/feature/owned");
+        (await RunnerOperations.SwitchBranchAsync(path, previous, "feature/owned")).Success.Should().BeFalse();
+        await Run(path, $"push origin {previous}");
+        (await RunnerOperations.SwitchBranchAsync(path, previous, "feature/unused")).Success.Should().BeFalse();
+        (await Out(path, "branch --show-current")).Should().Be(previous);
+        (await Out(path, "rev-parse HEAD")).Should().Be(head);
+    }
+
+    [Fact]
+    public async Task ConfiguredBase_WinsOverRemoteHead_ForCheckoutAndDiff()
+    {
+        await SeedAsync();
+        await Run(Author, "checkout -b staging");
+        await File.WriteAllTextAsync(Path.Combine(Author, "staging.txt"), "staging only");
+        await Run(Author, "add -A");
+        await Run(Author, "-c user.name=Seed -c user.email=seed@example.test commit -m staging");
+        await Run(Author, "push -u origin staging");
+        var task = Ulid.NewUlid();
+        var created = await _manager.CreateWorktreeAsync(_orgId, _repoId, task, Branch, "staging");
+        created.IsSuccess.Should().BeTrue(created.Error);
+        (await Out(created.Value!, "rev-parse HEAD")).Should().Be(await Out(Author, "rev-parse staging"));
+
+        await CommitAsync(task, "change.txt", "ticket work");
+        var diff = await _manager.GetDiffAsync(_orgId, _repoId, task, "staging");
+        diff.IsSuccess.Should().BeTrue(diff.Error);
+        diff.Value.Should().Contain("change.txt").And.NotContain("staging.txt");
     }
 
     private async Task SeedAsync()

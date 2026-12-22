@@ -37,6 +37,7 @@ public static class RunnerProtocol
     public const string CreateWorktree = nameof(CreateWorktree);
     public const string CommitAndPush = nameof(CommitAndPush);
     public const string EnsurePushed = nameof(EnsurePushed);
+    public const string SwitchTaskBranch = nameof(SwitchTaskBranch);
     public const string RemoteBranchExists = nameof(RemoteBranchExists);
     public const string GetDiff = nameof(GetDiff);
     /// <summary>Working-tree diff (uncommitted + untracked included) — the Code View's live

@@ -100,6 +100,8 @@ public sealed record CommitAndPushRequest(
     string WorktreeToken, string Message, string BranchName);
 
 /// <summary>Pushes the task branch with the developer's own git credentials.</summary>
+public sealed record SwitchTaskBranchRequest(
+    string OrgId, string RepoId, string TaskId, string PreviousBranch, string Branch);
 public sealed record EnsurePushedRequest(
     string OrgId, string RepoId, string TaskId, string BranchName);
 

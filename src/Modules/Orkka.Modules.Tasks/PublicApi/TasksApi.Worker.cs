@@ -1791,21 +1791,13 @@ public sealed partial class TasksApi
         return true;
     }
 
-    public async Task SetTaskBaseBranchAsync(Ulid taskId, string baseBranch, CancellationToken ct = default)
-    {
-        var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == taskId, ct);
-        if (task is null || task.BaseBranch == baseBranch) return;
-
-        task.BaseBranch = baseBranch;
-        await _db.SaveChangesAsync(ct);
-    }
-
-    public async Task SetTaskBranchAsync(Ulid taskId, string branchName, CancellationToken ct = default)
+    public async Task SetTaskBranchAsync(Ulid taskId, string branchName, string baseBranch, CancellationToken ct = default)
     {
         var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == taskId, ct);
         if (task is null) return;
 
         task.BranchName = branchName;
+        task.BaseBranch ??= baseBranch;
         await _db.SaveChangesAsync(ct);
 
         // The interactive session banner is server-rendered and shows "preparing the
@@ -2547,6 +2539,7 @@ public sealed partial class TasksApi
                 // stands now (its earlier commits stay — they were reviewed and pushed), and its
                 // review base is re-recorded at the next worktree creation, after those commits.
                 .SetProperty(t => t.BranchName, t => t.StoryOrder != null ? t.BranchName : null)
+                .SetProperty(t => t.BaseBranch, t => t.StoryOrder != null ? t.BaseBranch : null)
                 .SetProperty(t => t.ReviewBaseSha, (string?)null)
                 .SetProperty(t => t.PrUrl, (string?)null)
                 .SetProperty(t => t.PrClosedAt, (DateTimeOffset?)null)

@@ -130,7 +130,10 @@ public sealed class StoryLandingService(
             .Where(id => id == landingRepoId || !settled.Contains(id))];
     }
 
-    /// <summary>The default-branch merge check in every repository of the story. Null = all
+    private static string TargetBranch(LocalPullRequest pr, StoryContext story, RepoSummary repo) =>
+        repo.Id == pr.RepoId ? pr.BaseBranch : story.BaseBranchFor(repo.Id) ?? repo.DefaultBranch;
+
+    /// <summary>The target branch merge check in every repository of the story. Null = all
     /// clean; otherwise why the story cannot go for review yet.</summary>
     private async Task<string?> CheckEveryRepositoryAsync(
         LocalPullRequest pr, RepoSummary landingRepo, StoryContext story, string? runnerUserId, CancellationToken ct)
@@ -142,7 +145,7 @@ public sealed class StoryLandingService(
             var repo = repoId == landingRepo.Id ? landingRepo : await projectsApi.GetRepoAsync(repoId, ct);
             if (repo is null)
                 continue;
-            var baseBranch = repoId == landingRepo.Id ? pr.BaseBranch : repo.DefaultBranch;
+            var baseBranch = TargetBranch(pr, story, repo);
             var clean = await gitOps.WouldMergeCleanlyAsync(pr.OrgId, repoId, runnerUserId, story.BranchName, baseBranch, ct);
             if (clean == false)
                 conflicted.Add((repo.Name, baseBranch));
@@ -183,7 +186,7 @@ public sealed class StoryLandingService(
                 if (row?.ForgeState == "merged")
                     continue; // squashed when the story was first readied
                 var merge = await gitOps.SquashMergeAsync(
-                    pr.OrgId, repoId, runnerUserId, story.BranchName, repo.DefaultBranch,
+                    pr.OrgId, repoId, runnerUserId, story.BranchName, TargetBranch(pr, story, repo),
                     $"{StoryTitle(story)}\n\n{Body(story, landing.TaskId, null)}\n\nMerged by Orkka", ct);
                 if (merge.IsFailure)
                     return merge;

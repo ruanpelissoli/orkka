@@ -53,6 +53,7 @@ public static class LocalComposition
         services.AddTasksModule(configuration);
         // The direct ITaskNotifier (IHubContext<TaskHub>): the hub lives in this process.
         services.AddTasksModuleApi();
+        services.AddSingleton<Orkka.Modules.Tasks.Contracts.ITaskBranchSwitcher, LocalTaskBranchSwitcher>();
         services.AddTasksModuleWorker();
         services.AddDocumentsModule(configuration);
         services.AddExecutionModuleApi();
